@@ -1,4 +1,4 @@
-// Sudomimus Connect — Godot example.
+// Sudomimus Native — Godot example.
 //
 // Drives the two Sudomimus Native direct-issue flows from a Godot 4 scene:
 //
@@ -96,8 +96,6 @@ public partial class LoginNode : Control
         _statusLabel.Text = "Idle. Pick a tab and log in.";
     }
 
-    // -------- Steam login path -----------------------------------------
-
     private void OnSteamLoginPressed()
     {
         var anchor = _anchorInput.Text.Trim();
@@ -138,7 +136,7 @@ public partial class LoginNode : Control
     {
         if (_pendingTicketHandle == 0 || authTicket != _pendingTicketHandle)
         {
-            return; // Some other ticket request — ignore.
+            return;
         }
 
         _pendingTicketHandle = 0;
@@ -238,8 +236,6 @@ public partial class LoginNode : Control
         dialog.PopupCentered();
     }
 
-    // -------- Access-key login path ------------------------------------
-
     private async void OnAccessKeyLoginPressed()
     {
         var anchor = _anchorInput.Text.Trim();
@@ -286,8 +282,6 @@ public partial class LoginNode : Control
             _accessKeyLoginButton.Disabled = false;
         }
     }
-
-    // -------- Refresh / logout -----------------------------------------
 
     private async void OnRefreshPressed()
     {
@@ -346,8 +340,6 @@ public partial class LoginNode : Control
         }
     }
 
-    // -------- Shared post-login display --------------------------------
-
     private async Task OnLoginSucceeded(DirectIssueResult login)
     {
         DisplayLoggedInUser(login.AccessToken, login.Claims);
@@ -363,8 +355,6 @@ public partial class LoginNode : Control
         _logoutButton.Disabled = false;
     }
 
-    // Native and Connect each define a ClaimsStateView (one per service's wire
-    // surface) and both namespaces are imported, so the type is qualified.
     private void DisplayLoggedInUser(string accessToken, Sudomimus.Native.ClaimsStateView? claims = null)
     {
         try
@@ -392,8 +382,6 @@ public partial class LoginNode : Control
         }
     }
 
-    // Friendly status text for each errand recovery phase, shown while the
-    // player completes the browser side-trip (automatic mode).
     private static string ErrandStatusText(ErrandPhase phase) => phase switch
     {
         ErrandPhase.Attempting => "Signing in...",

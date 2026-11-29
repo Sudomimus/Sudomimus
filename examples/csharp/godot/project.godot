@@ -1,4 +1,4 @@
-; Sudomimus Connect — Godot 4 C# example.
+; Sudomimus Native — Godot 4 C# example.
 ;
 ; This is a minimal Godot 4 project. The .NET assembly is named
 ; SudomimusGodotExample (see Game.csproj). GodotSteam must be installed

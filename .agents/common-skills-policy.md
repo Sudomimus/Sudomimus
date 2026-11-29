@@ -21,7 +21,7 @@ each package's `.changeset/history/`. See the [release contract](../docs/sdk-pub
 - Current-contract sources: `specs/README.md` and the OpenAPI files under `specs/` define public API contracts; SDK package READMEs and tests describe each SDK surface. `specs/` is an excluded submodule for Git operations unless the user explicitly expands scope.
 - Canonical terminology: Not configured; follow the public contract and established package documentation.
 - Working documents: `working/` holds temporary, non-authoritative working documents; remove them when no longer needed.
-- Audit context: Follow `.agents/audit-policy.md`; `CODEBASE_AUDIT.md` is a historical point-in-time report, not an authority source.
+- Audit context: Follow the [audit policy](audit-policy.md) for report storage and verification.
 - Inline documentation updates: Update the owning README or guide when directly required by a requested API or behavior change. Do not modify the excluded `specs/` submodule without explicit scope.
 - Prohibited documentation patterns: Not configured.
 

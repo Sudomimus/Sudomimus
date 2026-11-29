@@ -17,7 +17,6 @@ import { NativeClient } from "@sudomimus/native";
 
 const client = new NativeClient();
 
-// Override the API host when needed:
 // const client = new NativeClient({ baseUrl: "https://native.example.com" });
 ```
 
@@ -116,7 +115,7 @@ try {
             ({ status } = await client.errandStatus(err.body.errand.errandKey));
         }
         if (status === "COMPLETED") {
-            return await client.directIssueAccessKey(request); // retry once
+            return await client.directIssueAccessKey(request);
         }
     }
     throw err;

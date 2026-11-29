@@ -2,57 +2,25 @@
 
 Open-source SDKs for the [Sudomimus](https://sudomimus.com) authentication and authorization platform.
 
-This repository hosts client SDKs for the public Sudomimus APIs, organized by language, plus framework integrations above those SDKs. Each language ships one SDK per public API service (for example, `connect` for token exchange and `native` for the native client entry point).
-
 ## SDK status
 
-| Language | Package | Purpose | Status |
-| --- | --- | --- | --- |
-| TypeScript | [`@sudomimus/connect`](../sdks/typescript/packages/connect) | Inquiry lifecycle (Establish / StatusPoll / Redeem / Info) | stable |
-| TypeScript | [`@sudomimus/device`](../sdks/typescript/packages/device) | Device authorization for public clients (DeviceAuthorize / DeviceToken) | stable |
-| TypeScript | [`@sudomimus/token`](../sdks/typescript/packages/token) | Parse and verify Account / Workload access and refresh JWTs | stable |
-| TypeScript | [`@sudomimus/native`](../sdks/typescript/packages/native) | Direct-issue (Steam / access key / public key) | stable |
-| TypeScript | [`@sudomimus/session`](../sdks/typescript/packages/session) | Session lifecycle (Refresh / Introspect / Logout / RevokeAll) | stable |
-| Python | [`sudomimus-connect`](../sdks/python/packages/sudomimus-connect) | Inquiry lifecycle (Establish / StatusPoll / Redeem / Info) | stable |
-| Python | [`sudomimus-device`](../sdks/python/packages/sudomimus-device) | Device authorization for public clients (DeviceAuthorize / DeviceToken) | stable |
-| Python | [`sudomimus-token`](../sdks/python/packages/sudomimus-token) | Parse and verify Sudomimus access / refresh JWTs | stable |
-| Python | [`sudomimus-native`](../sdks/python/packages/sudomimus-native) | Direct-issue (Steam ticket / access key) | stable |
-| Python | [`sudomimus-session`](../sdks/python/packages/sudomimus-session) | Session lifecycle (Refresh / Introspect / Logout / RevokeAll) | stable |
-| C# / .NET | [`Sudomimus.Connect`](../sdks/csharp/src/Sudomimus.Connect) | Inquiry lifecycle (Establish / StatusPoll / Redeem / Info) | stable |
-| C# / .NET | [`Sudomimus.Token`](../sdks/csharp/src/Sudomimus.Token) | Parse and verify Sudomimus access / refresh JWTs | stable |
-| C# / .NET | [`Sudomimus.Native`](../sdks/csharp/src/Sudomimus.Native) | Direct-issue (Steam ticket / access key) | stable |
-| C# / .NET | [`Sudomimus.Session`](../sdks/csharp/src/Sudomimus.Session) | Session lifecycle (Refresh / Introspect / Logout / RevokeAll) | stable |
-| Go | [`github.com/sudomimus/sudomimus-go/token`](../sdks/go/token) | Parse and verify Sudomimus access / refresh JWTs | stable |
-| Java | [`com.sudomimus:sudomimus-token`](../sdks/java/token) | Parse and verify Sudomimus access / refresh JWTs | stable |
+The linked SDKs are stable. Select a package for installation and examples.
+
+| Capability | TypeScript | Python | C# / .NET | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| Browser login (Connect) | [Connect](../sdks/typescript/packages/connect) | [Connect](../sdks/python/packages/sudomimus-connect) | [Connect](../sdks/csharp/src/Sudomimus.Connect) | — | — |
+| Public device authorization | [Device](../sdks/typescript/packages/device) | [Device](../sdks/python/packages/sudomimus-device) | — | — | — |
+| Direct native login | [Native](../sdks/typescript/packages/native) | [Native](../sdks/python/packages/sudomimus-native) | [Native](../sdks/csharp/src/Sudomimus.Native) | — | — |
+| Session management | [Session](../sdks/typescript/packages/session) | [Session](../sdks/python/packages/sudomimus-session) | [Session](../sdks/csharp/src/Sudomimus.Session) | — | — |
+| Token parsing and verification | [Token](../sdks/typescript/packages/token) | [Token](../sdks/python/packages/sudomimus-token) | [Token](../sdks/csharp/src/Sudomimus.Token) | [v4/token](../sdks/go/README.md#install) | [sudomimus-token](../sdks/java/token) |
 
 ## Framework integrations
 
-These packages adapt the ordinary Connect callback and Session lifecycle to
-web frameworks. They sit above the API SDKs and do not use OIDC.
-
-| Framework | Package | Status |
-| --- | --- | --- |
-| Next.js App Router | [`@sudomimus/nextjs`](../sdks/typescript/packages/nextjs) | stable |
-| React Router Framework Mode | [`@sudomimus/react-router`](../sdks/typescript/packages/react-router) | stable |
-| Nuxt Node/Nitro | [`@sudomimus/nuxt`](../sdks/typescript/packages/nuxt) | stable |
-| Django | [`sudomimus-django`](../sdks/python/packages/sudomimus-django) | stable |
-
-The TypeScript integrations share [`@sudomimus/web`](../sdks/typescript/packages/web)
-for login state, session rotation, and the durable storage contract.
+[Next.js App Router](../sdks/typescript/packages/nextjs), [React Router Framework Mode](../sdks/typescript/packages/react-router), [Nuxt Node/Nitro](../sdks/typescript/packages/nuxt) and [Django](../sdks/python/packages/sudomimus-django) provide stable integrations for the Connect callback and Session APIs. The TypeScript integrations share [`@sudomimus/web`](../sdks/typescript/packages/web) for session rotation and durable storage.
 
 ## Repository layout
 
-```
-specs/                   OpenAPI 3.1 contracts, one file per public service
-sdks/typescript/         TypeScript / JavaScript SDKs (pnpm + Turborepo workspace)
-sdks/python/             Python SDKs (uv workspace)
-sdks/csharp/             C# / .NET 8 SDKs (dotnet solution, NuGet packages)
-sdks/go/                 Go SDKs (single module, github.com/sudomimus/sudomimus-go)
-sdks/java/               Java SDKs (Gradle Kotlin DSL multi-module, JDK 17)
-examples/                Runnable usage examples (see examples/README.md)
-```
-
-See [`sdks/typescript/README.md`](../sdks/typescript/README.md), [`sdks/python/README.md`](../sdks/python/README.md), [`sdks/go/README.md`](../sdks/go/README.md), [`sdks/java/README.md`](../sdks/java/README.md), and the per-project READMEs under [`sdks/csharp/src/`](../sdks/csharp/src) for language-specific development instructions. The repo-root [`Makefile`](../Makefile) exposes consistent `compile-*`, `test-*`, `coverage-*`, and `pack-*` targets across all languages.
+See the development guides for [TypeScript](../sdks/typescript/README.md), [Python](../sdks/python/README.md), [Go](../sdks/go/README.md) and [Java](../sdks/java/README.md). C# packages are under [sdks/csharp/src](../sdks/csharp/src/). The [examples](../examples/README.md) cover end-to-end integrations, and the [publishing guide](sdk-publishing.md) covers registry releases.
 
 ## API schemas
 

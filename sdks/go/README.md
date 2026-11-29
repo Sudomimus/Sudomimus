@@ -1,22 +1,10 @@
 # Sudomimus Go SDK
 
-Go SDKs for the [Sudomimus](https://sudomimus.com) authentication and authorization platform.
+The [`token` package](token) parses and verifies Sudomimus JWTs. Its module
+path is `github.com/sudomimus/sudomimus-go/v4`. To use a local checkout, point
+a Go `replace` directive at `sdks/go`.
 
-Module path: `github.com/sudomimus/sudomimus-go/v4`
-
-> The module path is forward-compatible with publishing this SDK from its own
-> repository (`github.com/sudomimus/sudomimus-go`) — that's the standard Go
-> convention. While it still lives in this monorepo at `sdks/go/`, you can
-> consume it via a `replace` directive or after the eventual mirror push.
-
-## Status
-
-| Package | Purpose | Status |
-| --- | --- | --- |
-| `github.com/sudomimus/sudomimus-go/v4/token` | Parse and verify Sudomimus access / refresh JWTs | stable |
-| `github.com/sudomimus/sudomimus-go/v4/connect` | Browser inquiry establish / status / redeem / info | planned |
-| `github.com/sudomimus/sudomimus-go/v4/session` | Refresh-token session lifecycle | planned |
-| `github.com/sudomimus/sudomimus-go/v4/native` | Direct-issue (Steam / access key / public key) | planned |
+The Connect, Session, and Native packages are planned.
 
 ## Install
 
@@ -62,7 +50,7 @@ Session RSA JWKs for the resolver. The verifier does not cache results.
 ## Development
 
 ```bash
-make compile-go        # go build ./...
-make test-go           # go test ./...
-make coverage-go       # go test ./... -coverprofile=coverage.out
+make compile-go
+make test-go
+make coverage-go
 ```

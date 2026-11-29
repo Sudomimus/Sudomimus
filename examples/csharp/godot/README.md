@@ -1,4 +1,4 @@
-# Sudomimus Connect — Godot 4 C# example
+# Sudomimus Native — Godot 4 C# example
 
 Minimal Godot 4.3+ project that drives both Sudomimus Native direct-issue
 login flows from a single scene. Uses [GodotSteam](https://godotsteam.com)
@@ -112,16 +112,10 @@ later access-token rotation.
 - The `Steam` autoload's `getAuthTicketForWebApi` and the
   `get_ticket_for_web_api_response` signal are the literal GodotSteam
   names — they pass through to the underlying Steamworks SDK.
-- The example **does not** verify the access-token signature for brevity.
-  A production game backend that consumes these tokens should — use
-  `Sudomimus.Token.TokenVerifier` with the application's public PEM key
-  (fetch once, cache, share across requests).
+- The scene decodes the access token for display. On the game backend,
+  `SessionClient.VerifyAccessTokenAsync` selects the key by `kid` from the
+  application's JWKS and respects its cache lifetime. See the
+  [Session SDK guide](../../../sdks/csharp/src/Sudomimus.Session/README.md).
 - The Steam `identity` string `"sudomimus"` is fixed server-side and is
   re-exported by `Sudomimus.Native.NativeConstants.SteamTicketIdentity`.
   Do not change it.
-
-## Acquiring a key pair for verification
-
-The application's public PEM key is returned by Sudomimus Connect's
-`/info` endpoint. For a Godot game's purposes you can hardcode it as a
-constant — public keys are safe to embed.

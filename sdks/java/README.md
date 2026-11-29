@@ -1,34 +1,17 @@
 # Sudomimus Java SDK
 
-Java SDKs for the [Sudomimus](https://sudomimus.com) authentication and authorization platform. Gradle (Kotlin DSL) multi-module project on JDK 17.
-
-## Status
-
-| Module | Maven coordinates | Purpose | Status |
-| --- | --- | --- | --- |
-| [`token`](token) | `com.sudomimus:sudomimus-token` | Parse and verify Sudomimus access / refresh JWTs | stable |
-| `connect` | `com.sudomimus:sudomimus-connect` | Inquiry lifecycle (Establish / StatusPoll / Redeem / Info) | planned |
-| `session` | `com.sudomimus:sudomimus-session` | Session lifecycle (Refresh / Introspect / Logout / RevokeAll) | planned |
-| `native` | `com.sudomimus:sudomimus-native` | Direct-issue (Steam ticket / access key) | planned |
+The [`token` module](token) parses and verifies Sudomimus JWTs. Its Maven
+coordinates are `com.sudomimus:sudomimus-token`. The Connect, Session, and
+Native modules are planned.
 
 ## Develop
 
-This project uses the Gradle wrapper. If you haven't generated `gradlew` yet,
-run once with a system Gradle 8+:
+Run the Make targets from the repository root with JDK 17 and Gradle 8.14.3,
+the version used by [Java CI](../../.github/workflows/ci-java.yml).
 
 ```bash
-cd sdks/java
-gradle wrapper --gradle-version 8.10
+make compile-java GRADLEW=gradle
+make test-java GRADLEW=gradle
 ```
 
-Then:
-
-```bash
-make compile-java      # ./gradlew build -x test
-make test-java         # ./gradlew test
-make compile-token-java
-make test-token-java
-```
-
-Maven Central publishing setup is intentionally minimal for now — `maven-publish`
-emits the artifacts but signing/staging is left for a follow-up.
+For a local Maven install, run `make publish-local-token-java GRADLEW=gradle`.

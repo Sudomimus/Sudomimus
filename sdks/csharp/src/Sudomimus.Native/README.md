@@ -142,7 +142,7 @@ DirectIssueOutcome outcome = await auth.TryAuthenticateAccessKeyAsync(request);
 if (outcome is DirectIssueOutcome.ErrandRequired errand)
 {
     // browser already opened; show your own "finished?" affordance, then:
-    outcome = await auth.TryAuthenticateAccessKeyAsync(request); // retry on the user's signal
+    outcome = await auth.TryAuthenticateAccessKeyAsync(request);
 }
 if (outcome is DirectIssueOutcome.Authenticated ok)
 {

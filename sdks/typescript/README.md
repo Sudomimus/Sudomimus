@@ -23,26 +23,17 @@ These packages use the ordinary Connect callback and Session APIs. They are not 
 | [`@sudomimus/react-router`](packages/react-router) | React Router Framework Mode loaders/actions |
 | [`@sudomimus/nuxt`](packages/nuxt) | Nuxt server routes on the Node/Nitro preset |
 
-## Tooling
-
-- [pnpm](https://pnpm.io) workspaces
-- [Turborepo](https://turborepo.com) task pipeline
-- TypeScript 6.x, ESM output
-- ESLint flat config
-- Jest with `ts-jest`
-- [`openapi-typescript`](https://openapi-ts.dev) for generating models from the OpenAPI specs in `../../specs/`
-
 ## Develop
 
 ```bash
 cd sdks/typescript
 nvm use
 pnpm install --frozen-lockfile
-pnpm generate     # regenerate packages/*/src/_generated/schema.ts from the specs
-pnpm compile      # tsc per package, emits dist/
+pnpm generate
+pnpm compile
 pnpm lint
 pnpm test
-pnpm coverage     # jest --coverage per package
+pnpm coverage
 ```
 
 Generated files live in `packages/*/src/_generated/` and are checked in. After editing a spec, run `pnpm generate` and commit the regenerated files.

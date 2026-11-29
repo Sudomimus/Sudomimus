@@ -72,7 +72,6 @@ const auth = new DeviceAuthenticator(device, {
 const result = await auth.authorizeAndPoll({ applicationAnchor: "my-app" });
 console.log(result.tokens.accessToken);
 
-// Later refresh/logout through Session using the same store.
 const session = new SessionClient();
 const rotating = new RotatingSessionClient(session, store);
 const accessToken = await rotating.refresh();
