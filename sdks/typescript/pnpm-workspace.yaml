@@ -6,7 +6,7 @@ allowBuilds:
   unrs-resolver: true
 
 catalog:
-  "@inquirer/checkbox": 5.3.0
+  "@inquirer/checkbox": 5.3.1
   "@sudoo/jwt": 3.6.0
   "@sudoo/token": 1.7.0
   "@types/jest": 30.0.0
