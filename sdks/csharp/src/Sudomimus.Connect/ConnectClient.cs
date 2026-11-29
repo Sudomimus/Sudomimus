@@ -62,8 +62,6 @@ public sealed class ConnectClient
     /// <summary>Base URL the client targets (no trailing slash).</summary>
     public string BaseUrl => _baseUrl.ToString().TrimEnd('/');
 
-    // ───────── Endpoints ─────────
-
     public Task<HealthResponse> HealthAsync(CancellationToken ct = default)
         => GetAsync<HealthResponse>("/health", ct);
 
@@ -91,15 +89,11 @@ public sealed class ConnectClient
         return PostAsync<InfoRequest, InfoResponse>("/info", request, ct);
     }
 
-    // ───────── Token verification (forwarded to Sudomimus.Session) ─────────
-
     public Task<JwtToken<AccessTokenBody>> VerifyAccessTokenAsync(string jwt, CancellationToken ct = default)
         => _sessionClient.VerifyAccessTokenAsync(jwt, ct);
 
     public Task<JwtToken<RefreshTokenBody>> VerifyRefreshTokenAsync(string jwt, CancellationToken ct = default)
         => _sessionClient.VerifyRefreshTokenAsync(jwt, ct);
-
-    // ───────── HTTP plumbing ─────────
 
     private async Task<TResponse> GetAsync<TResponse>(string path, CancellationToken ct)
         where TResponse : class

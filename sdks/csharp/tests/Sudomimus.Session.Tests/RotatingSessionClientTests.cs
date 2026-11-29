@@ -185,8 +185,6 @@ public class RotatingSessionClientTests
         Assert.Same(client, wrapper.Client);
     }
 
-    // ───────── helpers ─────────
-
     private static SessionClient NewClient(FakeHttpMessageHandler handler)
     {
         return new SessionClient(new SessionClientOptions

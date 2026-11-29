@@ -6,12 +6,6 @@ namespace Sudomimus.Native;
 /// <summary>
 /// HTTP client for the Sudomimus Native API.
 /// </summary>
-/// <remarks>
-/// The Native API is unauthenticated at the transport layer — the Steam
-/// Web API ticket itself is the credential. Pass a hex-encoded ticket from
-/// <c>ISteamUser::GetAuthTicketForWebApi("sudomimus")</c> and receive
-/// application JWTs.
-/// </remarks>
 public sealed class NativeClient
 {
     /// <summary>

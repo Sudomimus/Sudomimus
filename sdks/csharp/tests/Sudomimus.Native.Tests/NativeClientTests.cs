@@ -308,8 +308,6 @@ public class NativeClientTests
     [Fact]
     public void Constants_ExposeSteamTicketIdentity()
     {
-        // Server-side code in clients/native-api/src/steam/verify-ticket.ts
-        // hardcodes the same value. Drift here breaks all Steam logins.
         Assert.Equal("sudomimus", NativeConstants.SteamTicketIdentity);
     }
 

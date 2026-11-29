@@ -77,10 +77,8 @@ public class NativeAuthenticatorTests
 
         Assert.Equal("a-jwt", result.AccessToken);
 
-        // Browser opened exactly once, with the errand URL.
         Assert.Equal(ErrandUrl, Assert.Single(opened).ToString());
 
-        // The wire trace: POST direct-issue -> GET errand status -> POST retry.
         Assert.Equal(3, handler.Requests.Count);
         Assert.Equal(HttpMethod.Post, handler.Requests[0].Method);
         Assert.Equal(HttpMethod.Get, handler.Requests[1].Method);
@@ -105,7 +103,6 @@ public class NativeAuthenticatorTests
         Assert.Equal(NativeReason.ClaimConsentRequired, errandRequired.Reason);
         Assert.Equal(ClaimRequirement.Required, errandRequired.Claims.Email.Requirement);
 
-        // Browser opened, but no polling and no retry — exactly one request.
         Assert.Equal(ErrandUrl, Assert.Single(opened).ToString());
         Assert.Single(handler.Requests);
     }
@@ -122,7 +119,6 @@ public class NativeAuthenticatorTests
         var first = await auth.TryAuthenticateAccessKeyAsync(Req());
         Assert.IsType<DirectIssueOutcome.ErrandRequired>(first);
 
-        // The app drives its own retry once the user signals completion.
         var second = await auth.TryAuthenticateAccessKeyAsync(Req());
 
         var authenticated = Assert.IsType<DirectIssueOutcome.Authenticated>(second);
@@ -158,7 +154,7 @@ public class NativeAuthenticatorTests
         var ex = await Assert.ThrowsAsync<NativeApiException>(() => auth.AuthenticateAccessKeyAsync(Req()));
 
         Assert.True(ex.IsClaimGate);
-        Assert.Single(opened); // only the single allowed recovery opened a browser
+        Assert.Single(opened);
     }
 
     [Fact]

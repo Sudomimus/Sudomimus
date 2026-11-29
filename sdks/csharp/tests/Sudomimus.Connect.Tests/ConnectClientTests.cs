@@ -147,8 +147,6 @@ public class ConnectClientTests
         Assert.Null(ex.Body);
     }
 
-    // ───────── Client-auth guard ─────────
-
     [Fact]
     public async Task EstablishAsync_WithoutClientAuth_Throws()
     {
@@ -160,8 +158,6 @@ public class ConnectClientTests
 
         Assert.Empty(handler.Requests);
     }
-
-    // ───────── helpers ─────────
 
     private static ConnectClient NewClient(FakeHttpMessageHandler handler)
     {

@@ -174,7 +174,6 @@ Console.WriteLine();
 Console.WriteLine("✓ Login successful.");
 Console.WriteLine($"  subject:           {parsed.Body.Subject}");
 
-// Show the current policy and consent for sharing profile information.
 PrintClaims(login.Claims);
 
 // Demonstrate refresh-token rotation. The SessionClient does not need
@@ -207,8 +206,6 @@ Console.WriteLine("✓ Session revoked, store cleared.");
 
 return 0;
 
-// The Native and Session SDKs both define claim view types.
-// The direct-issue result uses the Native types.
 static void PrintClaims(Sudomimus.Native.ClaimsStateView claims)
 {
     Console.WriteLine("  claims:");

@@ -227,7 +227,7 @@ def test_verify_access_token_end_to_end() -> None:
 
 
 def test_close_closes_owned_client() -> None:
-    client = ConnectClient()  # owns its httpx.Client
+    client = ConnectClient()
     client.close()
     assert client._client.is_closed
 
@@ -369,7 +369,6 @@ def test_async_base_url_normalized_and_default() -> None:
 
 def test_async_aclose_closes_owned_client() -> None:
     async def run() -> bool:
-        # No http_client passed, so the client owns (and must close) its own.
         client = AsyncConnectClient()
         await client.aclose()
         return client._client.is_closed

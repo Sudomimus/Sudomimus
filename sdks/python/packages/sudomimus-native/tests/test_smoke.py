@@ -247,7 +247,7 @@ def test_access_key_admission_counter_unavailable() -> None:
 
 
 def test_close_closes_owned_client() -> None:
-    client = NativeClient()  # owns its httpx.Client
+    client = NativeClient()
     client.close()
     assert client._client.is_closed
 
@@ -290,7 +290,6 @@ def test_async_base_url_normalized_and_default() -> None:
 
 def test_async_aclose_closes_owned_client() -> None:
     async def run() -> bool:
-        # No http_client passed, so the client owns (and must close) its own.
         client = AsyncNativeClient()
         await client.aclose()
         return client._client.is_closed

@@ -56,8 +56,6 @@ describe("Native schema-derived types", () => {
 
     it("exports the Steam ticket identity string the client SDK must use", () => {
 
-        // Server-side code in clients/native-api/src/steam/verify-ticket.ts
-        // hardcodes the same value. Drift here breaks all Steam logins.
         expect(STEAM_TICKET_IDENTITY).toBe("sudomimus");
     });
 

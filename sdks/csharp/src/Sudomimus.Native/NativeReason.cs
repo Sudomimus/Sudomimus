@@ -28,8 +28,6 @@ public static class NativeReason
     public const string Layer2Denied = "Layer2Denied";
     public const string Layer3Denied = "Layer3Denied";
 
-    // -- Application / account state --
-
     public const string ApplicationNotActive = "ApplicationNotActive";
     public const string ApplicationNotFound = "ApplicationNotFound";
     public const string AccountDisabled = "AccountDisabled";
@@ -39,20 +37,14 @@ public static class NativeReason
     public const string SsoAuthorityConflict = "SsoAuthorityConflict";
     public const string AuthorizationArtifactStale = "AuthorizationArtifactStale";
 
-    // -- Steam credential (steam-ticket flow) --
-
     public const string InvalidSteamAppId = "InvalidSteamAppId";
     public const string SteamTicketInvalid = "SteamTicketInvalid";
     public const string SteamTicketVerificationFailed = "SteamTicketVerificationFailed";
     public const string ReplayProtectionAlreadySeen = "ReplayProtectionAlreadySeen";
 
-    // -- Access-key credential (access-key flow) --
-
     public const string InvalidAccessKeyIdentifier = "InvalidAccessKeyIdentifier";
     public const string InvalidAccessKeySecret = "InvalidAccessKeySecret";
     public const string AccessKeyDirectDenied = "AccessKeyDirectDenied";
-
-    // -- Public-key credential (public-key flow) --
 
     public const string PublicKeyDirectDenied = "PublicKeyDirectDenied";
 }

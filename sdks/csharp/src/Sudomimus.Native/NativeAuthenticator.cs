@@ -34,8 +34,6 @@ public sealed class NativeAuthenticator
         }
     }
 
-    // ---- Automatic (polling) mode ----
-
     /// <summary>
     /// Run <paramref name="attempt"/>, transparently recovering from claim-gate
     /// 403s: open the browser, poll the errand until it completes, then retry.
@@ -121,8 +119,6 @@ public sealed class NativeAuthenticator
         return AuthenticateAsync(SteamTicketAttempt(requestFactory), cancellationToken);
     }
 
-    // ---- Manual (open-and-return) mode ----
-
     /// <summary>
     /// Run <paramref name="attempt"/> once. On success returns
     /// <see cref="DirectIssueOutcome.Authenticated"/>. On a claim-gate 403 it
@@ -182,8 +178,6 @@ public sealed class NativeAuthenticator
         ArgumentNullException.ThrowIfNull(requestFactory);
         return TryAuthenticateAsync(SteamTicketAttempt(requestFactory), cancellationToken);
     }
-
-    // ---- internals ----
 
     private Func<CancellationToken, Task<DirectIssueResult>> AccessKeyAttempt(
         DirectIssueAccessKeyRequest request)

@@ -58,10 +58,7 @@ export type ReturnMethodReveal = components["schemas"]["ReturnMethodReveal"];
 export type ConnectErrorBody = components["schemas"]["Error"];
 
 /**
- * Runtime-accessible string-literal constants for the new enums. Kept as
- * `as const` objects so consumers can write `AUTHENTICATION_METHOD.PASSKEY_USERNAMELESS`
- * while still narrowing to the union literal types generated from the
- * OpenAPI spec.
+ * Runtime constants narrow to the corresponding OpenAPI string literal types.
  */
 export const AUTHENTICATION_METHOD = {
     PASSKEY_USERNAMELESS: "PASSKEY_USERNAMELESS",

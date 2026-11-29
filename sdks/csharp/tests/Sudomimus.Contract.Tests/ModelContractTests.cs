@@ -24,13 +24,11 @@ public sealed class ModelContractTests
 {
     public static TheoryData<string, string, Type> MappedSchemas() => new()
     {
-        // ---- Connect: token bodies (live in Sudomimus.Token) ----
         { "connect", "AccessTokenBody", typeof(Token.AccessTokenBody) },
         { "connect", "RefreshTokenBody", typeof(Token.RefreshTokenBody) },
         { "connect", "AccessTokenHeader", typeof(Token.JwtHeader) },
         { "connect", "RefreshTokenHeader", typeof(Token.JwtHeader) },
 
-        // ---- Connect: flat request/response DTOs ----
         { "connect", "HealthResponse", typeof(Connect.HealthResponse) },
         { "connect", "EstablishRequest", typeof(Connect.EstablishRequest) },
         { "connect", "EstablishResponse", typeof(Connect.EstablishResponse) },
@@ -40,11 +38,9 @@ public sealed class ModelContractTests
         { "connect", "InfoRequest", typeof(Connect.InfoRequest) },
         { "connect", "InfoResponse", typeof(Connect.InfoResponse) },
 
-        // ---- Connect: claims view (carried on redeem) ----
         { "connect", "ClaimRequirementStateView", typeof(Connect.ClaimRequirementStateView) },
         { "connect", "ClaimsStateView", typeof(Connect.ClaimsStateView) },
 
-        // ---- Session: flat request/response DTOs ----
         { "session", "HealthResponse", typeof(Session.HealthResponse) },
         { "session", "ApplicationJsonWebKey", typeof(Session.ApplicationJsonWebKey) },
         { "session", "ApplicationJwksResponse", typeof(Session.ApplicationJwksResponse) },
@@ -60,11 +56,9 @@ public sealed class ModelContractTests
         { "session", "RevokeAllRequest", typeof(Session.RevokeAllRequest) },
         { "session", "RevokeAllResponse", typeof(Session.RevokeAllResponse) },
 
-        // ---- Session: claims view (carried on refresh) ----
         { "session", "ClaimRequirementStateView", typeof(Session.ClaimRequirementStateView) },
         { "session", "ClaimsStateView", typeof(Session.ClaimsStateView) },
 
-        // ---- Native: direct-issue DTOs ----
         { "native", "DirectIssueAccessKeyRequest", typeof(Native.DirectIssueAccessKeyRequest) },
         { "native", "DirectIssueAccessKeyResponse", typeof(Native.DirectIssueAccessKeyResponse) },
         { "native", "DirectIssuePublicKeyRequest", typeof(Native.DirectIssuePublicKeyRequest) },
@@ -74,7 +68,6 @@ public sealed class ModelContractTests
         { "native", "NativeLegalAgreementLocale", typeof(Native.NativeLegalAgreementLocale) },
         { "native", "NativeLegalAgreementDocumentV1", typeof(Native.NativeLegalAgreementDocument) },
 
-        // ---- Native: claims view + errand handoff ----
         { "native", "ClaimRequirementStateView", typeof(Native.ClaimRequirementStateView) },
         { "native", "ClaimsStateView", typeof(Native.ClaimsStateView) },
         { "native", "ErrandHandoff", typeof(Native.ErrandHandoff) },

@@ -132,9 +132,6 @@ describe("ConnectClient", () => {
                 returnMethods: [{ type: "STATUS_POLL", payload: {} }],
             });
 
-            // Body hash from the wire must match the JWT's body_sha256 — that
-            // is the entire point of the binding. If serialization happens
-            // twice the hashes drift and the server rejects with 401.
             const jwt = headers["Authorization"].slice(CLIENT_JWT_AUTH_SCHEME.length + 1);
             const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
                 iss: string;
@@ -180,7 +177,6 @@ describe("ConnectClient", () => {
             expect((init.headers as Record<string, string>)["Authorization"]).toBe(
                 `${CLIENT_JWT_AUTH_SCHEME} byo.jwt.token`,
             );
-            // The body fed to the signer is the exact bytes shipped to the server.
             expect(init.body).toBe(rawBody);
         });
     });

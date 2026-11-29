@@ -16,8 +16,6 @@ install:
 
 include make/typescript-release.mk
 
-# ---------- Workspace-wide (via turbo) ----------
-
 .PHONY: generate
 generate:
 	pnpm -C $(TS_SDK) run generate
@@ -38,8 +36,6 @@ test:
 coverage:
 	pnpm -C $(TS_SDK) run coverage
 
-# ---------- @sudomimus/token ----------
-
 .PHONY: compile-token
 compile-token:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/token run compile
@@ -51,8 +47,6 @@ lint-token:
 .PHONY: test-token
 test-token:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/token run test
-
-# ---------- @sudomimus/connect ----------
 
 .PHONY: generate-connect
 generate-connect:
@@ -70,8 +64,6 @@ lint-connect:
 test-connect:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/connect run test
 
-# ---------- @sudomimus/native ----------
-
 .PHONY: generate-native
 generate-native:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/native run generate
@@ -87,8 +79,6 @@ lint-native:
 .PHONY: test-native
 test-native:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/native run test
-
-# ---------- @sudomimus/device ----------
 
 .PHONY: generate-device
 generate-device:
@@ -106,8 +96,6 @@ lint-device:
 test-device:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/device run test
 
-# ---------- @sudomimus/session ----------
-
 .PHONY: generate-session
 generate-session:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/session run generate
@@ -123,9 +111,6 @@ lint-session:
 .PHONY: test-session
 test-session:
 	pnpm -C $(TS_SDK) --filter=@sudomimus/session run test
-
-# ---------- Python SDKs (token + native + connect + device + session) ----------
-# All -py targets operate on sdks/python/ (uv workspace).
 
 .PHONY: install-py
 install-py:
@@ -157,16 +142,8 @@ coverage-py:
 		--cov=sudomimus_session \
 		--cov-report=term-missing
 
-# ---------- Publish (PyPI) ----------
-# `make build-py` produces wheels + sdists for every Python package into
-# sdks/python/dist/. The per-package publish-{token,native,connect,device,session}-py
-# targets push that one package to PyPI via `uv publish`. Set
-# UV_PUBLISH_TOKEN (PyPI API token, e.g. `pypi-XXXX…`) before pushing.
-# Dry-run targets only build + list the artifacts so you can inspect them.
-
 PYTHON_DIST_DIR := $(PYTHON_SDK)/dist
 
-# Check credentials before the first package, then publish in dependency order.
 .PHONY: deploy-all-python
 deploy-all-python:
 	@test -n "$(UV_PUBLISH_TOKEN)" || (echo "ERROR: UV_PUBLISH_TOKEN env var not set" && exit 1)
@@ -268,16 +245,6 @@ publish-session-py: build-session-py
 	@test -n "$(UV_PUBLISH_TOKEN)" || (echo "ERROR: UV_PUBLISH_TOKEN env var not set" && exit 1)
 	cd $(PYTHON_SDK) && uv publish dist/sudomimus_session-*
 
-# ---------- C# SDK (Sudomimus.Connect + Sudomimus.Native + Sudomimus.Session + Sudomimus.Token) ----------
-# All -cs targets operate on sdks/csharp/. NuGet pushes require
-# NUGET_API_KEY to be set (see docs/csharp-nuget-publish.md).
-#
-# Usage:
-#   make bump-token-cs                  # patch bump Sudomimus.Token
-#   make bump-connect-cs BUMP=minor     # minor bump Sudomimus.Connect
-#   make bump-all-csharp BUMP=major     # major bump every C# package
-#   make bump-all-csharp BUMP=none      # leave every version unchanged
-
 .PHONY: bump-all-csharp
 bump-all-csharp: bump-token-cs bump-connect-cs bump-native-cs bump-session-cs
 
@@ -330,8 +297,6 @@ pack-csharp:
 	rm -rf $(NUGET_PACK_DIR)
 	dotnet pack $(CSHARP_SDK)/Sudomimus.slnx -c Release -o $(NUGET_PACK_DIR)
 
-# ---------- Sudomimus.Token (C#) ----------
-
 .PHONY: compile-token-cs
 compile-token-cs:
 	dotnet build $(CSHARP_SDK)/src/Sudomimus.Token/Sudomimus.Token.csproj -c Release
@@ -348,8 +313,6 @@ test-token-cs:
 pack-token-cs:
 	rm -f $(NUGET_PACK_DIR)/Sudomimus.Token.*.nupkg $(NUGET_PACK_DIR)/Sudomimus.Token.*.snupkg
 	dotnet pack $(CSHARP_SDK)/src/Sudomimus.Token/Sudomimus.Token.csproj -c Release -o $(NUGET_PACK_DIR)
-
-# ---------- Sudomimus.Native (C#) ----------
 
 .PHONY: compile-native-cs
 compile-native-cs:
@@ -368,8 +331,6 @@ pack-native-cs:
 	rm -f $(NUGET_PACK_DIR)/Sudomimus.Native.*.nupkg $(NUGET_PACK_DIR)/Sudomimus.Native.*.snupkg
 	dotnet pack $(CSHARP_SDK)/src/Sudomimus.Native/Sudomimus.Native.csproj -c Release -o $(NUGET_PACK_DIR)
 
-# ---------- Sudomimus.Session (C#) ----------
-
 .PHONY: compile-session-cs
 compile-session-cs:
 	dotnet build $(CSHARP_SDK)/src/Sudomimus.Session/Sudomimus.Session.csproj -c Release
@@ -387,11 +348,6 @@ pack-session-cs:
 	rm -f $(NUGET_PACK_DIR)/Sudomimus.Session.*.nupkg $(NUGET_PACK_DIR)/Sudomimus.Session.*.snupkg
 	dotnet pack $(CSHARP_SDK)/src/Sudomimus.Session/Sudomimus.Session.csproj -c Release -o $(NUGET_PACK_DIR)
 
-# ---------- C# Publish (NuGet) ----------
-# Dry-run targets just pack the .nupkg into $(NUGET_PACK_DIR) so you can
-# inspect it before pushing. Push targets require NUGET_API_KEY.
-
-# Check credentials before the first package, then publish dependencies first.
 .PHONY: deploy-all-csharp
 deploy-all-csharp:
 	@test -n "$(NUGET_API_KEY)" || (echo "ERROR: NUGET_API_KEY env var not set" && exit 1)
@@ -442,8 +398,6 @@ publish-session-cs: pack-session-cs
 		--source $(NUGET_SOURCE) \
 		--skip-duplicate
 
-# ---------- Sudomimus.Connect (C#) ----------
-
 .PHONY: compile-connect-cs
 compile-connect-cs:
 	dotnet build $(CSHARP_SDK)/src/Sudomimus.Connect/Sudomimus.Connect.csproj -c Release
@@ -475,10 +429,6 @@ publish-connect-cs: pack-connect-cs
 		--source $(NUGET_SOURCE) \
 		--skip-duplicate
 
-# ---------- Go SDK (sudomimus-go) ----------
-# All -go targets operate on sdks/go/ (single Go module rooted at
-# github.com/sudomimus/sudomimus-go).
-
 .PHONY: compile-go
 compile-go:
 	cd $(GO_SDK) && go build ./...
@@ -495,8 +445,6 @@ test-go:
 coverage-go:
 	cd $(GO_SDK) && go test ./... -coverprofile=coverage.out -covermode=atomic
 
-# ---------- sudomimus-go/token ----------
-
 .PHONY: compile-token-go
 compile-token-go:
 	cd $(GO_SDK) && go build ./token/...
@@ -504,10 +452,6 @@ compile-token-go:
 .PHONY: test-token-go
 test-token-go:
 	cd $(GO_SDK) && go test ./token/...
-
-# ---------- Java SDK (com.sudomimus:*) ----------
-# All -java targets operate on sdks/java/ (Gradle Kotlin DSL multi-module on
-# JDK 17). Generate the wrapper once with `cd sdks/java && gradle wrapper`.
 
 .PHONY: compile-java
 compile-java:
@@ -522,8 +466,6 @@ coverage-java:
 	cd $(JAVA_SDK) && $(GRADLEW) test jacocoTestReport || \
 		(echo "NOTE: enable the jacoco plugin in token/build.gradle.kts for coverage reports" && exit 1)
 
-# ---------- com.sudomimus:sudomimus-token (Java) ----------
-
 .PHONY: compile-token-java
 compile-token-java:
 	cd $(JAVA_SDK) && $(GRADLEW) :token:build -x test
@@ -531,13 +473,6 @@ compile-token-java:
 .PHONY: test-token-java
 test-token-java:
 	cd $(JAVA_SDK) && $(GRADLEW) :token:test
-
-# ---------- Java Publish (Maven) ----------
-# Publishes the built jar (+ pom + sources) to the local Maven repository
-# (~/.m2/repository). Use this to consume the SDK from another local
-# Gradle/Maven project without going through Maven Central. Pushing to
-# Maven Central requires additional Gradle config (sonatype creds,
-# signing) that isn't wired up here yet.
 
 .PHONY: publish-local-token-java
 publish-local-token-java:

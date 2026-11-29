@@ -82,7 +82,6 @@ public class TokenVerifierTests
         var keys = TestHelpers.GenerateRsaKeyPair();
         var jwt = TestHelpers.MintAccessToken(keys.PrivateKeyPem);
 
-        // The fixture mints with exp = iat + 3600. Advance the clock past that.
         var future = DateTimeOffset.UtcNow.AddSeconds(7200);
         var verifier = MakeVerifier(keys.PublicKeyPem, future);
 

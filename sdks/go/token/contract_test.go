@@ -59,8 +59,6 @@ func loadSpec(t *testing.T, service string) specDoc {
 	}
 }
 
-// wireFields returns wireName -> isRequired for a struct type, where required
-// means the json tag has no `omitempty` option.
 func wireFields(t reflect.Type) map[string]bool {
 	out := map[string]bool{}
 	for i := 0; i < t.NumField(); i++ {
