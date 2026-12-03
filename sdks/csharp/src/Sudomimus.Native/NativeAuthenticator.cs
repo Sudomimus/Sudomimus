@@ -275,7 +275,7 @@ public sealed class NativeAuthenticator
         CancellationToken cancellationToken)
     {
         DateTimeOffset deadline = _options.Clock() + _options.PollTimeout;
-        while (true)
+        while (_options.Clock() < deadline)
         {
             ErrandStatusResponse response =
                 await _client.GetErrandStatusAsync(errand.ErrandKey, cancellationToken).ConfigureAwait(false);
@@ -284,13 +284,20 @@ public sealed class NativeAuthenticator
                 return response.Status;
             }
 
-            if (_options.Clock() >= deadline)
+            TimeSpan remaining = deadline - _options.Clock();
+            if (remaining <= TimeSpan.Zero)
             {
-                throw new ErrandPollTimeoutException(errand);
+                break;
             }
 
+            if (remaining <= _options.PollInterval)
+            {
+                await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+                break;
+            }
             await Task.Delay(_options.PollInterval, cancellationToken).ConfigureAwait(false);
         }
+        throw new ErrandPollTimeoutException(errand);
     }
 
     private void Report(

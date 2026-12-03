@@ -36,7 +36,15 @@ const PEM_END_LINE = "-----END PRIVATE KEY-----";
 
 const rl = readline.createInterface({ input, output });
 
-const applicationAnchor: string = (await rl.question("applicationAnchor: ")).trim();
+const lines = rl[Symbol.asyncIterator]();
+const readLine = async (): Promise<string> => {
+    const line = await lines.next();
+    if (line.done) throw new Error("Input ended before the anchor and complete PEM block were supplied.");
+    return line.value;
+};
+
+output.write("applicationAnchor: ");
+const applicationAnchor = (await readLine()).trim();
 
 console.log(
     "\nPaste the application's client-auth private key PEM below.",
@@ -48,7 +56,7 @@ console.log(
 const pemLines: string[] = [];
 for (;;) {
 
-    const line: string = await rl.question("");
+    const line = await readLine();
     pemLines.push(line);
     if (line.trim() === PEM_END_LINE) break;
 }

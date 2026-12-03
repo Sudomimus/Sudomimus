@@ -157,8 +157,10 @@ public class NativeAuthenticatorTests
         Assert.Single(opened);
     }
 
-    [Fact]
-    public async Task AuthenticateAsync_PollTimeout_Throws()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(60000)]
+    public async Task AuthenticateAsync_PollTimeout_Throws(int intervalMilliseconds)
     {
         var handler = new FakeHttpMessageHandler();
         handler.Enqueue(HttpStatusCode.Forbidden, Gate403);
@@ -169,13 +171,15 @@ public class NativeAuthenticatorTests
         var calls = 0;
         var (auth, opened) = NewAuth(
             http,
-            pollTimeout: TimeSpan.FromSeconds(30),
-            clock: () => baseTime.AddSeconds(60 * calls++));
+            pollTimeout: TimeSpan.FromMilliseconds(20),
+            pollInterval: TimeSpan.FromMilliseconds(intervalMilliseconds),
+            clock: () => calls++ < 3 ? baseTime : baseTime.AddMinutes(1));
 
-        var ex = await Assert.ThrowsAsync<ErrandPollTimeoutException>(() => auth.AuthenticateAccessKeyAsync(Req()));
+        var ex = await Assert.ThrowsAsync<ErrandPollTimeoutException>(() => auth.AuthenticateAccessKeyAsync(Req()).WaitAsync(TimeSpan.FromSeconds(5)));
 
         Assert.Equal(ErrandKey, ex.Errand.ErrandKey);
         Assert.Single(opened);
+        Assert.Equal(new[] { HttpMethod.Post, HttpMethod.Get }, handler.Requests.Select(request => request.Method));
     }
 
     [Theory]
@@ -244,6 +248,7 @@ public class NativeAuthenticatorTests
         HttpClient http,
         int maxRounds = 2,
         TimeSpan? pollTimeout = null,
+        TimeSpan? pollInterval = null,
         Func<DateTimeOffset>? clock = null,
         IProgress<ErrandProgress>? progress = null)
     {
@@ -256,7 +261,7 @@ public class NativeAuthenticatorTests
                 opened.Add(uri);
                 return Task.CompletedTask;
             },
-            PollInterval = TimeSpan.FromMilliseconds(1),
+            PollInterval = pollInterval ?? TimeSpan.FromMilliseconds(1),
             PollTimeout = pollTimeout ?? TimeSpan.FromMinutes(30),
             MaxErrandRounds = maxRounds,
             Clock = clock ?? (() => DateTimeOffset.UtcNow),
