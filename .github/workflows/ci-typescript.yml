@@ -2,6 +2,11 @@ name: TypeScript SDKs
 
 on:
   workflow_call:
+    inputs:
+      release:
+        description: Run checks for publication
+        type: boolean
+        default: false
   workflow_dispatch:
   pull_request:
     paths:
@@ -20,7 +25,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: sdks/typescript
@@ -43,7 +48,12 @@ jobs:
         run: |
           git diff --exit-code -- ':(glob)packages/*/src/_generated/**'
           test -z "$(git ls-files --others --exclude-standard -- ':(glob)packages/*/src/_generated/**')"
-      - run: pnpm validate
+      - name: Run release checks
+        if: inputs.release
+        run: pnpm validate:release
+      - name: Run full checks
+        if: ${{ !inputs.release }}
+        run: pnpm validate
       - name: Check Node examples
         working-directory: examples/typescript/node
         run: |

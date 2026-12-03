@@ -32,7 +32,7 @@ The TypeScript workspace discovers public SDKs and framework integrations under
 `make validate-typescript` checks release plans, workflow conventions, tooling,
 lint, compilation, and SDK tests. CI also regenerates the OpenAPI models and
 checks the Node and React examples. TypeScript pull requests use the reusable
-Node 26 workflow. Pushes to `master` run the same validation before publication.
+Node 26 workflow. Before npm publication, the workflow checks generated sources, examples, types, lint and SDK unit tests. Local and pull-request validation also exercise the release tool against a fixture workspace.
 
 Use `make pack` to build tarballs in `sdks/typescript/artifacts/` or
 `make publish-dry-run TARGET=packages/web` to preview a publication. The
@@ -69,8 +69,8 @@ and source headers. Run validation after applying maintenance updates.
 
 A push to `master` that changes a Python `pyproject.toml` or C# project
 manifest triggers its release workflow. Each language runs one release at a time
-and can keep up to 100 runs waiting. Each run tests the SDK and publishes the
-packages changed by that push in dependency order. Review version fields before
+and can keep up to 100 runs waiting. Each release runs SDK unit tests and publishes the packages changed by that push
+in dependency order. Python CI uses the unit suite on release-manifest pushes. Other source pushes and pull requests also exercise the Django integration. Review version fields before
 pushing.
 
 Before the first PyPI and NuGet runs, add these GitHub Actions repository secrets:

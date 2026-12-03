@@ -20,8 +20,11 @@ permissions:
 jobs:
   validate:
     uses: ./.github/workflows/ci-typescript.yml
+    with:
+      release: true
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     outputs:
       publish: ${{ steps.select.outputs.publish }}
     steps:

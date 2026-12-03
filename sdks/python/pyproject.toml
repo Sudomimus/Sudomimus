@@ -46,6 +46,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
+markers = ["integration: exercise a framework or service together with the SDK"]
 python_files = ["test_*.py"]
 addopts = ["--import-mode=importlib"]
 

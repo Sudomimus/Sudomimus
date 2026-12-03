@@ -9,6 +9,8 @@ import django
 import pytest
 from django.conf import settings
 
+pytestmark = pytest.mark.integration
+
 if not settings.configured:
     settings.configure(
         SECRET_KEY="test-secret",
