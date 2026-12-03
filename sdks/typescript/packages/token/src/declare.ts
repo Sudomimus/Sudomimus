@@ -5,10 +5,11 @@
  * @description Declare
  */
 
+import type { ApplicationSigningAlgorithm, ApplicationSigningJwk } from "./signing.js";
 import type { ApplicationToken } from "./token.js";
 
 export type AccessTokenHeader = {
-    readonly alg: "RS256";
+    readonly alg: ApplicationSigningAlgorithm;
     readonly kid: string;
     readonly typ: "vnd.sudomimus.application-access+jwt";
 };
@@ -27,7 +28,7 @@ export type AccessTokenBody = {
 };
 
 export type WorkloadAccessTokenHeader = {
-    readonly alg: "RS256";
+    readonly alg: ApplicationSigningAlgorithm;
     readonly kid: string;
     readonly typ: "vnd.sudomimus.workload-access+jwt";
 };
@@ -38,7 +39,7 @@ export type WorkloadAccessTokenBody = AccessTokenBody & {
 };
 
 export type RefreshTokenHeader = {
-    readonly alg: "RS256";
+    readonly alg: ApplicationSigningAlgorithm;
     readonly kid: string;
     readonly typ: "vnd.sudomimus.application-refresh+jwt";
 };
@@ -57,11 +58,11 @@ export type AccessToken = ApplicationToken<AccessTokenHeader, AccessTokenBody>;
 export type WorkloadAccessToken = ApplicationToken<WorkloadAccessTokenHeader, WorkloadAccessTokenBody>;
 export type RefreshToken = ApplicationToken<RefreshTokenHeader, RefreshTokenBody>;
 
-export type PublicKeyResolver = (
+export type PublicKeyResolver<Key extends string | ApplicationSigningJwk = string> = (
     applicationAnchor: string,
     keyId: string,
-) => Promise<string>;
+) => Promise<Key>;
 
 export interface TokenVerifierOptions {
-    resolver: PublicKeyResolver;
+    resolver: PublicKeyResolver<string | ApplicationSigningJwk>;
 }

@@ -42,7 +42,6 @@ public sealed class ModelContractTests
         { "connect", "ClaimsStateView", typeof(Connect.ClaimsStateView) },
 
         { "session", "HealthResponse", typeof(Session.HealthResponse) },
-        { "session", "ApplicationJsonWebKey", typeof(Session.ApplicationJsonWebKey) },
         { "session", "ApplicationJwksResponse", typeof(Session.ApplicationJwksResponse) },
         { "session", "RefreshRequest", typeof(Session.RefreshRequest) },
         { "session", "RefreshResponse", typeof(Session.RefreshResponse) },

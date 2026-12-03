@@ -1,7 +1,7 @@
 namespace Sudomimus.Token;
 
 /// <summary>
-/// Resolves an application's PEM-encoded RSA public key from its anchor.
+/// Resolves an application's PEM-encoded signing public key from its anchor.
 /// Mirrors <c>@sudomimus/token</c>'s <c>PublicKeyResolver</c>.
 /// </summary>
 /// <param name="applicationAnchor">
@@ -16,7 +16,7 @@ public delegate Task<string> PublicKeyResolver(
 
 /// <summary>
 /// Verifies Sudomimus access and refresh tokens end-to-end: structural
-/// integrity, expected token media type, audience presence, expiration, and RSA
+/// integrity, expected token media type, audience presence, expiration, and the application
 /// signature against a caller-supplied public key.
 /// </summary>
 public sealed class TokenVerifier

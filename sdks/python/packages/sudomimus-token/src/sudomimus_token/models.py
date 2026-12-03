@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+ApplicationSigningAlgorithm = Literal["RS256", "ML-DSA-44"]
+
 _ABSOLUTE_URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$")
 
 
@@ -28,7 +30,7 @@ class AccessTokenHeader(BaseModel):
     """Exact JOSE protected header of an application access token."""
 
     model_config = ConfigDict(extra="forbid")
-    alg: Literal["RS256"]
+    alg: ApplicationSigningAlgorithm
     kid: str = Field(min_length=1)
     typ: Literal["vnd.sudomimus.application-access+jwt"]
 
@@ -37,7 +39,7 @@ class WorkloadAccessTokenHeader(BaseModel):
     """Exact JOSE protected header of a Workload access token."""
 
     model_config = ConfigDict(extra="forbid")
-    alg: Literal["RS256"]
+    alg: ApplicationSigningAlgorithm
     kid: str = Field(min_length=1)
     typ: Literal["vnd.sudomimus.workload-access+jwt"]
 
@@ -46,7 +48,7 @@ class RefreshTokenHeader(BaseModel):
     """Exact JOSE protected header of an application refresh token."""
 
     model_config = ConfigDict(extra="forbid")
-    alg: Literal["RS256"]
+    alg: ApplicationSigningAlgorithm
     kid: str = Field(min_length=1)
     typ: Literal["vnd.sudomimus.application-refresh+jwt"]
 

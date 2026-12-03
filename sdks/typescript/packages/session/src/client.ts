@@ -9,8 +9,10 @@ import { signSessionClientJwt } from "./client-auth.js";
 import {
     TokenError,
     TokenVerifier,
-    rsaJwkToPem,
+    applicationJwkToPem,
+    indexApplicationJwks,
     type AccessToken,
+    type ApplicationSigningJwk,
     type RefreshToken,
     type WorkloadAccessToken,
 } from "@sudomimus/token";
@@ -20,7 +22,6 @@ import {
     PRODUCTION_BASE_URL,
 } from "./constants.js";
 import type {
-    ApplicationJsonWebKey,
     ApplicationJwksOptions,
     ApplicationJwksResponse,
     ClaimStateResponse,
@@ -40,12 +41,18 @@ import type {
 } from "./declare.js";
 import { SessionApiError, SessionConfigError } from "./error.js";
 
+interface CachedJwks {
+    readonly expiresAt: number;
+    readonly value: ApplicationJwksResponse;
+    readonly keysById: ReadonlyMap<string, ApplicationSigningJwk>;
+}
+
 export class SessionClient {
 
     private readonly _baseUrl: string;
     private readonly _fetch: typeof globalThis.fetch;
     private readonly _clientAuth: SessionClientAuthConfig | undefined;
-    private readonly _jwksCache: Map<string, { expiresAt: number; value: ApplicationJwksResponse }>;
+    private readonly _jwksCache: Map<string, CachedJwks>;
     private readonly _tokenVerifier: TokenVerifier;
 
     public constructor(options: SessionClientOptions = {}) {
@@ -55,7 +62,7 @@ export class SessionClient {
         this._clientAuth = options.clientAuth;
         this._jwksCache = new Map();
         this._tokenVerifier = new TokenVerifier({
-            resolver: (anchor, keyId) => this.resolveApplicationPublicKey(anchor, keyId),
+            resolver: (anchor, keyId) => this.resolveApplicationSigningJwk(anchor, keyId),
         });
     }
 
@@ -79,11 +86,20 @@ export class SessionClient {
         options: ApplicationJwksOptions = {},
     ): Promise<ApplicationJwksResponse> {
 
+        const jwks = await this._loadJwks(applicationAnchor, options);
+        return structuredClone(jwks.value);
+    }
+
+    private async _loadJwks(
+        applicationAnchor: string,
+        options: ApplicationJwksOptions = {},
+    ): Promise<CachedJwks> {
+
         const cached = this._jwksCache.get(applicationAnchor);
 
         if (!options.force && cached !== undefined && cached.expiresAt > Date.now()) {
 
-            return cached.value;
+            return cached;
         }
 
         const encodedAnchor = encodeURIComponent(applicationAnchor);
@@ -93,11 +109,13 @@ export class SessionClient {
         );
         const value = await this._handle<ApplicationJwksResponse>(response);
         const maxAge = this._cacheMaxAgeSeconds(response.headers?.get("Cache-Control"));
-        this._jwksCache.set(applicationAnchor, {
+        const jwks = {
             expiresAt: Date.now() + maxAge * 1000,
             value,
-        });
-        return value;
+            keysById: indexApplicationJwks(value),
+        };
+        this._jwksCache.set(applicationAnchor, jwks);
+        return jwks;
     }
 
     public clearJwksCache(applicationAnchor?: string): void {
@@ -115,20 +133,28 @@ export class SessionClient {
         keyId: string,
     ): Promise<string> {
 
-        let jwks = await this.applicationJwks(applicationAnchor);
-        let key: ApplicationJsonWebKey | undefined = jwks.keys.find((candidate) => candidate.kid === keyId);
+        return applicationJwkToPem(await this.resolveApplicationSigningJwk(applicationAnchor, keyId));
+    }
+
+    public async resolveApplicationSigningJwk(
+        applicationAnchor: string,
+        keyId: string,
+    ): Promise<ApplicationSigningJwk> {
+
+        let jwks = await this._loadJwks(applicationAnchor);
+        let key = jwks.keysById.get(keyId);
 
         if (key === undefined) {
 
-            jwks = await this.applicationJwks(applicationAnchor, { force: true });
-            key = jwks.keys.find((candidate) => candidate.kid === keyId);
+            jwks = await this._loadJwks(applicationAnchor, { force: true });
+            key = jwks.keysById.get(keyId);
         }
 
         if (key === undefined) {
 
             throw new TokenError("UNKNOWN_KEY_ID", `No application signing key matches kid "${keyId}".`);
         }
-        return rsaJwkToPem(key);
+        return { ...key };
     }
 
     public verifyAccessToken(jwt: string): Promise<AccessToken> {

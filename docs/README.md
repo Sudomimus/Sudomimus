@@ -48,6 +48,20 @@ Connect redemption or Session refresh requires Basic Terms. Native Steam
 clients present the complete versioned document inside the client. The Native
 package guides describe the separate browser step for AccessKey and PublicKey.
 
+## Application token signing
+
+Session contract 5.2 supports RS256 (RSA) and ML-DSA-44 (AKP) in the same
+application JWKS. The TypeScript, Python, C#, Go and Java token verifiers
+support both algorithms. Use a release or source revision with mixed-key
+support in every verifier before prepublishing an ML-DSA-44 key. Older clients
+may reject the new public key as soon as it appears.
+
+Select the key for each Account access, Workload access, and refresh token by
+its own `kid` in the configured application's JWKS. Require the protected
+`alg` to match that key. During rotation, one refresh response can contain an
+access token signed by the new key and a refresh token signed by the previous
+key. Persist the exact pair returned. HTTP 503 supplies no replacement pair.
+
 ## OpenID Connect token helpers
 
 Use the Token SDK to verify an ID Token against the provider RSA public key.

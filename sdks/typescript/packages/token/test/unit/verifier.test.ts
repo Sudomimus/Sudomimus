@@ -5,6 +5,7 @@
  * @description Verifier.test
  */
 
+import { ApplicationToken } from "../../src/token";
 import { TokenVerifier } from "../../src/verifier";
 import {
     generateRsaKeyPair,
@@ -119,5 +120,26 @@ describe("TokenVerifier", () => {
             name: "TokenError",
             code: "INVALID_SIGNATURE",
         });
+    });
+
+    it("requires a PEM key compatible with the protected algorithm", async () => {
+
+        const { privateKey, publicKey } = generateRsaKeyPair();
+        const mismatched = mintAccessToken(privateKey, { algorithm: "ML-DSA-44" });
+        const verifier = new TokenVerifier({ resolver: staticResolver(publicKey) });
+        await expect(verifier.verifyAccessToken(mismatched)).rejects.toMatchObject({ code: "INVALID_SIGNATURE" });
+    });
+
+    it("binds direct PEM verification to the kid and algorithm in the signed bytes", () => {
+
+        const { privateKey, publicKey } = generateRsaKeyPair();
+        const access = ApplicationToken.parse(mintAccessToken(privateKey))!;
+        expect(access.verifySignature(publicKey)).toBe(true);
+        access.header.kid = "other-key";
+        expect(access.verifySignature(publicKey)).toBe(false);
+
+        const mismatched = ApplicationToken.parse(mintAccessToken(privateKey, { algorithm: "ML-DSA-44" }))!;
+        mismatched.header.alg = "RS256";
+        expect(mismatched.verifySignature(publicKey)).toBe(false);
     });
 });

@@ -5,11 +5,13 @@ on:
     branches: [master]
     paths:
       - "sdks/java/**"
+      - "sdks/fixtures/application-token-signatures.json"
       - "specs"
       - ".github/workflows/ci-java.yml"
   pull_request:
     paths:
       - "sdks/java/**"
+      - "sdks/fixtures/application-token-signatures.json"
       - "specs"
       - ".github/workflows/ci-java.yml"
 

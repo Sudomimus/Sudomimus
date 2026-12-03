@@ -36,7 +36,7 @@ jobs:
         run: |
           test -n "$NUGET_API_KEY" || { echo "NUGET_API_KEY secret is required" >&2; exit 1; }
           changed="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- sdks/csharp/src)"
-          for package in Token Connect Session Native; do
+          for package in Token Session Connect Native; do
             manifest="sdks/csharp/src/Sudomimus.$package/Sudomimus.$package.csproj"
             if grep -Fxq "$manifest" <<< "$changed"; then
               dotnet pack "$manifest" --no-restore --configuration Release --output sdks/csharp/artifacts

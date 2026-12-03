@@ -2,7 +2,7 @@
 
 Parse and verify Sudomimus access and refresh JWTs. Verification covers
 structural integrity, expected media type (``typ``), audience presence,
-expiration, and the RS256 signature against a caller-supplied public key.
+expiration, and the application signature against a caller-supplied public key.
 """
 
 from __future__ import annotations
@@ -10,10 +10,11 @@ from __future__ import annotations
 from ._codec import create_jwt, decode_base64url, encode_base64url, sign_rs256, verify_rs256
 from .errors import TokenError, TokenErrorCode
 from .id_token import IdToken, parse_id_token, verify_id_token
-from .jwks import rsa_jwk_to_pem
+from .jwks import ApplicationVerificationKey, rsa_jwk_to_pem
 from .models import (
     AccessTokenBody,
     AccessTokenHeader,
+    ApplicationSigningAlgorithm,
     IdTokenBody,
     IdTokenHeader,
     JwtHeader,
@@ -49,6 +50,7 @@ __all__ = [
     "AccessToken",
     "AccessTokenBody",
     "AccessTokenHeader",
+    "ApplicationSigningAlgorithm",
     "AsyncPublicKeyResolver",
     "AsyncTokenVerifier",
     "IdToken",
@@ -68,6 +70,7 @@ __all__ = [
     "WorkloadAccessTokenBody",
     "WorkloadAccessTokenHeader",
     "WorkloadActor",
+    "ApplicationVerificationKey",
     "create_jwt",
     "decode_base64url",
     "encode_base64url",

@@ -3,9 +3,10 @@ plugins {
     `maven-publish`
 }
 
-description = "Parse and verify Sudomimus access and refresh JWTs (RS256)."
+description = "Parse and verify Sudomimus application JWTs (RS256 and ML-DSA-44)."
 
 dependencies {
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     api("com.fasterxml.jackson.core:jackson-databind:2.18.2")
 
     testImplementation(platform("org.junit:junit-bom:5.11.4"))

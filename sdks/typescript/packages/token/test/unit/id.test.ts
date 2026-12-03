@@ -22,10 +22,11 @@ const base64url = (input: Buffer | string): string => {
 const mintIdToken = (
     privateKey: string,
     overrides: Partial<IdTokenBody> = {},
+    algorithm = "RS256",
 ): string => {
 
     const issuedAt = Math.floor(Date.now() / 1000);
-    const header = { alg: "RS256", typ: "JWT", kid: "platform-1" };
+    const header = { alg: algorithm, typ: "JWT", kid: "platform-1" };
     const body: IdTokenBody = {
         iss: "https://oidc.sudomimus.com",
         sub: "subject-1",
@@ -115,6 +116,13 @@ describe("verifyIdToken", () => {
         const jwt = mintIdToken(privateKey);
 
         expect(() => verifyIdToken(jwt, otherPublicKey)).toThrow(/signature/i);
+    });
+
+    it("requires the platform RS256 algorithm for ID tokens", () => {
+
+        const { privateKey, publicKey } = generateRsaKeyPair();
+        const jwt = mintIdToken(privateKey, {}, "ML-DSA-44");
+        expect(() => verifyIdToken(jwt, publicKey)).toThrow(/signature/i);
     });
 
     it("throws WRONG_NONCE on a mismatched nonce", () => {

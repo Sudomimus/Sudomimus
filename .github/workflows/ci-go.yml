@@ -5,11 +5,13 @@ on:
     branches: [master]
     paths:
       - "sdks/go/**"
+      - "sdks/fixtures/application-token-signatures.json"
       - "specs"
       - ".github/workflows/ci-go.yml"
   pull_request:
     paths:
       - "sdks/go/**"
+      - "sdks/fixtures/application-token-signatures.json"
       - "specs"
       - ".github/workflows/ci-go.yml"
 

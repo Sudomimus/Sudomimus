@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Generic, TypeVar
 
-from ._codec import verify_rs256
+from ._codec import decode_base64url, verify_application_signature
+from .jwks import ApplicationVerificationKey
 from .models import (
     AccessTokenBody,
     AccessTokenHeader,
@@ -35,9 +36,29 @@ class JwtToken(Generic[HeaderT, BodyT]):
     header: HeaderT
     body: BodyT
 
-    def verify_signature(self, public_key_pem: str) -> bool:
-        """Return ``True`` when the signature matches the given RSA public key."""
-        return verify_rs256(public_key_pem, self.signing_input, self.signature)
+    def verify_signature(self, public_key_pem: str | ApplicationVerificationKey) -> bool:
+        """Return ``True`` when the signature matches the algorithm and application public key."""
+        segment, separator, payload = self.signing_input.partition(b".")
+        if not separator or not payload or b"." in payload:
+            return False
+        try:
+            protected = type(self.header).model_validate_json(
+                decode_base64url(segment.decode("ascii"))
+            )
+        except ValueError:
+            return False
+        if protected != self.header:
+            return False
+        if isinstance(public_key_pem, ApplicationVerificationKey) and (
+            protected.kid != public_key_pem.kid or protected.alg != public_key_pem.algorithm
+        ):
+            return False
+        key = (
+            public_key_pem.public_key
+            if isinstance(public_key_pem, ApplicationVerificationKey)
+            else public_key_pem
+        )
+        return verify_application_signature(protected.alg, key, self.signing_input, self.signature)
 
     def verify_expiration(self, now: datetime) -> bool:
         """Return ``True`` when the token's ``exp`` claim is still in the future."""

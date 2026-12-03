@@ -143,4 +143,13 @@ class TokenVerifierTest {
         TokenException ex = assertThrows(TokenException.class, () -> TokenParser.parseAccessToken("not-a-jwt"));
         assertEquals(TokenErrorCode.INVALID_JWT, ex.getCode());
     }
+
+    @Test
+    void rejectsApplicationRsaPublicKeysUnder2048Bits() throws Exception {
+        var keys = TestHelpers.generateRsaKeyPair(1024);
+        var token = TestHelpers.mintAccessToken(keys.privateKey, "anchor-1");
+        var verifier = new TokenVerifier((aud, kid) -> keys.publicPem);
+        var error = assertThrows(TokenException.class, () -> verifier.verifyAccessToken(token));
+        assertEquals(TokenErrorCode.INVALID_SIGNATURE, error.getCode());
+    }
 }

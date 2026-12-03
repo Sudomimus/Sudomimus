@@ -6,7 +6,7 @@
  */
 
 import { SessionClient } from "@sudomimus/session";
-import type { AccessToken, RefreshToken } from "@sudomimus/token";
+import type { AccessToken, RefreshToken, WorkloadAccessToken } from "@sudomimus/token";
 import { signEstablishClientJwt } from "./client-auth.js";
 import { CLIENT_JWT_AUTH_SCHEME, PRODUCTION_BASE_URL } from "./constants.js";
 import type {
@@ -91,6 +91,11 @@ export class ConnectClient {
     public async verifyRefreshToken(jwt: string): Promise<RefreshToken> {
 
         return this._sessionClient.verifyRefreshToken(jwt);
+    }
+
+    public async verifyWorkloadAccessToken(jwt: string): Promise<WorkloadAccessToken> {
+
+        return this._sessionClient.verifyWorkloadAccessToken(jwt);
     }
 
     private async _get<TRes>(path: string): Promise<TRes> {

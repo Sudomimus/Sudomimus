@@ -1,10 +1,4 @@
-"""Low-level JWT codec: base64url, JSON segments, and RS256 sign/verify.
-
-Sudomimus JWTs follow the on-wire layout used by ``@sudoo/jwt``: three
-base64url segments (no padding) joined by dots, where the signing input is
-the literal ``headerSegment.bodySegment`` string (UTF-8). Standard envelope
-claims live in the header segment, not the body.
-"""
+"""Encode JWT segments, verify application signatures, and sign RS256 client assertions."""
 
 from __future__ import annotations
 
@@ -14,8 +8,10 @@ from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.asymmetric import mldsa, padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
+
+from .models import ApplicationSigningAlgorithm
 
 
 def decode_base64url(segment: str) -> bytes:
@@ -40,13 +36,40 @@ def verify_rs256(public_key_pem: str, signing_input: bytes, signature: bytes) ->
     never produce a valid RS256 signature).
     """
     public_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
-    if not isinstance(public_key, RSAPublicKey):
-        return False
+    return isinstance(public_key, RSAPublicKey) and _verify_rsa_key(
+        public_key, signing_input, signature
+    )
+
+
+def _verify_rsa_key(public_key: RSAPublicKey, signing_input: bytes, signature: bytes) -> bool:
     try:
         public_key.verify(signature, signing_input, padding.PKCS1v15(), hashes.SHA256())
         return True
     except InvalidSignature:
         return False
+
+
+def verify_application_signature(
+    algorithm: ApplicationSigningAlgorithm,
+    public_key: str | RSAPublicKey | mldsa.MLDSA44PublicKey,
+    signing_input: bytes,
+    signature: bytes,
+) -> bool:
+    """Verify a compact JWS with an application key of the declared algorithm."""
+    key = (
+        serialization.load_pem_public_key(public_key.encode("utf-8"))
+        if isinstance(public_key, str)
+        else public_key
+    )
+    if algorithm == "RS256" and isinstance(key, RSAPublicKey) and key.key_size >= 2048:
+        return _verify_rsa_key(key, signing_input, signature)
+    if algorithm == "ML-DSA-44" and isinstance(key, mldsa.MLDSA44PublicKey):
+        try:
+            key.verify(signature, signing_input)
+            return True
+        except InvalidSignature:
+            return False
+    return False
 
 
 def sign_rs256(private_key_pem: str, signing_input: bytes) -> bytes:

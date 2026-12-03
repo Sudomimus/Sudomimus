@@ -175,11 +175,11 @@ public static class TokenParser
 
     private static void ValidateHeader(JwtHeader header, string expectedTokenType)
     {
-        if (!string.Equals(header.Algorithm, "RS256", StringComparison.Ordinal)
+        if (!ApplicationSigningAlgorithm.IsSupported(header.Algorithm)
             || !string.Equals(header.Type, expectedTokenType, StringComparison.Ordinal)
             || string.IsNullOrEmpty(header.KeyId))
         {
-            throw new TokenException(TokenErrorCode.InvalidJwt, "JWT protected header does not match the 4.1.0 contract.");
+            throw new TokenException(TokenErrorCode.InvalidJwt, "Invalid application JWT protected header.");
         }
     }
 

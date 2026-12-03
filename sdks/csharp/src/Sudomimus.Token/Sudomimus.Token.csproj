@@ -2,11 +2,11 @@
 
     <PropertyGroup>
         <PackageId>Sudomimus.Token</PackageId>
-        <Version>4.2.0</Version>
-        <Description>Parse and verify Sudomimus access and refresh JWTs (RS256). Mirrors the
+        <Version>4.3.0</Version>
+        <Description>Parse and verify Sudomimus application JWTs (RS256 and ML-DSA-44). Mirrors the
             @sudomimus/token TypeScript SDK and the on-wire format used by Sudomimus Connect and
             Native APIs.</Description>
-        <PackageTags>sudomimus;jwt;rs256;auth;token;sdk;identity</PackageTags>
+        <PackageTags>sudomimus;jwt;rs256;ml-dsa;auth;token;sdk;identity</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -14,6 +14,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

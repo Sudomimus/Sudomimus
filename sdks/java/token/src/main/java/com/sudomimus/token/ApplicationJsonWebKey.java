@@ -1,16 +1,12 @@
 package com.sudomimus.token;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 
-import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.spec.RSAPublicKeySpec;
-import java.util.Base64;
-
-/** An RSA public key returned by the Session JWKS endpoint. */
-@JsonIgnoreProperties(ignoreUnknown = true)
+/** A public RSA or AKP signing key returned by the Session JWKS endpoint. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public final class ApplicationJsonWebKey {
 
     @JsonProperty("kty") public String keyType;
@@ -19,29 +15,34 @@ public final class ApplicationJsonWebKey {
     @JsonProperty("kid") public String keyId;
     @JsonProperty("n") public String modulus;
     @JsonProperty("e") public String exponent;
+    @JsonProperty("pub") public String publicKey;
 
-    /** Converts this RSA JWK into a PKIX PEM public key accepted by the verifier. */
-    public String toPublicKeyPem() {
-        if (!"RSA".equals(keyType)) {
-            throw new IllegalArgumentException("Unsupported JWK key type: " + keyType);
-        }
-        try {
-            byte[] modulusBytes = Base64.getUrlDecoder().decode(modulus);
-            byte[] exponentBytes = Base64.getUrlDecoder().decode(exponent);
-            if (modulusBytes.length == 0 || exponentBytes.length == 0) {
-                throw new IllegalArgumentException("JWK modulus and exponent must not be empty.");
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+    static ApplicationJsonWebKey fromJson(JsonNode node) {
+        if (!node.isObject()) throw new IllegalArgumentException("Expected an application JWK object.");
+        var key = new ApplicationJsonWebKey();
+        node.fields().forEachRemaining(field -> {
+            String value = field.getValue().textValue();
+            if (value == null) throw new IllegalArgumentException("Application JWK members must be strings.");
+            switch (field.getKey()) {
+                case "alg" -> key.algorithm = value;
+                case "kty" -> key.keyType = value;
+                case "use" -> key.use = value;
+                case "kid" -> key.keyId = value;
+                case "n" -> key.modulus = value;
+                case "e" -> key.exponent = value;
+                case "pub" -> key.publicKey = value;
+                default -> throw new IllegalArgumentException("Unexpected application JWK member.");
             }
-            RSAPublicKeySpec spec = new RSAPublicKeySpec(
-                    new BigInteger(1, modulusBytes),
-                    new BigInteger(1, exponentBytes));
-            byte[] encoded = KeyFactory.getInstance("RSA").generatePublic(spec).getEncoded();
-            String body = Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
-                    .encodeToString(encoded);
-            return "-----BEGIN PUBLIC KEY-----\n" + body + "\n-----END PUBLIC KEY-----\n";
-        } catch (IllegalArgumentException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Unable to convert RSA JWK.", e);
-        }
+        });
+        key.toPublicKeyPem();
+        return key;
+    }
+
+    /** Converts this signing key into a SubjectPublicKeyInfo PEM accepted by the verifier. */
+    public String toPublicKeyPem() {
+        var signer = ApplicationSigningAlgorithm.find(algorithm);
+        if (signer == null) throw new IllegalArgumentException("Unsupported application signing algorithm.");
+        return signer.publicKeyPem(this);
     }
 }

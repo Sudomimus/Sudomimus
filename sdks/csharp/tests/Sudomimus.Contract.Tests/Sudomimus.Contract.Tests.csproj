@@ -21,4 +21,8 @@
     <ProjectReference Include="..\..\src\Sudomimus.Token\Sudomimus.Token.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../../fixtures/application-token-signatures.json" Link="application-token-signatures.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

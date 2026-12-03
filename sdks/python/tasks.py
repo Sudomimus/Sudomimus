@@ -51,6 +51,7 @@ def generate() -> None:
                 "--use-double-quotes",
                 "--field-constraints",
                 "--disable-timestamp",
+                *(["--collapse-root-models"] if service == "session" else []),
             ],
             check=True,
         )

@@ -6,7 +6,7 @@
  */
 
 import type { ApplicationJwksResponse } from "@sudomimus/session";
-import { createPublicKey, type JsonWebKey } from "node:crypto";
+import { createPublicKey } from "node:crypto";
 import { KEY_ID } from "./jwt";
 
 export type FakeResponseSpec = {
@@ -48,7 +48,7 @@ export const makeFetch = (specs: FakeResponseSpec[]): jest.Mock => {
 
 export const buildJwksResponse = (publicKey: string): ApplicationJwksResponse => {
 
-    const jwk = createPublicKey(publicKey).export({ format: "jwk" }) as JsonWebKey;
+    const jwk = createPublicKey(publicKey).export({ format: "jwk" });
     return {
         keys: [{
             kty: "RSA",

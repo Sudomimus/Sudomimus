@@ -229,7 +229,7 @@ export interface components {
          */
         AccessTokenHeader: {
             /** @enum {string} */
-            alg: "RS256";
+            alg: "RS256" | "ML-DSA-44";
             /** @description Application token-signing key identifier. */
             kid: string;
             /** @enum {string} */
@@ -261,7 +261,7 @@ export interface components {
          */
         RefreshTokenHeader: {
             /** @enum {string} */
-            alg: "RS256";
+            alg: "RS256" | "ML-DSA-44";
             /** @description Application token-signing key identifier. */
             kid: string;
             /** @enum {string} */

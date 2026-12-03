@@ -1,7 +1,6 @@
 package token
 
 import (
-	"crypto"
 	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/json"
@@ -69,12 +68,15 @@ type UserInfo struct {
 // VerifySignature returns true when the RSA-SHA256 signature matches the given
 // PEM-encoded public key.
 func (t *IDToken) VerifySignature(publicKeyPEM string) bool {
-	pub, err := parseRSAPublicKey(publicKeyPEM)
-	if err != nil {
+	if t.Header.Algorithm != rs256 || protectedAlgorithm(t.SigningInput) != rs256 {
 		return false
 	}
-	digest := sha256.Sum256(t.SigningInput)
-	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest[:], t.Signature) == nil
+	pub, err := parsePublicKeyPEM(publicKeyPEM)
+	rsaKey, ok := pub.(*rsa.PublicKey)
+	if err != nil || !ok {
+		return false
+	}
+	return verifyRS256(rsaKey, t.SigningInput, t.Signature)
 }
 
 // ParseIDToken parses an id_token into its header and body without verifying.
@@ -146,7 +148,7 @@ func VerifyIDToken(jwt, platformPublicKeyPEM string, expect IDTokenExpectations)
 		return nil, newError(ErrExpired, "id_token has expired")
 	}
 
-	if parsed.Header.Algorithm != "RS256" || !parsed.VerifySignature(platformPublicKeyPEM) {
+	if !parsed.VerifySignature(platformPublicKeyPEM) {
 		return nil, newError(ErrInvalidSignature, "id_token signature does not match the platform public key")
 	}
 

@@ -8,7 +8,6 @@
 import { ACCESS_TOKEN_TYPE, REFRESH_TOKEN_TYPE, WORKLOAD_ACCESS_TOKEN_TYPE } from "./constants.js";
 import type {
     AccessToken,
-    PublicKeyResolver,
     RefreshToken,
     TokenVerifierOptions,
     WorkloadAccessToken,
@@ -18,13 +17,12 @@ import {
     parseAccessToken,
     parseRefreshToken,
     parseWorkloadAccessToken,
-    peekTokenBody,
-    peekTokenHeader,
 } from "./parse.js";
+import { ApplicationToken } from "./token.js";
 
 export class TokenVerifier {
 
-    private readonly _resolver: PublicKeyResolver;
+    private readonly _resolver: TokenVerifierOptions["resolver"];
 
     public constructor(options: TokenVerifierOptions) {
 
@@ -56,14 +54,15 @@ export class TokenVerifier {
         parser: (jwt: string) => AccessToken | RefreshToken | WorkloadAccessToken | null,
     ): Promise<AccessToken | RefreshToken | WorkloadAccessToken> {
 
-        const header = peekTokenHeader(jwt);
-        const body = peekTokenBody(jwt);
+        const parsed = parser(jwt);
+        const token = parsed ?? ApplicationToken.parse(jwt);
 
-        if (header === null || body === null) {
+        if (token === null) {
 
             throw new TokenError("INVALID_JWT", "Token is not a parseable JWT.");
         }
 
+        const { header, body } = token;
         if (header.typ !== expectedTokenType) {
 
             throw new TokenError(
@@ -92,11 +91,9 @@ export class TokenVerifier {
             );
         }
 
-        const parsed: AccessToken | RefreshToken | WorkloadAccessToken | null = parser(jwt);
-
         if (parsed === null) {
 
-            throw new TokenError("INVALID_JWT", "Token claims do not match the 4.1.0 contract.");
+            throw new TokenError("INVALID_JWT", "Token header or claims do not match the application token contract.");
         }
 
         if (!parsed.verifyExpiration(new Date())) {
@@ -104,7 +101,7 @@ export class TokenVerifier {
             throw new TokenError("EXPIRED", "Token has expired.");
         }
 
-        const publicKey: string = await this._resolver(audience, keyId);
+        const publicKey = await this._resolver(audience, keyId);
 
         if (!parsed.verifySignature(publicKey)) {
 

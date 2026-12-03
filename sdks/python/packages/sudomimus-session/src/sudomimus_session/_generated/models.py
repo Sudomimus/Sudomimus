@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from enum import Enum, StrEnum
+from typing import Annotated, Literal
 
 from pydantic import AnyUrl, BaseModel, ConfigDict, EmailStr, Field
 
@@ -20,25 +21,59 @@ class Alg(StrEnum):
     RS256 = "RS256"
 
 
-class ApplicationJsonWebKey(BaseModel):
+class RsaApplicationJsonWebKey(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    kty: Kty
-    n: str = Field(..., description="Base64url-encoded RSA modulus.")
-    e: str = Field(..., description="Base64url-encoded RSA public exponent.")
+    kty: Literal["RSA"]
+    n: str = Field(
+        ...,
+        description="Odd RSA modulus of at least 2048 bits, encoded as an unpadded Base64urlUInt without leading zero bytes.",
+        min_length=342,
+        pattern="^[A-Za-z0-9_-]+$",
+    )
+    e: str = Field(
+        ...,
+        description="Odd public exponent of at least 3 and less than the modulus, encoded as an unpadded Base64urlUInt.",
+        min_length=2,
+        pattern="^[A-Za-z0-9_-]+$",
+    )
     kid: str = Field(
-        ..., description="Stable signing-key identifier copied into JWT JOSE headers."
+        ...,
+        description="Stable signing-key identifier copied into JWT JOSE headers.",
+        min_length=1,
     )
     use: Use
     alg: Alg
 
 
-class ApplicationJwksResponse(BaseModel):
+class Kty1(StrEnum):
+    AKP = "AKP"
+
+
+class Alg1(StrEnum):
+    ML_DSA_44 = "ML-DSA-44"
+
+
+class MlDsa44ApplicationJsonWebKey(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    keys: list[ApplicationJsonWebKey] = Field(..., max_length=32)
+    kty: Literal["AKP"]
+    pub: str = Field(
+        ...,
+        description="The 1312-byte ML-DSA-44 public key, encoded as unpadded base64url.",
+        max_length=1750,
+        min_length=1750,
+        pattern="^[A-Za-z0-9_-]{1749}[AQgw]$",
+    )
+    kid: str = Field(
+        ...,
+        description="Stable signing-key identifier copied into JWT JOSE headers.",
+        min_length=1,
+    )
+    use: Use
+    alg: Alg1
 
 
 class Status(StrEnum):
@@ -142,7 +177,7 @@ class UserInfoResponse(BaseModel):
     picture: AnyUrl | None = None
     picture_animated: AnyUrl | None = Field(
         None,
-        description="Sector-scoped avatar animation URL when requested. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.",
+        description="Animation URL for this application’s account-avatar grant or its sector placeholder. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.",
     )
 
 
@@ -241,3 +276,15 @@ class Error1(BaseModel):
 
     reason: str
     message: str | None = None
+
+
+class ApplicationJwksResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    keys: list[
+        Annotated[
+            RsaApplicationJsonWebKey | MlDsa44ApplicationJsonWebKey,
+            Field(discriminator="kty"),
+        ]
+    ] = Field(..., max_length=32)

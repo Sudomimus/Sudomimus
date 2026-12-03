@@ -64,7 +64,6 @@ type RefreshToken = JWT[RefreshTokenBody]
 // WorkloadAccessToken is a parsed Agent/Automation access token.
 type WorkloadAccessToken = JWT[WorkloadAccessTokenBody]
 
-// PublicKeyResolver returns a PEM-encoded RSA public key for the given
-// application anchor and key ID (the token's `aud` and `kid` claims). Caching
-// is the resolver's responsibility — Verifier does not cache.
+// PublicKeyResolver returns a trusted PEM public key for the expected application
+// anchor and exact key ID. The resolver owns anchor validation and JWKS caching.
 type PublicKeyResolver func(ctx context.Context, applicationAnchor, keyID string) (string, error)

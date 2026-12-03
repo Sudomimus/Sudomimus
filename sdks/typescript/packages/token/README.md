@@ -65,7 +65,18 @@ The verifier performs, in order:
 5. Expiration is in the future (`EXPIRED`)
 6. Signature verifies against `resolver(aud, kid)` (`INVALID_SIGNATURE`)
 
-The verifier does not cache resolver results — caching is the resolver's responsibility.
+Application tokens support RS256 and ML-DSA-44. Each token carries the
+algorithm of the key that signed it. A resolver must use the token's audience
+and `kid` to select a trusted application key. With a Session JWKS,
+`indexApplicationJwks(jwks)` validates the complete set and returns its
+public JWKs by `kid`. Return the selected JWK from the resolver to enforce
+both its registered `alg` and `kid` during verification. Existing resolvers
+that return a public PEM continue to work. The resolver controls its own cache.
+
+`token.verifySignature(publicKey)` accepts either a trusted JWK or a public
+PEM and works synchronously for both
+algorithms. ML-DSA-44 verification uses Node.js 26's native crypto support.
+OIDC ID tokens use the platform's RS256 key from its separate OIDC JWKS.
 
 ## Types
 

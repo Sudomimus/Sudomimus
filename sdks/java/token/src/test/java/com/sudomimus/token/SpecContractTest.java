@@ -27,17 +27,19 @@ import org.junit.jupiter.api.Test;
  */
 final class SpecContractTest {
 
-    private static JsonNode loadSchemas(String service) throws Exception {
+    static File repositoryFile(String path) {
         File dir = new File("").getAbsoluteFile();
         while (dir != null) {
-            File candidate = new File(dir, "specs/" + service + ".yaml");
-            if (candidate.isFile()) {
-                JsonNode root = new ObjectMapper(new YAMLFactory()).readTree(candidate);
-                return root.path("components").path("schemas");
-            }
+            File candidate = new File(dir, path);
+            if (candidate.isFile()) return candidate;
             dir = dir.getParentFile();
         }
-        throw new IllegalStateException("Could not locate specs/" + service + ".yaml");
+        throw new IllegalStateException("Could not locate " + path);
+    }
+
+    static JsonNode loadSchemas(String service) throws Exception {
+        JsonNode root = new ObjectMapper(new YAMLFactory()).readTree(repositoryFile("specs/" + service + ".yaml"));
+        return root.path("components").path("schemas");
     }
 
     private static TreeSet<String> specProperties(JsonNode schemas, String schemaName) {
@@ -70,7 +72,6 @@ final class SpecContractTest {
         assertModelsMatchSpec(
                 "session",
                 Map.of(
-                        "ApplicationJsonWebKey", ApplicationJsonWebKey.class,
                         "ApplicationJwksResponse", ApplicationJwks.class));
     }
 

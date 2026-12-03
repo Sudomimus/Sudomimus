@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Sudomimus.Token;
@@ -78,7 +77,7 @@ public sealed class SessionClient
         using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
         var maxAge = response.Headers.CacheControl?.MaxAge
             ?? TimeSpan.FromSeconds(SessionConstants.DefaultJwksCacheSeconds);
-        var value = await HandleAsync<ApplicationJwksResponse>(response, ct).ConfigureAwait(false);
+        var value = await HandleAsync<ApplicationJwksResponse>(response, ct, JsonSerializerOptions.Default).ConfigureAwait(false);
         _jwksCache[applicationAnchor] = new JwksCacheEntry(_clock() + maxAge, value);
         return value;
     }
@@ -112,13 +111,7 @@ public sealed class SessionClient
                 $"No application signing key matches kid \"{keyId}\".");
         }
 
-        using var rsa = RSA.Create();
-        rsa.ImportParameters(new RSAParameters
-        {
-            Modulus = DecodeBase64Url(key.Modulus),
-            Exponent = DecodeBase64Url(key.Exponent),
-        });
-        return rsa.ExportSubjectPublicKeyInfoPem();
+        return key.ToPublicKeyPem();
     }
 
     public Task<JwtToken<AccessTokenBody>> VerifyAccessTokenAsync(
@@ -243,7 +236,8 @@ public sealed class SessionClient
 
     private static async Task<TResponse> HandleAsync<TResponse>(
         HttpResponseMessage response,
-        CancellationToken ct)
+        CancellationToken ct,
+        JsonSerializerOptions? options = null)
         where TResponse : class
     {
         if (!response.IsSuccessStatusCode)
@@ -253,7 +247,7 @@ public sealed class SessionClient
         }
 
         var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        var parsed = JsonSerializer.Deserialize<TResponse>(text, s_jsonOptions);
+        var parsed = JsonSerializer.Deserialize<TResponse>(text, options ?? s_jsonOptions);
 
         if (parsed is null)
         {
@@ -280,13 +274,6 @@ public sealed class SessionClient
         {
             return null;
         }
-    }
-
-    private static byte[] DecodeBase64Url(string value)
-    {
-        var translated = value.Replace('-', '+').Replace('_', '/');
-        var padded = translated.PadRight(translated.Length + (4 - translated.Length % 4) % 4, '=');
-        return Convert.FromBase64String(padded);
     }
 
     private sealed record JwksCacheEntry(DateTimeOffset ExpiresAt, ApplicationJwksResponse Value);

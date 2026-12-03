@@ -1,6 +1,7 @@
 package token
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,19 +12,18 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// The Go SDK does not generate from the OpenAPI specs in specs/ (the
-// hand-written structs read better than any generator's output — see the
-// repo's contract-test rationale). These tests instead make the spec earn its
-// keep as a contract oracle: each mapped schema's field set and required set
-// must match specs/connect.yaml.
-//
-// "Required" maps to the struct tag convention used throughout this package:
-// a spec-required field carries `json:"name"` (no omitempty); a spec-optional
-// field carries `json:"name,omitempty"`.
+// Hand-written token and JWK models must match the Connect and Session specs.
+// Optional fields use the omitempty JSON tag.
 
 type specSchema struct {
-	Properties map[string]yaml.Node `yaml:"properties"`
-	Required   []string             `yaml:"required"`
+	Properties    map[string]yaml.Node `yaml:"properties"`
+	Required      []string             `yaml:"required"`
+	Discriminator struct {
+		Mapping map[string]string `yaml:"mapping"`
+	} `yaml:"discriminator"`
+	OneOf []struct {
+		Ref string `yaml:"$ref"`
+	} `yaml:"oneOf"`
 }
 
 type specDoc struct {
@@ -100,17 +100,46 @@ func requiredKeys(m map[string]bool) []string {
 }
 
 func TestModelsMatchSpec(t *testing.T) {
-	cases := []struct {
-		service string
-		schema  string
-		typ     reflect.Type
-	}{
-		{"connect", "AccessTokenBody", reflect.TypeOf(AccessTokenBody{})},
-		{"connect", "RefreshTokenBody", reflect.TypeOf(RefreshTokenBody{})},
-		{"connect", "AccessTokenHeader", reflect.TypeOf(Header{})},
-		{"connect", "RefreshTokenHeader", reflect.TypeOf(Header{})},
-		{"session", "ApplicationJsonWebKey", reflect.TypeOf(ApplicationJSONWebKey{})},
-		{"session", "ApplicationJwksResponse", reflect.TypeOf(ApplicationJWKS{})},
+	type model struct {
+		service, schema string
+		fields          map[string]bool
+	}
+	cases := []model{
+		{"connect", "AccessTokenBody", wireFields(reflect.TypeOf(AccessTokenBody{}))},
+		{"connect", "RefreshTokenBody", wireFields(reflect.TypeOf(RefreshTokenBody{}))},
+		{"connect", "AccessTokenHeader", wireFields(reflect.TypeOf(Header{}))},
+		{"connect", "RefreshTokenHeader", wireFields(reflect.TypeOf(Header{}))},
+		{"session", "ApplicationJwksResponse", wireFields(reflect.TypeOf(ApplicationJWKS{}))},
+	}
+
+	// JWK parameters are required per variant. Inspect the actual JSON emitted
+	// for each Core key against the corresponding discriminator branch.
+	union := loadSpec(t, "session").Components.Schemas["ApplicationJsonWebKey"]
+	variants := map[string]bool{}
+	for _, key := range loadSigningFixtures(t).JWKS.Keys {
+		ref := union.Discriminator.Mapping[key.KeyType]
+		if ref == "" {
+			t.Fatalf("no spec branch for %q", key.KeyType)
+		}
+		variants[ref] = true
+		raw, err := json.Marshal(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var properties map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &properties); err != nil {
+			t.Fatal(err)
+		}
+		fields := make(map[string]bool, len(properties))
+		for name := range properties {
+			fields[name] = true
+		}
+		cases = append(cases, model{"session", strings.TrimPrefix(ref, "#/components/schemas/"), fields})
+	}
+	for _, branch := range union.OneOf {
+		if !variants[branch.Ref] {
+			t.Fatalf("no key fixture for spec branch %s", branch.Ref)
+		}
 	}
 
 	for _, tc := range cases {
@@ -127,7 +156,7 @@ func TestModelsMatchSpec(t *testing.T) {
 			}
 			sort.Strings(specProps)
 
-			fields := wireFields(tc.typ)
+			fields := tc.fields
 
 			if got := keys(fields); !reflect.DeepEqual(got, specProps) {
 				t.Errorf("field set drifted from spec %q\n  spec:   %v\n  struct: %v", tc.schema, specProps, got)

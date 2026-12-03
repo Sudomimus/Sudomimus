@@ -8,7 +8,7 @@ import java.util.function.Function;
 /**
  * Verifies Sudomimus access and refresh tokens end-to-end: structural
  * integrity, expected token media type, audience and key ID presence, expiration, and
- * RSA signature against a caller-supplied public key.
+ * application signature against a caller-supplied public key.
  */
 public final class TokenVerifier {
 

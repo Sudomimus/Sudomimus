@@ -1,7 +1,9 @@
 package token
 
 import (
+	"crypto/x509"
 	"encoding/base64"
+	"encoding/pem"
 	"math/big"
 	"testing"
 )
@@ -24,9 +26,16 @@ func TestApplicationJSONWebKey_PublicKeyPEM(t *testing.T) {
 	if got != keys.publicPEM {
 		t.Fatalf("converted PEM does not match generated public key")
 	}
+	pkcs1 := pem.EncodeToMemory(&pem.Block{
+		Type: "RSA PUBLIC KEY", Bytes: x509.MarshalPKCS1PublicKey(&keys.privateKey.PublicKey),
+	})
+	parsed, err := ParseAccessToken(mintAccessToken(t, keys.privateKey, "application"))
+	if err != nil || !parsed.VerifySignature(string(pkcs1)) {
+		t.Fatalf("verify with a PKCS #1 RSA public key: %v", err)
+	}
 }
 
-func TestApplicationJSONWebKey_PublicKeyPEMRejectsNonRSA(t *testing.T) {
+func TestApplicationJSONWebKey_PublicKeyPEMRejectsUnsupportedKeyType(t *testing.T) {
 	_, err := (ApplicationJSONWebKey{KeyType: "EC"}).PublicKeyPEM()
 	if err == nil {
 		t.Fatal("expected unsupported key type error")

@@ -128,4 +128,14 @@ public class TokenVerifierTests
         await verifier.VerifyAccessTokenAsync(jwt);
         Assert.Equal("anchor-zzz", observedAnchor);
     }
+
+    [Fact]
+    public async Task Rejects_application_RSA_public_keys_under_2048_bits()
+    {
+        var keys = TestHelpers.GenerateRsaKeyPair(1024);
+        var jwt = TestHelpers.MintAccessToken(keys.PrivateKeyPem);
+        var verifier = new TokenVerifier((_, _, _) => Task.FromResult(keys.PublicKeyPem));
+        var error = await Assert.ThrowsAsync<TokenException>(() => verifier.VerifyAccessTokenAsync(jwt));
+        Assert.Equal(TokenErrorCode.InvalidSignature, error.Code);
+    }
 }

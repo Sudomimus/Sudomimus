@@ -77,10 +77,13 @@ def test_refresh_requires_seed() -> None:
         rotating.refresh()
 
 
-def test_refresh_failure_does_not_persist() -> None:
+@pytest.mark.parametrize(
+    ("status", "reason"), [(401, "RefreshTokenExpired"), (503, "InternalServerError")]
+)
+def test_refresh_failure_does_not_persist(status: int, reason: str) -> None:
     store = InMemoryTokenStore(TokenPair(access_token="a1", refresh_token="r1"))
     rotating = RotatingSessionClient(
-        _sync_client(lambda r: httpx.Response(401, json={"reason": "RefreshTokenExpired"})),
+        _sync_client(lambda r: httpx.Response(status, json={"reason": reason})),
         store,
     )
 

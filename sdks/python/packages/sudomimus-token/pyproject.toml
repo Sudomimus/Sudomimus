@@ -1,6 +1,6 @@
 [project]
 name = "sudomimus-token"
-version = "4.2.0"
+version = "4.3.0"
 description = "Sudomimus Token SDK — parse and verify Sudomimus access and refresh JWTs."
 keywords = ["sudomimus", "authentication", "sdk"]
 readme = "README.md"
@@ -10,7 +10,7 @@ authors = [
     { name = "Sudomimus Contributors" },
 ]
 dependencies = [
-    "cryptography>=42",
+    "cryptography>=48",
     "pydantic>=2.7",
 ]
 

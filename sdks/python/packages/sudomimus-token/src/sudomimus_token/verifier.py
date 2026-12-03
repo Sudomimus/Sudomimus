@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import TypeVar
 
 from .errors import TokenError, TokenErrorCode
+from .jwks import ApplicationVerificationKey
 from .models import (
     AccessTokenBody,
     AccessTokenHeader,
@@ -80,7 +81,7 @@ def _check_before_signature(
 
 
 def _check_signature(
-    parsed: JwtToken[_HeaderT, _BodyT], public_key_pem: str
+    parsed: JwtToken[_HeaderT, _BodyT], public_key_pem: str | ApplicationVerificationKey
 ) -> JwtToken[_HeaderT, _BodyT]:
     if not parsed.verify_signature(public_key_pem):
         raise TokenError(
@@ -95,7 +96,7 @@ class TokenVerifier:
 
     def __init__(
         self,
-        resolver: PublicKeyResolver,
+        resolver: Callable[[str, str], str | ApplicationVerificationKey],
         *,
         clock: Callable[[], datetime] = _now_utc,
     ) -> None:
@@ -130,7 +131,7 @@ class AsyncTokenVerifier:
 
     def __init__(
         self,
-        resolver: AsyncPublicKeyResolver,
+        resolver: Callable[[str, str], Awaitable[str | ApplicationVerificationKey]],
         *,
         clock: Callable[[], datetime] = _now_utc,
     ) -> None:

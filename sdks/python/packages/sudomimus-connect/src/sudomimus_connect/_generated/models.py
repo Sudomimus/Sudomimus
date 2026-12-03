@@ -152,6 +152,7 @@ class RedeemResponse(BaseModel):
 
 class Alg(StrEnum):
     RS256 = "RS256"
+    ML_DSA_44 = "ML-DSA-44"
 
 
 class Typ(StrEnum):

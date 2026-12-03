@@ -36,8 +36,12 @@ final class TestHelpers {
     }
 
     static RsaKeyPair generateRsaKeyPair() throws Exception {
+        return generateRsaKeyPair(2048);
+    }
+
+    static RsaKeyPair generateRsaKeyPair(int bits) throws Exception {
         KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
-        gen.initialize(2048);
+        gen.initialize(bits);
         KeyPair kp = gen.generateKeyPair();
         RSAPublicKey pub = (RSAPublicKey) kp.getPublic();
         RSAPrivateKey priv = (RSAPrivateKey) kp.getPrivate();

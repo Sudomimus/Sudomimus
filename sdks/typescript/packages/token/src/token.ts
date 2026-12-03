@@ -5,7 +5,26 @@
  * @description Token
  */
 
-import { createVerify } from "node:crypto";
+import { decodeBase64Url, verifyApplicationSignature, type ApplicationSigningJwk } from "./signing.js";
+
+const parseObject = (segment: string): Record<string, unknown> | null => {
+
+    const bytes = decodeBase64Url(segment);
+    if (bytes === null) {
+
+        return null;
+    }
+    try {
+
+        const value: unknown = JSON.parse(bytes.toString("utf8"));
+        return typeof value === "object" && value !== null && !Array.isArray(value)
+            ? value as Record<string, unknown>
+            : null;
+    } catch {
+
+        return null;
+    }
+};
 
 export class ApplicationToken<
     Header extends Record<string, unknown>,
@@ -37,40 +56,40 @@ export class ApplicationToken<
 
         const segments = jwt.split(".");
 
-        if (segments.length !== 3 || segments.some((segment) => segment.length === 0)) {
+        if (segments.length !== 3) {
 
             return null;
         }
 
-        try {
-
-            const header: unknown = JSON.parse(Buffer.from(segments[0], "base64url").toString("utf8"));
-            const body: unknown = JSON.parse(Buffer.from(segments[1], "base64url").toString("utf8"));
-
-            if (typeof header !== "object" || header === null || Array.isArray(header)
-                || typeof body !== "object" || body === null || Array.isArray(body)) {
-
-                return null;
-            }
-
-            return new ApplicationToken(
-                jwt,
-                Buffer.from(`${segments[0]}.${segments[1]}`, "ascii"),
-                Buffer.from(segments[2], "base64url"),
-                header as Record<string, unknown>,
-                body as Record<string, unknown> & { exp: number },
-            );
-        } catch {
+        const header = parseObject(segments[0]);
+        const body = parseObject(segments[1]);
+        const signature = decodeBase64Url(segments[2]);
+        if (header === null || body === null || signature === null) {
 
             return null;
         }
+        return new ApplicationToken(
+            jwt,
+            Buffer.from(`${segments[0]}.${segments[1]}`, "ascii"),
+            signature,
+            header,
+            body as Record<string, unknown> & { exp: number },
+        );
     }
 
-    public verifySignature(publicKeyPem: string): boolean {
+    public verifySignature(publicKey: string | ApplicationSigningJwk): boolean {
 
-        return createVerify("RSA-SHA256")
-            .update(this.signingInput)
-            .verify(publicKeyPem, this.signature);
+        const input = Buffer.from(this.signingInput);
+        const separator = input.indexOf(0x2e);
+        if (separator < 1) {
+
+            return false;
+        }
+        const protectedHeader = parseObject(input.toString("latin1", 0, separator));
+        return protectedHeader !== null
+            && typeof protectedHeader.kid === "string" && protectedHeader.kid.length > 0
+            && protectedHeader.kid === this.header.kid && protectedHeader.alg === this.header.alg
+            && verifyApplicationSignature(protectedHeader, publicKey, input, this.signature);
     }
 
     public verifyExpiration(now: Date = new Date()): boolean {

@@ -1,12 +1,7 @@
 package com.sudomimus.token;
 
 import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
-import java.util.Base64;
 
 /**
  * A parsed Sudomimus JWT. Keeps the raw on-wire signing input so signature
@@ -18,27 +13,34 @@ import java.util.Base64;
  */
 public final class JwtToken<TBody> {
 
-    private static final String PEM_HEADER = "-----BEGIN PUBLIC KEY-----";
-    private static final String PEM_FOOTER = "-----END PUBLIC KEY-----";
-
     private final String raw;
     private final byte[] signingInput;
     private final byte[] signature;
     private final JwtHeader header;
+    private final ApplicationSigningAlgorithm signingAlgorithm;
     private final TBody body;
 
-    JwtToken(String raw, byte[] signingInput, byte[] signature, JwtHeader header, TBody body) {
+    JwtToken(String raw, byte[] signingInput, byte[] signature, JwtHeader header,
+            ApplicationSigningAlgorithm signingAlgorithm, TBody body) {
         this.raw = raw;
         this.signingInput = signingInput;
         this.signature = signature;
         this.header = header;
+        this.signingAlgorithm = signingAlgorithm;
         this.body = body;
     }
 
     public String getRaw() { return raw; }
     public byte[] getSigningInput() { return signingInput.clone(); }
     public byte[] getSignature() { return signature.clone(); }
-    public JwtHeader getHeader() { return header; }
+    /** Returns a snapshot of the protected header as it appeared on the wire. */
+    public JwtHeader getHeader() {
+        var snapshot = new JwtHeader();
+        snapshot.algorithm = header.algorithm;
+        snapshot.keyId = header.keyId;
+        snapshot.type = header.type;
+        return snapshot;
+    }
     public TBody getBody() { return body; }
 
     /** Returns true when the token's {@code exp} claim is in the future relative to {@code now}. */
@@ -55,27 +57,9 @@ public final class JwtToken<TBody> {
         return now.isBefore(expiresAt);
     }
 
-    /** Returns true when the RSA-SHA256 signature matches the given PEM-encoded public key. */
+    /** Returns true when the application signature matches the given PEM public key. */
     public boolean verifySignature(String publicKeyPem) {
-        try {
-            PublicKey pub = parseRsaPublicKey(publicKeyPem);
-            Signature sig = Signature.getInstance("SHA256withRSA");
-            sig.initVerify(pub);
-            sig.update(signingInput);
-            return sig.verify(signature);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static PublicKey parseRsaPublicKey(String pem) throws Exception {
-        String body = pem
-                .replace(PEM_HEADER, "")
-                .replace(PEM_FOOTER, "")
-                .replaceAll("\\s+", "");
-        byte[] der = Base64.getDecoder().decode(body);
-        X509EncodedKeySpec spec = new X509EncodedKeySpec(der);
-        return KeyFactory.getInstance("RSA").generatePublic(spec);
+        return publicKeyPem != null && signingAlgorithm.verify(publicKeyPem, signingInput, signature);
     }
 
     static byte[] signingInputBytes(String headerSeg, String bodySeg) {

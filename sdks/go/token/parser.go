@@ -1,12 +1,7 @@
 package token
 
 import (
-	"crypto"
-	"crypto/rsa"
-	"crypto/sha256"
-	"crypto/x509"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"io"
 	"net/url"
@@ -43,15 +38,14 @@ func (t *JWT[TBody]) VerifyExpiration(now time.Time) bool {
 	return now.Before(time.Unix(expiresAt, 0))
 }
 
-// VerifySignature returns true when the RSA-SHA256 signature matches the
-// given PEM-encoded public key.
+// VerifySignature checks the protected algorithm and signature against the
+// trusted PEM public key used by this application.
 func (t *JWT[TBody]) VerifySignature(publicKeyPEM string) bool {
-	pub, err := parseRSAPublicKey(publicKeyPEM)
-	if err != nil {
+	algorithm := protectedAlgorithm(t.SigningInput)
+	if algorithm == "" || algorithm != t.Header.Algorithm {
 		return false
 	}
-	digest := sha256.Sum256(t.SigningInput)
-	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest[:], t.Signature) == nil
+	return verifyApplicationSignature(publicKeyPEM, algorithm, t.SigningInput, t.Signature)
 }
 
 // ParseAccessToken parses a Sudomimus access token without verifying anything.
@@ -177,8 +171,8 @@ func peekAudience(jwt string) (string, error) {
 }
 
 func validateHeader(header Header, expectedTokenType string) error {
-	if header.Algorithm != "RS256" {
-		return errors.New("alg must be RS256")
+	if header.Algorithm != rs256 && header.Algorithm != mlDSA44 {
+		return errors.New("unsupported application signing algorithm")
 	}
 	if header.Type != expectedTokenType {
 		return errors.New("typ does not match the token kind")
@@ -217,27 +211,4 @@ func validateWorkloadAccessTokenBody(body WorkloadAccessTokenBody) error {
 func isAbsoluteURI(value string) bool {
 	parsed, err := url.Parse(value)
 	return err == nil && parsed.IsAbs()
-}
-
-func parseRSAPublicKey(pemStr string) (*rsa.PublicKey, error) {
-	block, _ := pem.Decode([]byte(pemStr))
-	if block == nil {
-		return nil, errors.New("no PEM block found")
-	}
-	switch block.Type {
-	case "PUBLIC KEY":
-		key, err := x509.ParsePKIXPublicKey(block.Bytes)
-		if err != nil {
-			return nil, err
-		}
-		rsaKey, ok := key.(*rsa.PublicKey)
-		if !ok {
-			return nil, errors.New("PEM is not an RSA public key")
-		}
-		return rsaKey, nil
-	case "RSA PUBLIC KEY":
-		return x509.ParsePKCS1PublicKey(block.Bytes)
-	default:
-		return nil, errors.New("unsupported PEM block type: " + block.Type)
-	}
 }

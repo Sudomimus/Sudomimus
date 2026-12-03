@@ -64,7 +64,7 @@ public final class TokenParser {
 
         JwtHeader header = decodeJson(parts[0], JwtHeader.class, "header");
         TBody body = decodeJson(parts[1], bodyType, "body");
-        validateHeader(header, expectedTokenType);
+        var signingAlgorithm = validateHeader(header, expectedTokenType);
         validateBody.accept(body);
 
         byte[] signature;
@@ -80,6 +80,7 @@ public final class TokenParser {
                 JwtToken.signingInputBytes(parts[0], parts[1]),
                 signature,
                 header,
+                signingAlgorithm,
                 body);
     }
 
@@ -118,12 +119,14 @@ public final class TokenParser {
         }
     }
 
-    private static void validateHeader(JwtHeader header, String expectedTokenType) {
-        if (!"RS256".equals(header.algorithm)
+    private static ApplicationSigningAlgorithm validateHeader(JwtHeader header, String expectedTokenType) {
+        var algorithm = ApplicationSigningAlgorithm.find(header.algorithm);
+        if (algorithm == null
                 || !expectedTokenType.equals(header.type)
                 || isEmpty(header.keyId)) {
-            invalid("JWT protected header does not match the 4.1.0 contract.");
+            invalid("Invalid application JWT protected header.");
         }
+        return algorithm;
     }
 
     private static void validateAccessTokenBody(AccessTokenBody body) {

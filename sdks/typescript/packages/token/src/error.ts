@@ -7,6 +7,7 @@
 
 export type TokenErrorCode =
     | "INVALID_JWT"
+    | "INVALID_JWKS"
     | "WRONG_TOKEN_TYPE"
     | "MISSING_AUDIENCE"
     | "MISSING_KEY_ID"

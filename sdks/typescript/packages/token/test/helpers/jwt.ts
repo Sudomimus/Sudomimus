@@ -45,6 +45,7 @@ export const mintAccessToken = (
     privateKey: string,
     overrides: {
         expirationAt?: Date;
+        algorithm?: string;
         tokenType?: string;
         audience?: string;
         keyId?: string;
@@ -57,7 +58,7 @@ export const mintAccessToken = (
         ?? new Date(issuedAt.getTime() + 3 * 60 * 60 * 1000);
 
     const header = {
-        alg: "RS256",
+        alg: overrides.algorithm ?? "RS256",
         kid: overrides.keyId ?? KEY_ID,
         typ: overrides.tokenType ?? "vnd.sudomimus.application-access+jwt",
     };

@@ -12,16 +12,15 @@ import httpx
 from pydantic import BaseModel
 from sudomimus_token import (
     AccessToken,
+    ApplicationVerificationKey,
     AsyncTokenVerifier,
     RefreshToken,
     TokenError,
     TokenErrorCode,
     WorkloadAccessToken,
-    rsa_jwk_to_pem,
 )
 
 from ._generated.models import (
-    ApplicationJwksResponse,
     ClaimStateResponse,
     HealthResponse,
     IntrospectRequest,
@@ -42,6 +41,7 @@ from .client_auth import (
 )
 from .constants import CLIENT_JWT_AUTH_SCHEME, PRODUCTION_BASE_URL
 from .errors import SessionConfigError
+from .jwks import ApplicationJwksResponse
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 
@@ -61,7 +61,7 @@ class AsyncSessionClient:
         self._owns_client = http_client is None
         self._client_auth = client_auth
         self._jwks_cache: dict[str, tuple[float, ApplicationJwksResponse]] = {}
-        self._verifier = AsyncTokenVerifier(self.resolve_application_public_key)
+        self._verifier = AsyncTokenVerifier(self.resolve_application_signing_key)
 
     @property
     def base_url(self) -> str:
@@ -115,17 +115,23 @@ class AsyncSessionClient:
             self._jwks_cache.pop(application_anchor, None)
 
     async def resolve_application_public_key(self, application_anchor: str, key_id: str) -> str:
+        key = await self.resolve_application_signing_key(application_anchor, key_id)
+        return key.public_key_pem()
+
+    async def resolve_application_signing_key(
+        self, application_anchor: str, key_id: str
+    ) -> ApplicationVerificationKey:
         jwks = await self.application_jwks(application_anchor)
-        key = next((candidate for candidate in jwks.keys if candidate.kid == key_id), None)
+        key = jwks.signing_key(key_id)
         if key is None:
             jwks = await self.application_jwks(application_anchor, force=True)
-            key = next((candidate for candidate in jwks.keys if candidate.kid == key_id), None)
+            key = jwks.signing_key(key_id)
         if key is None:
             raise TokenError(
                 TokenErrorCode.UNKNOWN_KEY_ID,
                 f'No application signing key matches kid "{key_id}".',
             )
-        return rsa_jwk_to_pem(modulus=key.n, exponent=key.e)
+        return key
 
     async def verify_access_token(self, jwt: str) -> AccessToken:
         return await self._verifier.verify_access_token(jwt)

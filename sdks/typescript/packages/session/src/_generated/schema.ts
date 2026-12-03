@@ -31,9 +31,10 @@ export interface paths {
         /**
          * Fetch the public signing keys for one application's tokens.
          * @description Returns the public JWK Set for application access and refresh tokens.
-         *     Select the key whose `kid` matches the JWT JOSE header. Unknown `kid`
-         *     values should trigger one immediate refresh before rejection. The set
-         *     contains no private key material and at most 32 keys.
+         *     Match each JWT to its public key by `kid` and require its protected
+         *     `alg` to match the registered key algorithm. Refresh the set once on
+         *     an unknown `kid`. The set contains at most 32 public keys with unique
+         *     identifiers. During rotation it can contain both RSA and AKP keys.
          */
         get: operations["applicationJwks"];
         put?: never;
@@ -57,8 +58,11 @@ export interface paths {
          * Rotate a refresh token and issue a new access token.
          * @description Rotates an ordinary application refresh token and returns a new access
          *     token and refresh token. Replace the stored refresh token after every
-         *     success. A near-simultaneous retry may receive the already-issued
-         *     winning token pair. Reuse outside that allowance revokes the session;
+         *     success. An eligible near-simultaneous retry receives the exact refresh
+         *     token committed by the winning rotation and a fresh access token.
+         *     Across a planned signing-key change these tokens can have different
+         *     `kid` and `alg` values. Verify each token with its own key.
+         *     Reuse outside that allowance revokes the session;
          *     restart through an initial issuance flow. OIDC sessions must use the
          *     OIDC `/token` endpoint instead. Workload refresh tokens have the same
          *     actor-free wire shape; the authoritative session restores the Workload
@@ -202,12 +206,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ApplicationJsonWebKey: {
-            /** @enum {string} */
+        ApplicationJsonWebKey: components["schemas"]["RsaApplicationJsonWebKey"] | components["schemas"]["MlDsa44ApplicationJsonWebKey"];
+        RsaApplicationJsonWebKey: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             kty: "RSA";
-            /** @description Base64url-encoded RSA modulus. */
+            /** @description Odd RSA modulus of at least 2048 bits, encoded as an unpadded Base64urlUInt without leading zero bytes. */
             n: string;
-            /** @description Base64url-encoded RSA public exponent. */
+            /** @description Odd public exponent of at least 3 and less than the modulus, encoded as an unpadded Base64urlUInt. */
             e: string;
             /** @description Stable signing-key identifier copied into JWT JOSE headers. */
             kid: string;
@@ -215,6 +223,21 @@ export interface components {
             use: "sig";
             /** @enum {string} */
             alg: "RS256";
+        };
+        MlDsa44ApplicationJsonWebKey: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kty: "AKP";
+            /** @description The 1312-byte ML-DSA-44 public key, encoded as unpadded base64url. */
+            pub: string;
+            /** @description Stable signing-key identifier copied into JWT JOSE headers. */
+            kid: string;
+            /** @enum {string} */
+            use: "sig";
+            /** @enum {string} */
+            alg: "ML-DSA-44";
         };
         ApplicationJwksResponse: {
             keys: components["schemas"]["ApplicationJsonWebKey"][];
@@ -280,7 +303,7 @@ export interface components {
             picture?: string;
             /**
              * Format: uri
-             * @description Sector-scoped avatar animation URL when requested. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.
+             * @description Animation URL for this application’s account-avatar grant or its sector placeholder. Uses the same source as picture. Account animation requires both avatar grants; otherwise returns the account static URL. Virtual animation needs no account consent.
              */
             picture_animated?: string;
         };
@@ -437,8 +460,8 @@ export interface operations {
         };
         responses: {
             /**
-             * @description New access and refresh tokens issued. A near-simultaneous retry may
-             *     receive the token pair already issued for the same rotation.
+             * @description A fresh access token and the current refresh token. Eligible
+             *     concurrent callers receive the same refresh token bytes.
              */
             200: {
                 headers: {
@@ -512,6 +535,19 @@ export interface operations {
              *     during refresh. Restart through an initial issuance flow.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description Reason `InternalServerError`. The service could not confirm signing
+             *     authority during rotation. It returns no credentials and does not
+             *     classify a planned key change as token reuse.
+             */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -612,6 +648,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A granted required account avatar awaits first publication, or the selected avatar changed again during the server's retry. Retry UserInfo with the same valid access token. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        error: "temporarily_unavailable";
+                    };
                 };
             };
         };

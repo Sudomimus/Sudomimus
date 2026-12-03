@@ -1,6 +1,6 @@
 # Sudomimus Java SDK
 
-The [`token` module](token) parses and verifies Sudomimus JWTs. Its Maven
+The [`token` module](token) verifies application JWTs signed with RS256 or ML-DSA-44 and platform ID tokens signed with RS256. Its Maven
 coordinates are `com.sudomimus:sudomimus-token`. The Connect, Session, and
 Native modules are planned.
 

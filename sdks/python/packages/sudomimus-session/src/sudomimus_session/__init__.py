@@ -1,8 +1,6 @@
 """Sudomimus Session SDK."""
 
 from ._generated.models import (
-    ApplicationJsonWebKey,
-    ApplicationJwksResponse,
     BearerError,
     ClaimRequirementStateView,
     ClaimsStateView,
@@ -12,10 +10,12 @@ from ._generated.models import (
     IntrospectResponse,
     LogoutRequest,
     LogoutResponse,
+    MlDsa44ApplicationJsonWebKey,
     RefreshRequest,
     RefreshResponse,
     RevokeAllRequest,
     RevokeAllResponse,
+    RsaApplicationJsonWebKey,
     UserInfoClaimStateView,
     UserInfoResponse,
 )
@@ -41,6 +41,7 @@ from .constants import (
     PRODUCTION_BASE_URL,
 )
 from .errors import SessionApiError, SessionConfigError
+from .jwks import ApplicationJwksResponse
 from .rotating_client import AsyncRotatingSessionClient, RotatingSessionClient
 from .token_store import (
     AsyncInMemoryTokenStore,
@@ -49,6 +50,9 @@ from .token_store import (
     TokenPair,
     TokenStore,
 )
+
+# Backwards-compatible constructor for RSA JWKs.
+ApplicationJsonWebKey = RsaApplicationJsonWebKey
 
 __all__ = [
     "ApplicationJsonWebKey",
@@ -72,12 +76,14 @@ __all__ = [
     "IntrospectResponse",
     "LogoutRequest",
     "LogoutResponse",
+    "MlDsa44ApplicationJsonWebKey",
     "PRODUCTION_BASE_URL",
     "RefreshRequest",
     "RefreshResponse",
     "RevokeAllRequest",
     "RevokeAllResponse",
     "RotatingSessionClient",
+    "RsaApplicationJsonWebKey",
     "SessionApiError",
     "SessionClient",
     "SessionClientAuth",

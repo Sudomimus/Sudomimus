@@ -7,8 +7,14 @@ Sudomimus 4.1 application tokens use an exact JOSE header (`alg`, `kid`,
 `typ`); registered claims live in the payload. Access payloads carry `sub`,
 `sid`, and `jti`; refresh payloads carry `sid`, `jti`, and `rotationVersion`
 without a user identifier. The verifier checks structure, token media type,
-audience, expiration, and the RS256 signature against an application public
-key selected from Session JWKS by application anchor and `kid`.
+audience, expiration, and the signature against the public key selected from
+Session JWKS by application anchor and `kid`. The application verifier accepts
+RS256 with an RSA key or ML-DSA-44 with an AKP key.
+A custom resolver can return `ApplicationVerificationKey.from_jwk(jwk)` to
+bind `kid` and `alg` to the trusted key. Existing PEM resolvers also work.
+The SDK requires `cryptography>=48`, the first series whose standard wheels
+support ML-DSA. Custom OpenSSL builds need OpenSSL 3.5 or later.
+[Upstream release notes](https://cryptography.io/en/48.0.0/changelog/).
 
 ## Install
 
@@ -19,11 +25,11 @@ pip install sudomimus-token
 ## Usage
 
 ```python
-from sudomimus_token import TokenVerifier
+from sudomimus_token import ApplicationVerificationKey, TokenVerifier
 
-def resolve_public_key(application_anchor: str, key_id: str) -> str:
-    # Fetch/cache Session JWKS and return the RSA key matching key_id.
-    ...
+def resolve_public_key(application_anchor: str, key_id: str) -> ApplicationVerificationKey:
+    jwk = trusted_keys[application_anchor][key_id]
+    return ApplicationVerificationKey.from_jwk(jwk)
 
 verifier = TokenVerifier(resolve_public_key)
 access = verifier.verify_access_token(jwt)

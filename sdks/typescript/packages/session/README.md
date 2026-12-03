@@ -60,9 +60,16 @@ console.log(verified.body.sub, verified.header.kid);
 For Agent/Automation tokens use `verifyWorkloadAccessToken`; the pairwise
 actor is `verified.body.act.sub`.
 
-JWKS responses honor `Cache-Control: max-age` (with a 5-minute fallback). If a
-token references an unknown `kid`, the client refreshes JWKS once before
-returning `UNKNOWN_KEY_ID`.
+The verifier accepts RS256 and ML-DSA-44 application keys in the same JWKS
+during rotation. It checks the protected algorithm against the key selected
+by each token's `kid`. The JWKS can contain up to 32 keys with unique IDs.
+The client rejects malformed sets before caching them and honors
+`Cache-Control: max-age` with a 5-minute fallback. An unknown `kid`
+triggers one refresh before the client returns `UNKNOWN_KEY_ID`.
+
+`resolveApplicationSigningJwk(applicationAnchor, keyId)` exposes the selected
+JWK. `resolveApplicationPublicKey(applicationAnchor, keyId)` returns its
+public SPKI PEM.
 
 Generated request and response types come from
 [`specs/session.yaml`](../../../../specs/session.yaml).

@@ -36,6 +36,8 @@ The client also exposes `ApplicationJwksAsync`,
 `ResolveApplicationPublicKeyAsync`, `VerifyAccessTokenAsync`, and
 `VerifyRefreshTokenAsync`. `VerifyWorkloadAccessTokenAsync` validates the
 dedicated Agent/Automation token type and exposes its pairwise actor.
+The application JWKS can contain both RSA (`RS256`) and AKP (`ML-DSA-44`)
+public keys during rotation. The client validates each key before caching the set.
 JWKS responses honor `Cache-Control: max-age` with
 a 5-minute fallback; an unknown `kid` triggers one forced refresh before
 `UnknownKeyId` is returned.

@@ -1,6 +1,6 @@
 # Sudomimus.Token
 
-C# SDK for parsing and verifying Sudomimus access and refresh JWTs.
+C# SDK for parsing and verifying Sudomimus access, refresh, and workload access JWTs.
 
 Mirrors the [`@sudomimus/token`](https://www.npmjs.com/package/@sudomimus/token)
 TypeScript SDK. Use it wherever you receive tokens issued by Sudomimus
@@ -21,5 +21,10 @@ var token = await verifier.VerifyAccessTokenAsync(accessTokenJwt);
 Console.WriteLine($"{token.Body.Subject} ({token.Body.SessionId})");
 ```
 
-`Sudomimus.Token` is independent of `Sudomimus.Native` — install whichever
-you need.
+Application tokens use RS256 or ML-DSA-44. Return the SubjectPublicKeyInfo PEM
+for the token's `kid` from the trusted application's Session JWKS. During
+rotation, both algorithms can coexist in one key set. The verifier checks the
+protected `alg` against the resolved key. Platform OIDC ID tokens use RS256.
+
+`Sudomimus.Token` is independent of `Sudomimus.Native`. Install whichever package
+your application needs.

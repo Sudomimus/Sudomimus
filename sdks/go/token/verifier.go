@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// Verifier verifies Sudomimus access and refresh tokens end-to-end:
-// structural integrity, expected token media type, audience and key ID presence,
-// expiration, and RSA signature against a caller-supplied public key.
+// Verifier checks application and workload tokens for the expected token type,
+// audience and key ID presence, expiration, and a valid signature under the
+// application public key selected by the resolver.
 type Verifier struct {
 	Resolver PublicKeyResolver
 	// Now overrides the clock for tests. Defaults to time.Now.

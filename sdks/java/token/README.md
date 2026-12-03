@@ -1,14 +1,14 @@
 # sudomimus-token (Java)
 
-Java SDK for parsing and verifying [Sudomimus](https://sudomimus.com) access and refresh JWTs.
+Java SDK for parsing and verifying [Sudomimus](https://sudomimus.com) access, refresh, and workload access JWTs.
 
-Mirrors [`@sudomimus/token`](../../typescript/packages/token) (TypeScript) and [`Sudomimus.Token`](../../csharp/src/Sudomimus.Token) (C#). RS256 only.
+Mirrors [`@sudomimus/token`](../../typescript/packages/token) (TypeScript) and [`Sudomimus.Token`](../../csharp/src/Sudomimus.Token) (C#). Application tokens support RS256 and ML-DSA-44 on Java 17.
 
 ## Install (Gradle, Kotlin DSL)
 
 ```kotlin
 dependencies {
-    implementation("com.sudomimus:sudomimus-token:4.1.0")
+    implementation("com.sudomimus:sudomimus-token:4.3.0")
 }
 ```
 
@@ -34,8 +34,9 @@ try {
 }
 ```
 
-The verifier performs, in order: parse → `typ` matches the Sudomimus
-access/refresh media type → payload `aud` and header `kid` are non-empty →
-expiration in the future → RSA-SHA256 signature
-against `resolver.resolve(aud, kid)`. `ApplicationJsonWebKey.toPublicKeyPem()`
-converts Session RSA JWKs for the resolver. The verifier does not cache results.
+The verifier checks the token type, audience, key ID, expiration, and signature.
+Deserialize the trusted application's Session JWKS as `ApplicationJwks`, select
+the key matching `kid`, and return `ApplicationJsonWebKey.toPublicKeyPem()`.
+An RSA key verifies RS256 and an AKP key verifies ML-DSA-44. Both can appear
+in one set during rotation. The resolver owns caching. Platform OIDC ID tokens
+use RS256.

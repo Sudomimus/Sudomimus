@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -41,19 +40,11 @@ public sealed class JwtToken<TBody>
     }
 
     /// <summary>
-    /// Verify the signature with the given PEM-encoded RSA public key.
+    /// Verify the signature with the given PEM-encoded application public key.
     /// Returns <c>true</c> when the signature matches.
     /// </summary>
-    public bool VerifySignature(string publicKeyPem)
-    {
-        using var rsa = RSA.Create();
-        rsa.ImportFromPem(publicKeyPem);
-        return rsa.VerifyData(
-            SigningInput,
-            Signature,
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1);
-    }
+    public bool VerifySignature(string publicKeyPem) =>
+        ApplicationSigningAlgorithm.Verify(Header.Algorithm, publicKeyPem, SigningInput, Signature);
 
     /// <summary>
     /// Verify the token's <c>exp</c> claim against the given moment.
@@ -79,7 +70,7 @@ public sealed class JwtToken<TBody>
 /// <list type="bullet">
 ///   <item><description>Header segment: base64url of JSON.</description></item>
 ///   <item><description>Body segment: base64url of JSON.</description></item>
-///   <item><description>Signature segment: base64url of RSA-SHA256 bytes.</description></item>
+///   <item><description>Signature segment: base64url of signature bytes.</description></item>
 ///   <item><description>Signing input: literal <c>headerSegment.bodySegment</c> string, UTF-8.</description></item>
 /// </list>
 /// </summary>

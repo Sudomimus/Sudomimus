@@ -16,6 +16,7 @@ import type {
     WorkloadAccessTokenBody,
     WorkloadAccessTokenHeader,
 } from "./declare.js";
+import { isApplicationSigningAlgorithm } from "./signing.js";
 import { ApplicationToken } from "./token.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
@@ -52,7 +53,7 @@ const isAccessHeader = (value: unknown): value is AccessTokenHeader => {
 
     return isRecord(value)
         && hasExactKeys(value, ["alg", "kid", "typ"])
-        && value.alg === "RS256"
+        && isApplicationSigningAlgorithm(value.alg)
         && isNonEmptyString(value.kid)
         && value.typ === "vnd.sudomimus.application-access+jwt";
 };
@@ -61,7 +62,7 @@ const isRefreshHeader = (value: unknown): value is RefreshTokenHeader => {
 
     return isRecord(value)
         && hasExactKeys(value, ["alg", "kid", "typ"])
-        && value.alg === "RS256"
+        && isApplicationSigningAlgorithm(value.alg)
         && isNonEmptyString(value.kid)
         && value.typ === "vnd.sudomimus.application-refresh+jwt";
 };
@@ -70,7 +71,7 @@ const isWorkloadAccessHeader = (value: unknown): value is WorkloadAccessTokenHea
 
     return isRecord(value)
         && hasExactKeys(value, ["alg", "kid", "typ"])
-        && value.alg === "RS256"
+        && isApplicationSigningAlgorithm(value.alg)
         && isNonEmptyString(value.kid)
         && value.typ === "vnd.sudomimus.workload-access+jwt";
 };
