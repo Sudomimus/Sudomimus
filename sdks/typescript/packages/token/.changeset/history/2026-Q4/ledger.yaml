@@ -1,1 +1,8 @@
-{}
+4.3.0:
+  date: 2026-12-03
+  previousVersion: 4.2.0
+  bump: minor
+  changes:
+    - id: bdfbc60f-696f-4108-b5e0-3b05d818624b
+      bump: minor
+      digest: dd77136dceae549ae8ba26cb6aecdb905c9d15dbcb1b56cfee0627bfe9f2fa03

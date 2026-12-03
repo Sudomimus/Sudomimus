@@ -2,7 +2,7 @@
  * @author WMXPY
  * @package Token
  * @namespace Root
- * @description Application signing algorithms
+ * @description Signing
  */
 
 import { constants, createPublicKey, verify, type KeyObject } from "node:crypto";

@@ -2,7 +2,7 @@
  * @author WMXPY
  * @package Session
  * @namespace Test_Unit
- * @description Application signing
+ * @description Application Signing.test
  */
 
 import { readFileSync } from "node:fs";

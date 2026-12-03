@@ -1,1 +1,5 @@
-{}
+0.2.1:
+  date: 2026-12-03
+  previousVersion: 0.2.0
+  bump: patch
+  changes: []

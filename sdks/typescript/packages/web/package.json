@@ -1,6 +1,6 @@
 {
     "name": "@sudomimus/web",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Server-side Sudomimus Connect web login and session core",
     "license": "MIT",
     "repository": {
