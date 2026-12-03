@@ -18,11 +18,11 @@ each package's `.changeset/history/`. See the [release contract](../docs/sdk-pub
 ## Documentation and terminology
 
 - Documentation index: `docs/README.md` is the repository overview and links to language-specific guides; see `docs/` and each SDK README for additional guidance.
-- Current-contract sources: `specs/README.md` and the OpenAPI files under `specs/` define public API contracts; SDK package READMEs and tests describe each SDK surface. `specs/` is an excluded submodule for Git operations unless the user explicitly expands scope.
+- Current-contract sources: `specs/README.md` and the OpenAPI files under `specs/` define public API contracts. SDK package READMEs and tests describe each SDK surface.
 - Canonical terminology: Not configured; follow the public contract and established package documentation.
 - Working documents: `working/` holds temporary, non-authoritative working documents; remove them when no longer needed.
 - Audit context: Follow the [audit policy](audit-policy.md) for report storage and verification.
-- Inline documentation updates: Update the owning README or guide when directly required by a requested API or behavior change. Do not modify the excluded `specs/` submodule without explicit scope.
+- Inline documentation updates: Update the owning README or guide when directly required by a requested API or behavior change.
 - Prohibited documentation patterns: Not configured.
 
 ## Decision records
@@ -37,14 +37,14 @@ each package's `.changeset/history/`. See the [release contract](../docs/sdk-pub
 ## Git repositories and commits
 
 - Root repository: Sudomimus SDK repository at `.`.
-- Included nested repositories: None.
-- Excluded repositories and paths: `specs/` (`sudomimus/sudomimus-spec` submodule) and the core monorepo outside this checkout. Do not enter, inspect, stage, commit, or update either. Root status may reveal only the `specs/` gitlink state; do not inspect its target.
-- Nested-repository commit order: No nested repository is included; never create or update an excluded gitlink.
-- Status and history inspection: Only the root repository, and only within the user's authorized task scope. Do not inspect the core monorepo or excluded submodule.
+- Included nested repositories: SDK commit plans include `specs/`, the `sudomimus/sudomimus-spec` submodule.
+- Excluded repositories and paths: The separate core monorepo is outside the scope of SDK-only work.
+- Nested-repository commit order: Commit changes in `specs/` before recording the new submodule revision in the SDK repository.
+- Status and history inspection: Inspect the SDK root within the user's authorized scope. For commit plans, also inspect the `specs/` worktree and its gitlink in the SDK root.
 - Commit plan modes: Compact, Balanced, and Detailed; Balanced is the default.
 - Commit identity: Use the effective Git author and committer identity without changing Git configuration; stop if required identity values are missing.
 - Commit message convention: English, why-focused messages of one or two sentences per `CONTRIBUTING.md`; recent history commonly uses prefixes such as `docs:`, `chore:`, and `feat:`.
-- Staging restrictions: Stage only planned paths or explicitly named hunks. Do not use broad staging; never stage `specs/` or content from the core monorepo.
+- Staging restrictions: Stage only planned paths or explicitly named hunks in their owning repository.
 - Verification before commit: Run `git diff --cached --check` and targeted checks for the changed language or package, using supported `Makefile` targets or the corresponding CI workflow.
 - Post-commit actions: Do not push, amend, rebase, reset, or discard changes unless the user separately requests it.
 

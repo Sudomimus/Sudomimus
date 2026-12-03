@@ -13,7 +13,8 @@
 
 ## Scope and validation
 
-- Preserve unrelated work in the checkout. Do not modify the `specs/` submodule or the separate core monorepo unless the user explicitly includes them in the task.
+- Preserve unrelated work in the checkout. SDK commit plans include `specs/` under the [Git policy](.agents/common-skills-policy.md#git-repositories-and-commits).
+  Other changes to `specs/` and work in the separate core monorepo require explicit task scope.
 - Use the relevant `Makefile` targets and `.github/workflows/ci-*.yml` for validation. There is no single full-repository validation command.
 - When changing an SDK interface, check its direct consumers and relevant examples.
   For TypeScript interfaces, use the [CodeGraph caller lookup](sdks/typescript/README.md#find-callers-across-packages) to locate consumers in the workspace. Check repository examples separately.
