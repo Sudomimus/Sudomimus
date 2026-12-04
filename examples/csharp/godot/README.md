@@ -43,8 +43,7 @@ for a plain .NET example with the same logical flows.
      `DIRECT_ISSUE` return rule + an access-key credential created in the
      admin console (capture the secret at creation time — it's shown
      exactly once).
-5. **.NET 8 SDK** (or .NET 10 — `RollForward=LatestMajor` is on by
-   default).
+5. **.NET 8 SDK**, matching the target in [Game.csproj](Game.csproj).
 
 ## Configuration to change in your own app
 

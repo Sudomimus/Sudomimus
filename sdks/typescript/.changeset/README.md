@@ -1,3 +1,3 @@
 # TypeScript SDK changesets
 
-Run `make changeset` at the repository root. See the [SDK release guide](../../../docs/sdk-publishing.md).
+Use the [SDK release guide](../../../docs/sdk-publishing.md) to record changes and preview releases.

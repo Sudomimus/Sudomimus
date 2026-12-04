@@ -9,7 +9,6 @@
 ## Sources of truth
 
 - Follow `CONTRIBUTING.md` and `.agents/common-skills-policy.md`. For audit work, also follow `.agents/audit-policy.md`.
-- Treat the OpenAPI contracts in `specs/` as the source of truth for generated SDK models and types. Regenerate those files with the repository's tools; do not edit generated output by hand.
 
 ## Scope and validation
 

@@ -24,7 +24,7 @@ See the development guides for [TypeScript](../sdks/typescript/README.md), [Pyth
 
 ## API schemas
 
-Public API contracts live in [`specs/`](../specs) as hand-maintained OpenAPI 3.1 documents. Each SDK generates strongly typed request, response, and error models from the corresponding spec; client logic (HTTP, authentication, retries) is written by hand.
+Public API contracts live in [`specs/`](../specs) as hand-maintained OpenAPI 3.1 documents. The TypeScript and Python workspaces generate models for the APIs they cover. SDK client implementations and token-verification models are maintained in source.
 
 `specs/` is a git submodule tracking [`sudomimus/sudomimus-spec`](https://github.com/sudomimus/sudomimus-spec), shared with the internal platform repository. Clone with submodules so the spec files are present:
 

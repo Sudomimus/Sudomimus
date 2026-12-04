@@ -46,8 +46,10 @@ jobs:
         run: uv run python tasks.py generate
       - name: Verify generated models are committed
         run: |
-          if ! git diff --quiet -- packages; then
+          untracked="$(git ls-files --others --exclude-standard -- ':(glob)packages/*/src/*/_generated/**')"
+          if ! git diff --quiet -- packages || [[ -n "$untracked" ]]; then
             echo "Generated models differ from committed output. Run 'uv run python tasks.py generate' and commit the result." >&2
+            git status --short -- packages
             git diff -- packages
             exit 1
           fi

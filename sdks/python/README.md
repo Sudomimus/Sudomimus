@@ -30,4 +30,4 @@ uv run pytest
 
 From the repository root, run `make typecheck-py` for type checks or `make coverage-py` for coverage.
 
-Generated files live under `packages/*/src/sudomimus_*/_generated/` and are checked in. After editing a spec, run `uv run python tasks.py generate` and commit the regenerated files. `sudomimus-token` has no spec — its models are hand-written.
+The [Python CI workflow](../../.github/workflows/ci-python.yml) verifies the generated output.
