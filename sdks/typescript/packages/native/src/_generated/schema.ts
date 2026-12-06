@@ -103,8 +103,8 @@ export interface paths {
          *     and submits them with the application anchor and Steam App ID. The
          *     ticket must satisfy the application's configured rules and is
          *     single-use for this exchange. Verify the returned tokens through the
-         *     application's Session JWKS. If the account has not accepted the current
-         *     basic terms, the response includes the exact bilingual text and hashes.
+         *     application's Session JWKS. If the application requires explicit Basic Terms
+         *     and the account lacks a current receipt, the response includes the exact bilingual text and hashes.
          *     Render one locale in the native client and obtain a separate affirmative
          *     confirmation. Acquire a fresh Steam ticket and retry with
          *     `agreementAcceptance` bound to the displayed revision, locale, and hash.
@@ -233,7 +233,7 @@ export interface components {
              */
             steamAppId: number;
             /**
-             * @description Present only after the native client displayed the complete
+             * @description Used for applications requiring explicit Basic Terms, after the native client displayed the complete
              *     versioned basic terms and received an affirmative confirmation.
              *     A prior `LegalAgreementRequired` response supplies the text and
              *     digest. Use a new Steam ticket for this retry.
@@ -314,7 +314,8 @@ export interface components {
         /**
          * @description 403 body. For the claim-gate reasons (`ClaimConsentRequired`,
          *     `RequiredClaimDataMissing`) the `claims` view and the `errand`
-         *     handoff are present. For `LegalAgreementRequired`, `agreement` contains
+         *     handoff are present. When an application requires explicit Basic Terms and the account
+         *     lacks the current receipt, `LegalAgreementRequired` includes `agreement` with
          *     the complete versioned basic terms for Steam native presentation, or
          *     `termsUrl` identifies the version to accept during browser sign-in for
          *     provisioned AccessKey and PublicKey credentials.
@@ -506,8 +507,8 @@ export interface operations {
              *       `SsoAuthorityConflict` — email-domain policy prevents issuance.
              *     - `ClaimConsentRequired` or `RequiredClaimDataMissing` — browser
              *       interaction is required before direct issuance can continue.
-             *     - `LegalAgreementRequired` — the account must accept the current
-             *       basic terms during a browser sign-in before credential issuance.
+             *     - `LegalAgreementRequired` — the application requires explicit Basic Terms and the
+             *       account must confirm them in a browser sign-in before issuance.
              *
              *     Claim-gate responses also include `claims` and an `errand` browser
              *     handoff. Open `errand.url`, wait or poll its status, then retry this
@@ -626,7 +627,8 @@ export interface operations {
              * @description Application rule, Account lifecycle, email-domain policy, or claim
              *     requirements refused issuance. Claim-gate responses use the same
              *     `claims` and `errand` handoff as AccessKey issuance.
-             *     `LegalAgreementRequired` supplies the current basic terms URL.
+             *     `LegalAgreementRequired` supplies the current Basic Terms URL when the
+             *     application requires explicit confirmation and the account lacks a receipt.
              */
             403: {
                 headers: {
@@ -744,8 +746,8 @@ export interface operations {
              *       `SsoAuthorityConflict` — email-domain policy prevents issuance.
              *     - `ClaimConsentRequired` or `RequiredClaimDataMissing` — browser
              *       interaction is required before direct issuance can continue.
-             *     - `LegalAgreementRequired` — the native client must display and
-             *       confirm the exact basic terms before retrying.
+             *     - `LegalAgreementRequired` — the application requires explicit Basic Terms. The native
+             *       client must display the exact terms and obtain confirmation before retrying.
              *
              *     Claim-gate responses also include `claims` and an `errand` browser
              *     handoff. Open `errand.url`, wait or poll its status, then acquire a

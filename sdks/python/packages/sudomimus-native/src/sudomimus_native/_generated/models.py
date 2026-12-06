@@ -65,7 +65,7 @@ class Locale(StrEnum):
 
 class AgreementAcceptance(BaseModel):
     """
-    Present only after the native client displayed the complete
+    Used for applications requiring explicit Basic Terms, after the native client displayed the complete
     versioned basic terms and received an affirmative confirmation.
     A prior `LegalAgreementRequired` response supplies the text and
     digest. Use a new Steam ticket for this retry.
@@ -102,7 +102,7 @@ class DirectIssueSteamTicketRequest(BaseModel):
     )
     agreementAcceptance: AgreementAcceptance | None = Field(
         None,
-        description="Present only after the native client displayed the complete\nversioned basic terms and received an affirmative confirmation.\nA prior `LegalAgreementRequired` response supplies the text and\ndigest. Use a new Steam ticket for this retry.\n",
+        description="Used for applications requiring explicit Basic Terms, after the native client displayed the complete\nversioned basic terms and received an affirmative confirmation.\nA prior `LegalAgreementRequired` response supplies the text and\ndigest. Use a new Steam ticket for this retry.\n",
     )
 
 
@@ -328,7 +328,8 @@ class DirectIssueDeniedError(BaseModel):
     """
     403 body. For the claim-gate reasons (`ClaimConsentRequired`,
     `RequiredClaimDataMissing`) the `claims` view and the `errand`
-    handoff are present. For `LegalAgreementRequired`, `agreement` contains
+    handoff are present. When an application requires explicit Basic Terms and the account
+    lacks the current receipt, `LegalAgreementRequired` includes `agreement` with
     the complete versioned basic terms for Steam native presentation, or
     `termsUrl` identifies the version to accept during browser sign-in for
     provisioned AccessKey and PublicKey credentials.

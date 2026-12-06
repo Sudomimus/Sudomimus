@@ -517,8 +517,8 @@ export interface operations {
              *     - `ApplicationNotActive` — the application is unavailable.
              *     - `ClaimConsentRequired` or `RequiredClaimDataMissing` — current
              *       claim requirements are not satisfied.
-             *     - `LegalAgreementRequired` — the account must accept the current
-             *       basic terms through a new browser sign-in before refresh.
+             *     - `LegalAgreementRequired` — the application requires explicit Basic Terms and the
+             *       account lacks the current receipt. Start a new browser sign-in.
              *     - `EmailDomainBlocked`, `EmailDomainRequiresSso`, or
              *       `SsoAuthorityConflict` — email-domain policy prevents issuance.
              */
