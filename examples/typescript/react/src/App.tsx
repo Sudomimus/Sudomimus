@@ -6,6 +6,8 @@ export const App = () => {
     const [user, setUser] = useState<User | null | undefined>(undefined);
     const [error, setError] = useState<string | null>(null);
 
+    const [attempt, setAttempt] = useState(0);
+
     useEffect(() => {
         const controller = new AbortController();
         fetch("/auth/me", { credentials: "same-origin", signal: controller.signal })
@@ -20,13 +22,23 @@ export const App = () => {
                 if (!controller.signal.aborted) setError(String(reason));
             });
         return () => controller.abort();
-    }, []);
+    }, [attempt]);
+
+    function retry() {
+        setError(null);
+        setAttempt((previous) => previous + 1);
+    }
 
     return (
         <main>
             <h1>Sudomimus Connect — React example</h1>
-            {error && <p role="alert">{error}</p>}
-            {user === undefined && !error && <p>Checking session…</p>}
+            {error && (
+                <>
+                    <p role="alert">{error}</p>
+                    <button type="button" onClick={retry}>Check session again</button>
+                </>
+            )}
+            {user === undefined && !error && <p role="status">Checking session…</p>}
             {user === null && (
                 <form action="/auth/start" method="post">
                     <button type="submit">Log in</button>
