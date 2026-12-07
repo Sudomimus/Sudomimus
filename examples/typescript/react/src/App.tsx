@@ -7,13 +7,19 @@ export const App = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetch("/auth/me", { credentials: "same-origin" })
+        const controller = new AbortController();
+        fetch("/auth/me", { credentials: "same-origin", signal: controller.signal })
             .then(async (response) => {
                 if (!response.ok) throw new Error(`Session check failed (${response.status})`);
                 return response.json() as Promise<User | null>;
             })
-            .then(setUser)
-            .catch((reason: unknown) => setError(String(reason)));
+            .then((result) => {
+                if (!controller.signal.aborted) setUser(result);
+            })
+            .catch((reason: unknown) => {
+                if (!controller.signal.aborted) setError(String(reason));
+            });
+        return () => controller.abort();
     }, []);
 
     return (
