@@ -32,7 +32,7 @@ pnpm server
 
 In another terminal, run `pnpm dev` from this directory and open
 <http://localhost:5173>. Click **Log in**, finish authentication at Sudomimus,
-then use **Log out** to revoke the session.
+then use **Log out** to revoke the session. If the session check fails, **Check session again** retries the read with the existing session cookie.
 
 This example uses `MemoryWebAuthStore`, so restarting the backend discards login
 state. For deployment, use a shared durable `WebAuthStore` as described in the
