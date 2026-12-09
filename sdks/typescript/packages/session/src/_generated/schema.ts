@@ -297,7 +297,7 @@ export interface components {
             email_verified?: boolean;
             name?: string;
             given_name?: string;
-            /** @description The approved structured surname. Empty when an approved structured first name is known and the account has no surname. A complete display name alone does not establish this claim. */
+            /** @description The approved structured surname or an empty string when the user explicitly declares no surname. An unanswered surname is unavailable. */
             family_name?: string;
             /** Format: uri */
             picture?: string;

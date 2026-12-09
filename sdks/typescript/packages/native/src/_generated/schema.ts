@@ -312,7 +312,9 @@ export interface components {
             expiresAt: string;
         };
         /**
-         * @description 403 body. For the claim-gate reasons (`ClaimConsentRequired`,
+         * @description 403 body. An unanswered required surname needs completion. A user can
+         *     satisfy it by explicitly declaring that they have no surname.
+         *     For the claim-gate reasons (`ClaimConsentRequired`,
          *     `RequiredClaimDataMissing`) the `claims` view and the `errand`
          *     handoff are present. When an application requires explicit Basic Terms and the account
          *     lacks the current receipt, `LegalAgreementRequired` includes `agreement` with

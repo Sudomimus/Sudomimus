@@ -957,8 +957,8 @@ export interface operations {
              *     - `LegalAgreementRequired` — the application requires explicit Basic Terms and
              *       the account lacks a current receipt. Start a new browser Inquiry.
              *     - `RequiredClaimDataMissing` — a REQUIRED claim cannot currently
-             *       be disclosed. An approved account without a surname is not
-             *       missing data and discloses an empty surname.
+             *       be disclosed. An unanswered surname requires browser completion.
+             *       A user who explicitly declares no surname can share an empty surname.
              *     - `EmailDomainBlocked`, `EmailDomainRequiresSso`, or
              *       `SsoAuthorityConflict` — current email-domain policy prevents
              *       issuance.

@@ -173,6 +173,8 @@ export interface components {
         /**
          * @description Live policy and consent view for UserInfo disclosure. Avatar animation is
          *     subordinate to account-avatar consent; profile values are not in tokens.
+         *     Approval collects missing required name parts. A user can satisfy a required
+         *     surname by explicitly declaring that they have no surname.
          */
         ClaimsStateView: {
             email: components["schemas"]["ClaimRequirementStateView"];
