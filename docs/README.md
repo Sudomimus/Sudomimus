@@ -4,7 +4,11 @@ Open-source SDKs for the [Sudomimus](https://sudomimus.com) authentication and a
 
 ## SDK status
 
-The linked SDKs are stable. Select a package for installation and examples.
+The table links to implementations in this checkout. Package READMEs describe
+this source revision. Registry releases can differ, including the response
+fields and session handling available in a given version. Use the README shipped
+with the installed package and check the [publishing guide](sdk-publishing.md)
+before relying on a workspace change.
 
 | Capability | TypeScript | Python | C# / .NET | Go | Java |
 | --- | --- | --- | --- | --- | --- |
@@ -26,6 +30,11 @@ See the development guides for [TypeScript](../sdks/typescript/README.md), [Pyth
 
 Public API contracts live in [`specs/`](../specs) as hand-maintained OpenAPI 3.1 documents. The TypeScript and Python workspaces generate models for the APIs they cover. SDK client implementations and token-verification models are maintained in source.
 
+C# and Java use hand-written models to keep native types and serialization
+attributes in their public APIs. Their contract tests compare mapped field
+names with OpenAPI. C# also checks required fields and selected enums.
+Review variant payloads separately when changing a discriminated union.
+
 `specs/` is a git submodule tracking [`sudomimus/sudomimus-spec`](https://github.com/sudomimus/sudomimus-spec), shared with the internal platform repository. Clone with submodules so the spec files are present:
 
 ```
@@ -34,7 +43,7 @@ git clone --recurse-submodules https://github.com/sudomimus/sudomimus.git
 git submodule update --init --recursive
 ```
 
-## Update to API contract 5.0
+## Update to API contract 5.0 in this checkout
 
 Connect, Session, Device, and Native use `claims.avatar` and
 `claims.avatarAnimation` in token issuance responses. Update consumers that

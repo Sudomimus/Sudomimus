@@ -10,3 +10,6 @@
 | [Godot](csharp/godot) | Native Steam ticket or access key | Requires GodotSteam. |
 
 Each directory's README lists its setup and the application rules it needs.
+
+The C# examples reference projects in this checkout. For a standalone app,
+install the corresponding NuGet packages and select compatible versions.

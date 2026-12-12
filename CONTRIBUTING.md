@@ -8,6 +8,8 @@ Thank you for your interest in contributing. This repository hosts open-source S
 - `sdks/typescript/` — TypeScript / JavaScript SDKs (pnpm + Turborepo workspace)
 - `sdks/python/` — Python SDKs (uv workspace)
 - `sdks/csharp/` — C# / .NET 8 SDKs (dotnet solution, NuGet packages)
+- `sdks/go/` — Go token package
+- `sdks/java/` — Java token package
 - `examples/` — usage examples per language
 
 SDK package publishing is described in [docs/sdk-publishing.md](docs/sdk-publishing.md).
@@ -66,8 +68,8 @@ submodule, so a schema change spans two repositories. When changing a schema:
 3. Regenerate models in every affected SDK (`pnpm generate` in `sdks/typescript`,
    `uv run python tasks.py generate` in `sdks/python`). The C# SDKs do not
    currently generate from the spec — update hand-written models if the spec
-   change touches a surface that `Sudomimus.Native` or `Sudomimus.Token`
-   exposes.
+   change affects Connect, Native, Session or Token. Review the Java Token
+   models and the Go token package for corresponding token changes.
 4. Commit the submodule pointer bump and the regenerated files in the same commit.
 
 CI verifies the generated files match the spec via `git diff --exit-code`.
@@ -76,7 +78,7 @@ CI verifies the generated files match the spec via `git diff --exit-code`.
 
 - [ ] Spec changes regenerated and committed
 - [ ] `pnpm lint && pnpm compile && pnpm test` passes in `sdks/typescript`
-- [ ] `uv run ruff check && uv run mypy packages/sudomimus-token/src packages/sudomimus-native/src packages/sudomimus-connect/src packages/sudomimus-device/src && uv run pytest` passes in `sdks/python`
+- [ ] Run `make typecheck-py` from the root and `uv run ruff check && uv run pytest` in `sdks/python`
 - [ ] `dotnet build sdks/csharp/Sudomimus.slnx -c Release && dotnet test sdks/csharp/Sudomimus.slnx -c Release` passes (or use `make compile-csharp test-csharp`)
 - [ ] README updated if public API changed
-- [ ] Status table in root `README.md` updated if package status changed
+- [ ] Status table in [the SDK catalog](docs/README.md) updated if package status changed

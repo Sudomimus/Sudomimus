@@ -67,8 +67,9 @@ and source headers. Run validation after applying maintenance updates.
 
 ## PyPI and NuGet
 
-A push to `master` that changes a Python `pyproject.toml` or C# project
-manifest triggers its release workflow. Each language runs one release at a time
+A push to `master` triggers the Python release workflow for changes to
+`sdks/python/packages/*/pyproject.toml` and the C# release workflow for changes to
+`sdks/csharp/src/*/*.csproj`. Each language runs one release at a time
 and can keep up to 100 runs waiting. Each release runs SDK unit tests and publishes the packages changed by that push
 in dependency order. Python CI uses the unit suite on release-manifest pushes. Other source pushes and pull requests also exercise the Django integration. Review version fields before
 pushing.
