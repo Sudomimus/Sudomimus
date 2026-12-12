@@ -37,4 +37,11 @@ requires Basic Terms, `current` returns `undefined` and marks the saved
 session as requiring reauthentication. Its refresh token stays in the
 server-side store so `logout` can still revoke the session.
 
+Persist the optional `pendingAccessToken` field in custom session stores.
+If signing keys cannot be fetched after rotation, `current` saves the replacement
+refresh token and the unverified access token separately, leaves `accessToken`
+empty and propagates the error. The next request retries verification before
+returning credentials. A rejected token or changed subject clears the session.
+Logout can revoke the replacement during an outage.
+
 [Package release history](.changeset/history/)

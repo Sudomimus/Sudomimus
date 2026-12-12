@@ -7,7 +7,10 @@
 
 import { ConnectWeb, type WebAuthOptions } from "@sudomimus/web";
 
-/** Use in Next.js App Router route.ts files; pass each member as POST or GET. */
+/**
+ * Export start and logout as POST handlers and callback as GET in App Router routes.
+ * Use current or currentFromCookieHeader to read the session on the server.
+ */
 export function createNextHandlers(options: WebAuthOptions) {
     const web = new ConnectWeb(options);
     return {

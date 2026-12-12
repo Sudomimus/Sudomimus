@@ -5,8 +5,6 @@
  * @description Public Key Assertion
  */
 
-/** Helpers for the Native public-key direct-issue assertion. */
-
 import type { DirectIssuePublicKeyRequest, PublicKeyCredential } from "./declare.js";
 
 export const PUBLIC_KEY_ASSERTION_AUDIENCE = "sudomimus-native-public-key";

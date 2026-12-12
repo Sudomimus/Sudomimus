@@ -37,7 +37,7 @@ if (status.status === "REALIZED") {
         hiddenKey: inquiry.hiddenKey,
         confirmationKey: status.confirmationKey,
     });
-    console.log(tokens.accessToken, tokens.refreshToken, tokens.claims);
+    console.log("Sign-in completed.");
 }
 ```
 

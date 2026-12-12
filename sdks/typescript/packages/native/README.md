@@ -37,7 +37,7 @@ const tokens = await client.directIssueSteamTicket({
     steamAppId: 480,
 });
 
-console.log(tokens.accessToken, tokens.refreshToken);
+console.log("Sign-in completed.");
 ```
 
 ### Access key

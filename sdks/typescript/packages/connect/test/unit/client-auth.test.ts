@@ -31,10 +31,7 @@ describe("client-auth helpers", () => {
 
         it("uses standard base64, not base64url", () => {
 
-            // Crafted input that produces '+' or '/' in standard base64 so we
-            // would catch an accidental base64url switch.
-            const hash = sha256Base64("?");
-            expect(hash).not.toMatch(/[-_]/);
+            expect(sha256Base64("{}")).toBe("RBNvo1WzZ4oRRq0W9+hknpT7T8If536DEMBg9hyq/4o=");
         });
     });
 

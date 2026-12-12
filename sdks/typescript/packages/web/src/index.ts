@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { ConnectApiError, ConnectClient, RETURN_METHOD, type RedeemResponse } from "@sudomimus/connect";
 import { SessionApiError, SessionClient } from "@sudomimus/session";
+import { TokenError, type AccessToken } from "@sudomimus/token";
 export { MemoryWebAuthStore } from "./memory-store.js";
 
 export interface PendingLogin {
@@ -21,6 +22,8 @@ export interface WebSession {
     refreshToken: string;
     accessExpiresAt: number;
     reauthenticationRequired?: true;
+    /** Unverified replacement held only in server-side storage. */
+    pendingAccessToken?: string;
 }
 
 /** Implement with a shared, durable store in multi-instance deployments. */
@@ -136,35 +139,58 @@ export class ConnectWeb {
     public async current(request: Request): Promise<WebSession | undefined> {
         const id = readCookie(request, SESSION_COOKIE);
         if (!id) return undefined;
-        return this.options.store.withSession(id, async (current) => {
+        const outcome = await this.options.store.withSession<WebSession | undefined | { error: unknown }>(id, async (current) => {
             if (!current || current.reauthenticationRequired) return { value: current, result: undefined };
-            if (current.accessExpiresAt > Date.now() + 30000) return { value: current, result: current };
-            try {
-                const rotated = await this.options.session.refresh({ refreshToken: current.refreshToken });
-                const verified = await this.options.session.verifyAccessToken(rotated.accessToken);
-                if (verified.body.sub !== current.subject) throw new Error("Session subject changed");
-                const value = {
-                    ...current,
-                    accessToken: rotated.accessToken,
-                    refreshToken: rotated.refreshToken,
-                    accessExpiresAt: verified.body.exp * 1000,
-                };
-                return { value, result: value };
-            } catch (error) {
-                if (error instanceof SessionApiError) {
-                    if (error.status === 401) {
-                        return { value: undefined, result: undefined };
-                    }
-                    if (requiresBasicTerms(error)) {
-                        return {
-                            value: { ...current, accessToken: "", reauthenticationRequired: true },
-                            result: undefined,
-                        };
-                    }
-                }
-                throw error;
+            if (current.pendingAccessToken === undefined && current.accessExpiresAt > Date.now() + 30000) {
+                return { value: current, result: current };
             }
+            let pending = current.pendingAccessToken;
+            let refreshToken = current.refreshToken;
+            if (pending === undefined) {
+                try {
+                    const rotated = await this.options.session.refresh({ refreshToken });
+                    pending = rotated.accessToken;
+                    refreshToken = rotated.refreshToken;
+                } catch (error) {
+                    if (error instanceof SessionApiError) {
+                        if (error.status === 401) return { value: undefined, result: undefined };
+                        if (requiresBasicTerms(error)) {
+                            return {
+                                value: { ...current, accessToken: "", reauthenticationRequired: true },
+                                result: undefined,
+                            };
+                        }
+                    }
+                    throw error;
+                }
+            }
+            let verified: AccessToken;
+            try {
+                verified = await this.options.session.verifyAccessToken(pending);
+            } catch (error) {
+                // Commit before propagating the error. The previous refresh token was consumed.
+                const rejected = error instanceof TokenError && error.code !== "INVALID_JWKS";
+                return {
+                    value: rejected ? undefined : {
+                        subject: current.subject, accessToken: "", accessExpiresAt: 0,
+                        refreshToken, pendingAccessToken: pending,
+                    },
+                    result: { error },
+                };
+            }
+            if (verified.body.sub !== current.subject) {
+                return { value: undefined, result: { error: new Error("Session subject changed") } };
+            }
+            const value = {
+                subject: current.subject,
+                accessToken: pending,
+                refreshToken,
+                accessExpiresAt: verified.body.exp * 1000,
+            };
+            return { value, result: value };
         });
+        if (outcome && "error" in outcome) throw outcome.error;
+        return outcome;
     }
 
     public async logout(request: Request): Promise<Response> {

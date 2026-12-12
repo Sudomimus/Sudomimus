@@ -62,11 +62,9 @@ export class NativeClient {
     }
 
     /**
-     * Exchange an access-key credential (identifier + secret) for
-     * application access + refresh tokens. Access keys are issued in the
-     * admin console against a specific account and are intended for
-     * long-lived headless callers (CI runners, server-to-server scripts,
-     * automation).
+     * Exchange a long-lived access key for an access and refresh token pair.
+     * The credential determines whether the access token represents an Account
+     * or a Workload (Agent or Automation).
      */
     public async directIssueAccessKey(
         request: DirectIssueAccessKeyRequest,

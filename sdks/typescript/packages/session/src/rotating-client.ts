@@ -14,6 +14,7 @@ export class RotatingSessionClient {
     private readonly _client: SessionClient;
     private readonly _store: TokenStore;
     private _inFlightRefresh: Promise<string> | null;
+    private _inFlightLogout: Promise<void> | null = null;
 
     public constructor(client: SessionClient, store: TokenStore) {
 
@@ -58,6 +59,10 @@ export class RotatingSessionClient {
 
     public async refresh(): Promise<string> {
 
+        if (this._inFlightLogout !== null) {
+            await this._inFlightLogout;
+            return this.refresh();
+        }
         if (this._inFlightRefresh !== null) {
 
             return this._inFlightRefresh;
@@ -73,6 +78,16 @@ export class RotatingSessionClient {
 
     public async logout(): Promise<void> {
 
+        this._inFlightLogout ??= this._performLogout().finally(() => {
+            this._inFlightLogout = null;
+        });
+        return this._inFlightLogout;
+    }
+
+    private async _performLogout(): Promise<void> {
+
+        // A failed rotation leaves the previous pair available for revocation.
+        await this._inFlightRefresh?.catch(() => undefined);
         const pair = await this._store.load();
 
         if (pair === null) {

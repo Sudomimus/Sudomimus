@@ -97,6 +97,37 @@ describe("RotatingSessionClient", () => {
         expect(await store.load()).toEqual({ accessToken: "a1", refreshToken: "r1" });
     });
 
+    it.each([true, false])("serializes logout with a pending rotation (success=%s)", async (success) => {
+        const client = newClient(makeFetch([{ ok: true, status: 200, body: { revoked: true } }]));
+        const store = new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" });
+        const wrapper = new RotatingSessionClient(client, store);
+        let start!: () => void;
+        let release!: () => void;
+        const started = new Promise<void>((resolve) => { start = resolve; });
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        jest.spyOn(client, "refresh").mockImplementation(async () => {
+            start();
+            await gate;
+            if (!success) throw new Error("rotation failed");
+            return { accessToken: "a2", refreshToken: "r2", claims };
+        });
+        const logout = jest.spyOn(client, "logout");
+        const rotation = wrapper.refresh();
+        await started;
+        const signingOut = wrapper.logout();
+        const later = wrapper.refresh();
+        release();
+        if (success) {
+            await expect(rotation).resolves.toBe("a2");
+        } else {
+            await expect(rotation).rejects.toThrow("rotation failed");
+        }
+        await signingOut;
+        await expect(later).rejects.toBeInstanceOf(SessionConfigError);
+        expect(logout).toHaveBeenCalledWith({ refreshToken: success ? "r2" : "r1" });
+        expect(await store.load()).toBeNull();
+    });
+
     it("logout calls /logout and clears the store", async () => {
 
         const fetchMock = makeFetch([{ ok: true, status: 200, body: { revoked: true } }]);

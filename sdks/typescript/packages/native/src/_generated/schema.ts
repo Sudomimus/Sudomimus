@@ -568,7 +568,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Error response. */
+            /** @description Other access-key failures may include a `reason` without an `errand`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -683,7 +683,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Error response. */
+            /** @description Other public-key failures may include a `reason` without an `errand`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -815,7 +815,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description If Steam sign-in fails, check for a response body before reading `reason`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -871,7 +871,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description The service returns `InvalidBody` for malformed errand requests. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -903,7 +903,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrandStatusResponse"];
                 };
             };
-            /** @description Error response. */
+            /** @description The status lookup failed. An unknown key still returns HTTP 200 with `EXPIRED`. */
             default: {
                 headers: {
                     [name: string]: unknown;

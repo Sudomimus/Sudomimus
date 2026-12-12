@@ -462,6 +462,9 @@ importers:
       '@sudomimus/session':
         specifier: workspace:*
         version: link:../session
+      '@sudomimus/token':
+        specifier: workspace:*
+        version: link:../token
     devDependencies:
       '@types/jest':
         specifier: 'catalog:'

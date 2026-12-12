@@ -305,7 +305,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Error response. */
+            /** @description When present, `reason` explains why no device code was issued. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -379,7 +379,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceTokenError"];
                 };
             };
-            /** @description Error response. */
+            /** @description Failures outside the polling protocol use the general `Error` schema. */
             default: {
                 headers: {
                     [name: string]: unknown;

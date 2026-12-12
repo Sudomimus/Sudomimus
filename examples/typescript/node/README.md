@@ -2,7 +2,7 @@
 
 The separate [Device API example](src/device.ts) shows public-client login
 without an application private key. Configure a Device authorization rule,
-compile `@sudomimus/device` and `@sudomimus/session`, then run `pnpm device`.
+follow the workspace build below, then run `pnpm device` in this directory.
 It prints the verification URL and user code, polls until authorization, then
 refreshes and logs out through Session. Tokens are kept only in memory.
 
@@ -17,13 +17,15 @@ logout against the Sudomimus production environment.
 
 ## Prerequisites
 
-1. **Compile the local SDK packages** (this example links to local source):
+1. **Compile the local SDK packages.** Start in this directory with the
+   `specs/` submodule available. The workspace generates the models and builds
+   Token before Session, then Connect. It also builds Device.
 
    ```bash
    cd ../../../sdks/typescript
-   pnpm install
-   pnpm --filter @sudomimus/connect compile
-   pnpm --filter @sudomimus/session compile
+   nvm use
+   pnpm install --frozen-lockfile
+   pnpm compile
    cd -
    ```
 

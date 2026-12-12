@@ -18,12 +18,9 @@ export interface TokenPair {
 }
 
 /**
- * Persistence contract for a single Sudomimus session's token pair.
- *
- * The Session API does OAuth 2.1 BCP §4.14.2 strict refresh-token rotation:
- * every `/refresh` returns a NEW refresh token and invalidates the one that
- * was presented. Implementations must atomically replace the stored pair on
- * every successful save.
+ * Store one session per instance and replace both tokens atomically on each save.
+ * Eligible concurrent refreshes can return the same refresh token with different
+ * access tokens. Persist the exact pair returned by the server.
  */
 export interface TokenStore {
 

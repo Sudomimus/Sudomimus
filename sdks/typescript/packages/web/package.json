@@ -35,7 +35,8 @@
     },
     "dependencies": {
         "@sudomimus/connect": "workspace:*",
-        "@sudomimus/session": "workspace:*"
+        "@sudomimus/session": "workspace:*",
+        "@sudomimus/token": "workspace:*"
     },
     "devDependencies": {
         "@types/jest": "catalog:",

@@ -70,7 +70,7 @@ const auth = new DeviceAuthenticator(device, {
 });
 
 const result = await auth.authorizeAndPoll({ applicationAnchor: "my-app" });
-console.log(result.tokens.accessToken);
+console.log("Sign-in completed.");
 
 const session = new SessionClient();
 const rotating = new RotatingSessionClient(session, store);

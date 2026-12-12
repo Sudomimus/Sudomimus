@@ -57,9 +57,6 @@ export type ReturnMethodReveal = components["schemas"]["ReturnMethodReveal"];
 
 export type ConnectErrorBody = components["schemas"]["Error"];
 
-/**
- * Runtime constants narrow to the corresponding OpenAPI string literal types.
- */
 export const AUTHENTICATION_METHOD = {
     PASSKEY_USERNAMELESS: "PASSKEY_USERNAMELESS",
     PASSKEY_REASONED: "PASSKEY_REASONED",
@@ -76,7 +73,7 @@ export const AUTHENTICATION_METHOD = {
     MICROSOFT_OAUTH: "MICROSOFT_OAUTH",
     ENTERPRISE_FEDERATION_APPLICATION_MANAGED: "ENTERPRISE_FEDERATION_APPLICATION_MANAGED",
     ENTERPRISE_FEDERATION_DOMAIN_MANAGED: "ENTERPRISE_FEDERATION_DOMAIN_MANAGED",
-} as const;
+} as const satisfies { [K in AuthenticationMethod]?: K };
 export type AuthenticationMethod = AuthenticationRuleConstraint["method"];
 
 export const REALIZE_CONSTRAINT_TYPE = {
@@ -85,14 +82,14 @@ export const REALIZE_CONSTRAINT_TYPE = {
     ACCOUNT_ALIAS: "ACCOUNT_ALIAS",
     SECTOR_SUBJECT: "SECTOR_SUBJECT",
     EVERYONE: "EVERYONE",
-} as const;
+} as const satisfies { [K in RealizeConstraintType]?: K };
 export type RealizeConstraintType = RealizeRuleConstraint["constraintType"];
 
 export const RETURN_METHOD = {
     CALLBACK: "CALLBACK",
     STATUS_POLL: "STATUS_POLL",
     REVEAL: "REVEAL",
-} as const;
+} as const satisfies { [K in ReturnMethod]?: K };
 export type ReturnMethod = ReturnMethodDeclaration["type"];
 
 /**

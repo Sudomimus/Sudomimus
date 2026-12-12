@@ -1,6 +1,16 @@
 # Sudomimus TypeScript SDKs
 
-This workspace hosts the TypeScript / JavaScript SDKs published to npm under the [`@sudomimus`](https://www.npmjs.com/org/sudomimus) scope.
+This workspace contains the TypeScript and JavaScript SDKs for the
+[`@sudomimus`](https://www.npmjs.com/org/sudomimus) scope. The source and
+examples can lead npm releases. Check the installed package version and its
+bundled README before using a feature.
+
+## Runtime
+
+Use Connect, Session and Token in Node.js. Their entry points import Node
+cryptography modules. Keep application credentials on the server and invoke
+Connect through a backend in browser applications. Device supports public
+clients and uses Fetch and AbortSignal.
 
 ## Packages
 

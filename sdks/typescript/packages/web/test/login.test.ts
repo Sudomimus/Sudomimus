@@ -7,6 +7,7 @@
 
 import { ConnectApiError, ConnectClient } from "@sudomimus/connect";
 import { SessionApiError, SessionClient } from "@sudomimus/session";
+import { TokenError } from "@sudomimus/token";
 import { ConnectWeb, MemoryWebAuthStore } from "../src/index.js";
 
 const origin = "https://example.test";
@@ -132,4 +133,58 @@ test.each([
     expect(session.logout).toHaveBeenCalledWith({ refreshToken: "refresh-1" });
     await web.logout(request("/logout", "POST", sessionCookie));
     expect(session.logout).toHaveBeenCalledTimes(1);
+});
+
+async function rotatingWeb() {
+    const store = new MemoryWebAuthStore();
+    await store.putSession("key", {
+        subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
+    }, 600);
+    const verifyAccessToken = jest.fn();
+    const refresh = jest.fn().mockResolvedValue({ accessToken: "new", refreshToken: "r2" });
+    const logout = jest.fn().mockResolvedValue({ revoked: true });
+    const web = new ConnectWeb({
+        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home", afterLogoutUrl: "/",
+        connect: {} as ConnectClient,
+        session: { refresh, verifyAccessToken, logout } as unknown as SessionClient,
+        store,
+    });
+    const current = () => web.current(request("/", "GET", "sudomimus_session=key"));
+    return { web, current, verifyAccessToken, refresh, logout };
+}
+
+test("a failed key lookup retries verification without replaying the consumed refresh token", async () => {
+    const { current, verifyAccessToken, refresh } = await rotatingWeb();
+    verifyAccessToken.mockRejectedValueOnce(new SessionApiError(503))
+        .mockResolvedValue({ body: { sub: "subject", exp: Math.floor(Date.now() / 1000) + 3600 } });
+    await expect(current()).rejects.toBeInstanceOf(SessionApiError);
+    const recovered = await Promise.all([current(), current()]);
+    for (const session of recovered) {
+        expect(session).toMatchObject({ subject: "subject", accessToken: "new", refreshToken: "r2" });
+        expect(session).not.toHaveProperty("pendingAccessToken");
+    }
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(verifyAccessToken.mock.calls).toEqual([["new"], ["new"]]);
+});
+
+test("logout uses the replacement token during a verification outage", async () => {
+    const { current, web, logout, verifyAccessToken } = await rotatingWeb();
+    verifyAccessToken.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(current()).rejects.toThrow("offline");
+    await web.logout(request("/logout", "POST", "sudomimus_session=key"));
+    expect(logout).toHaveBeenCalledWith({ refreshToken: "r2" });
+    expect(await current()).toBeUndefined();
+});
+
+test.each(["signature", "subject"])("a rejected %s permanently clears a rotated pair", async (kind) => {
+    const { current, verifyAccessToken, refresh } = await rotatingWeb();
+    if (kind === "signature") {
+        verifyAccessToken.mockRejectedValue(new TokenError("INVALID_SIGNATURE", "Rejected"));
+    } else {
+        verifyAccessToken.mockResolvedValue({ body: { sub: "other", exp: 123 } });
+    }
+    await expect(current()).rejects.toThrow();
+    expect(await current()).toBeUndefined();
+    expect(refresh).toHaveBeenCalledTimes(1);
 });

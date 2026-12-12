@@ -74,4 +74,9 @@ public SPKI PEM.
 Generated request and response types come from
 [`specs/session.yaml`](../../../../specs/session.yaml).
 
+On one `RotatingSessionClient`, logout waits for an active rotation to finish
+saving, then revokes the stored refresh token and clears the pair. If rotation
+fails, logout still attempts to revoke the previous pair. Coordinate independent
+instances that share storage in your application.
+
 [Package release history](.changeset/history/)

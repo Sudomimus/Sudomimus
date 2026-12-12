@@ -67,6 +67,11 @@ export interface paths {
          *     OIDC `/token` endpoint instead. Workload refresh tokens have the same
          *     actor-free wire shape; the authoritative session restores the Workload
          *     actor and emits a dedicated Workload access token on every rotation.
+         *     Temporary claim-handoff sessions use this same endpoint. Each
+         *     independent session can rotate while the originating handoff is
+         *     PENDING and admission requirements are satisfied. Claim or cancellation
+         *     closes rotation and grace-window retry for all sessions of the handoff.
+         *     An expired or replaced claim link leaves those sessions eligible.
          */
         post: operations["refresh"];
         delete?: never;
@@ -92,6 +97,9 @@ export interface paths {
          *     underlying session rather than token validity. Workload tokens are
          *     accepted only when the session's Workload principal, generation,
          *     pairwise actor subject, and source credential remain authoritative.
+         *     A temporary handoff token must match a claim-code session for that
+         *     application. A claimed or cancelled source makes its sessions revoked
+         *     for online introspection, even before the access token expires.
          */
         post: operations["introspect"];
         delete?: never;
@@ -280,13 +288,16 @@ export interface components {
              *     `vnd.sudomimus.workload-access+jwt` and adds exact pairwise
              *     `act: {sub}`; an Account session uses
              *     `vnd.sudomimus.application-access+jwt` and has no `act`.
+             *     A claim handoff uses `vnd.sudomimus.temporary-access+jwt` with
+             *     the same sector subject and no actor. Rotation and retry both
+             *     require the original handoff to remain PENDING.
              */
             accessToken: string;
             /** @description Newly issued refresh token JWT for the same payload `sid`, with a fresh `jti` and incremented `rotationVersion`; the presented version has been consumed. */
             refreshToken: string;
         };
         IntrospectRequest: {
-            /** @description Signed Account or Workload access credential identifying the session to inspect; its own `exp` is intentionally ignored. */
+            /** @description Signed Account, temporary handoff or Workload access credential identifying the session to inspect; its own `exp` is intentionally ignored. */
             accessToken: string;
         };
         UserInfoResponse: {
@@ -435,7 +446,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description The JWK Set lookup failed. See `reason` for details. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -513,7 +524,9 @@ export interface operations {
              * @description The attempt was refused. The `reason` distinguishes:
              *
              *     - `AccountDisabled` or `AccountDeleted` — the account is
-             *       unavailable for issuance.
+             *       unavailable for issuance. Account disable blocks an otherwise valid
+             *       refresh without revoking the session. After re-enabling the
+             *       account, the same unexpired, current token can be used again.
              *     - `ApplicationNotActive` — the application is unavailable.
              *     - `ClaimConsentRequired` or `RequiredClaimDataMissing` — current
              *       claim requirements are not satisfied.
@@ -555,7 +568,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description If token rotation fails, check `reason` before attempting another refresh. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -597,7 +610,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description A failed lookup leaves the session’s active status unknown. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -721,7 +734,7 @@ export interface operations {
                     "application/json": components["schemas"]["LogoutResponse"];
                 };
             };
-            /** @description Error response. */
+            /** @description Malformed logout requests return `InvalidBody` without confirming revocation. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -767,7 +780,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description Revocation is unconfirmed. Check `reason` for the cause. */
             default: {
                 headers: {
                     [name: string]: unknown;

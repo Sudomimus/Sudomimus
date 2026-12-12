@@ -21,6 +21,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/claimable-accounts/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Provision an Account and return its durable claimId. An exact retry returns only the original claimId. */
+        post: operations["claimCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claimable-accounts/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the handoff state without retrieving any personal account data. */
+        post: operations["claimStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claimable-accounts/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the current claim secret and return a shareable Core link. Replacing the link immediately invalidates the previous one. */
+        post: operations["claimLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claimable-accounts/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently cancel a pending handoff and release its application quota slot. */
+        post: operations["claimCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claimable-accounts/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a fresh independent temporary session while the handoff is pending and current application admission rules allow it. */
+        post: operations["claimSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/establish": {
         parameters: {
             query?: never;
@@ -136,6 +221,29 @@ export interface components {
              *     available without a URL. If supplied, the array MUST be non-empty.
              */
             returnMethods?: components["schemas"]["ReturnMethodDeclaration"][];
+        };
+        ClaimId: string;
+        TemporarySession: {
+            accessToken: string;
+            refreshToken: string;
+        };
+        ClaimableAccountCreated: {
+            claimId: components["schemas"]["ClaimId"];
+            accessToken?: string;
+            refreshToken?: string;
+        };
+        ClaimableAccountStatus: {
+            /** @enum {string} */
+            status: "PENDING" | "CLAIMED" | "CANCELLED";
+        };
+        ClaimableAccountLink: {
+            /**
+             * Format: uri
+             * @description Bearer link. Give it only to the intended recipient.
+             */
+            claimUrl: string;
+            /** @description Expiration in Unix seconds. */
+            expiresAtEpoch: number;
         };
         EstablishResponse: {
             applicationAnchor: string;
@@ -565,7 +673,7 @@ export interface components {
         /**
          * @description Empty `allowedHostedDomains` means no hosted-domain gating. A
          *     non-empty list requires an exact, case-insensitive match against the
-         *     Google Workspace `hd` claim. Matching is case-insensitive.
+         *     Google Workspace `hd` claim.
          */
         AuthenticationRuleGoogleOAuthPayload: {
             allowedHostedDomains?: string[];
@@ -812,6 +920,208 @@ export interface operations {
             };
         };
     };
+    claimCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    applicationAnchor: string;
+                    /** @constant */
+                    operation: "create";
+                    requestIdentifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful signed operation. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CredentialCacheControl"];
+                    Pragma: components["headers"]["CredentialPragma"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimableAccountCreated"];
+                };
+            };
+            /** @description Request rejected or handoff unavailable. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    claimStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    applicationAnchor: string;
+                    /** @constant */
+                    operation: "status";
+                    claimId: components["schemas"]["ClaimId"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful signed operation. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CredentialCacheControl"];
+                    Pragma: components["headers"]["CredentialPragma"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimableAccountStatus"];
+                };
+            };
+            /** @description Request rejected or handoff unavailable. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    claimLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    applicationAnchor: string;
+                    /** @constant */
+                    operation: "link";
+                    claimId: components["schemas"]["ClaimId"];
+                    /** @default 259200 */
+                    lifetimeSeconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful signed operation. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CredentialCacheControl"];
+                    Pragma: components["headers"]["CredentialPragma"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimableAccountLink"];
+                };
+            };
+            /** @description Request rejected or handoff unavailable. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    claimCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    applicationAnchor: string;
+                    /** @constant */
+                    operation: "cancel";
+                    claimId: components["schemas"]["ClaimId"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful signed operation. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CredentialCacheControl"];
+                    Pragma: components["headers"]["CredentialPragma"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimableAccountStatus"];
+                };
+            };
+            /** @description Request rejected or handoff unavailable. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    claimSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    applicationAnchor: string;
+                    /** @constant */
+                    operation: "session";
+                    claimId: components["schemas"]["ClaimId"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful signed operation. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CredentialCacheControl"];
+                    Pragma: components["headers"]["CredentialPragma"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemporarySession"];
+                };
+            };
+            /** @description Request rejected or handoff unavailable. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     establish: {
         parameters: {
             query?: never;
@@ -858,7 +1168,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description Empty constraint arrays return HTTP 400. Omit unused constraints. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -893,7 +1203,7 @@ export interface operations {
                     "application/json": components["schemas"]["StatusPollResponse"];
                 };
             };
-            /** @description Error response. */
+            /** @description Possible reasons include `InquiryNotFound` and `InquiryReturnMethodNotAllowed`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -983,7 +1293,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Error response. */
+            /** @description If redemption fails, check for a response body before reading `reason`. */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1016,7 +1326,7 @@ export interface operations {
                     "application/json": components["schemas"]["InfoResponse"];
                 };
             };
-            /** @description Error response. */
+            /** @description Possible reasons include `ApplicationNotFound` and `InternationalizationNotFound`. */
             default: {
                 headers: {
                     [name: string]: unknown;
