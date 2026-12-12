@@ -9,7 +9,6 @@ namespace Sudomimus.Native;
 /// </summary>
 public sealed class NativeApiException : Exception
 {
-    /// <summary>HTTP status code returned by the Native API.</summary>
     public HttpStatusCode StatusCode { get; }
 
     /// <summary>
@@ -18,9 +17,6 @@ public sealed class NativeApiException : Exception
     /// </summary>
     public string? Reason { get; }
 
-    /// <summary>
-    /// Raw response body, when present and parsed successfully.
-    /// </summary>
     public NativeErrorBody? Body { get; }
 
     /// <summary>

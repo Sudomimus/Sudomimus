@@ -10,10 +10,6 @@ public static class ReturnMethodType
     public const string Reveal = "REVEAL";
 }
 
-/// <summary>
-/// Discriminated union on the <c>type</c> property: <c>CALLBACK</c>,
-/// <c>STATUS_POLL</c>, or <c>REVEAL</c>.
-/// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ReturnMethodCallback), "CALLBACK")]
 [JsonDerivedType(typeof(ReturnMethodStatusPoll), "STATUS_POLL")]

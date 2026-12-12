@@ -6,9 +6,6 @@ using Sudomimus.Token;
 
 namespace Sudomimus.Session;
 
-/// <summary>
-/// HTTP client for the Sudomimus Session API.
-/// </summary>
 public sealed class SessionClient
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new()

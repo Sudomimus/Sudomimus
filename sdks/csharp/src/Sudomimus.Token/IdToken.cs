@@ -79,12 +79,8 @@ public sealed record IdTokenExpectations
 }
 
 /// <summary>
-/// A parsed Sudomimus OIDC <c>id_token</c>. Unlike Sudomimus access/refresh
-/// tokens (whose envelope claims live in the JWT header), an id_token is a
-/// standard OIDC JWT: every claim lives in the body and the token is signed by
-/// the <b>platform</b> key (resolve it from the OIDC JWKS by the header
-/// <c>kid</c>), not by an application's signing key. <see cref="Verify"/>
-/// therefore checks <c>exp</c> from the body.
+/// An OIDC ID token signed by the platform. Resolve <c>kid</c> against the
+/// OIDC JWKS. The payload carries the registered claims, including <c>exp</c>.
 /// </summary>
 public sealed class IdToken
 {

@@ -4,11 +4,11 @@ using System.Text.Json;
 namespace Sudomimus.Token;
 
 /// <summary>
-/// A parsed Sudomimus JWT. Exposes the header (envelope claims), body
-/// (caller-specific claims), and signing input so callers can re-verify
-/// signatures with their own public key.
+/// The protected header selects the signing key and algorithm. The typed
+/// payload carries the registered claims. Parsing alone does not verify
+/// the signature.
 /// </summary>
-/// <typeparam name="TBody">The body claim shape, e.g. <see cref="AccessTokenBody"/>.</typeparam>
+/// <typeparam name="TBody">The payload type, such as <see cref="AccessTokenBody"/>.</typeparam>
 public sealed class JwtToken<TBody>
     where TBody : class
 {
@@ -64,16 +64,6 @@ public sealed class JwtToken<TBody>
     }
 }
 
-/// <summary>
-/// Implements the on-wire JWT layout used by <c>@sudoo/jwt</c> 3.6+ —
-/// uniform base64url for all three segments, no padding:
-/// <list type="bullet">
-///   <item><description>Header segment: base64url of JSON.</description></item>
-///   <item><description>Body segment: base64url of JSON.</description></item>
-///   <item><description>Signature segment: base64url of signature bytes.</description></item>
-///   <item><description>Signing input: literal <c>headerSegment.bodySegment</c> string, UTF-8.</description></item>
-/// </list>
-/// </summary>
 internal static class JwtCodec
 {
     public static string EncodeJsonSegment<T>(T value, JsonSerializerOptions? options = null)

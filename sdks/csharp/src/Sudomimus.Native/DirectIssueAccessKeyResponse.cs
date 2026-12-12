@@ -3,9 +3,8 @@ using System.Text.Json.Serialization;
 namespace Sudomimus.Native;
 
 /// <summary>
-/// Response body for <c>POST /direct-issue/access-key</c>. Identical shape
-/// to <see cref="DirectIssueSteamTicketResponse"/> — both flows mint the
-/// same kind of access + refresh token pair.
+/// An access key can issue an Account or Workload access token.
+/// Workload tokens identify the actor in <c>act.sub</c>.
 /// </summary>
 public sealed record DirectIssueAccessKeyResponse
 {
@@ -20,11 +19,7 @@ public sealed record DirectIssueAccessKeyResponse
     [JsonPropertyName("refreshToken")]
     public required string RefreshToken { get; init; }
 
-    /// <summary>
-    /// Per-claim view explaining why each shareable claim is or is not present
-    /// in the minted token (the application's policy joined with the user's
-    /// standing decision).
-    /// </summary>
+    /// <summary>Policy and consent for each claim. Read shared profile values from Session UserInfo.</summary>
     [JsonPropertyName("claims")]
     public required ClaimsStateView Claims { get; init; }
 }

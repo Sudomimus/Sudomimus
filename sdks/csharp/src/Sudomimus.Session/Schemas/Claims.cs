@@ -9,10 +9,10 @@ namespace Sudomimus.Session;
 /// </summary>
 public static class ClaimRequirement
 {
-    /// <summary>The application never requests this claim; it is never minted.</summary>
+    /// <summary>The application does not request this claim.</summary>
     public const string Off = "OFF";
 
-    /// <summary>Minted only when the user has granted it; never blocks issue.</summary>
+    /// <summary>UserInfo shares the value with consent. Missing consent does not block issuance.</summary>
     public const string Optional = "OPTIONAL";
 
     /// <summary>The user must grant it for a non-interactive issue to succeed.</summary>
@@ -38,7 +38,7 @@ public static class ClaimGrantState
     /// <summary>The user agreed; the claim is included when the policy allows.</summary>
     public const string Granted = "GRANTED";
 
-    /// <summary>The user explicitly declined; the claim is withheld and not re-asked.</summary>
+    /// <summary>The user declined to share the real value. A synthetic policy can still supply a placeholder.</summary>
     public const string Denied = "DENIED";
 }
 

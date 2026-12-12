@@ -2,7 +2,7 @@ package com.sudomimus.token;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Body (payload) claims carried in a Sudomimus access token. */
+/** Binds the pairwise Account subject to a session and token instance. */
 public final class AccessTokenBody {
 
     @JsonProperty("iss") public String issuer;

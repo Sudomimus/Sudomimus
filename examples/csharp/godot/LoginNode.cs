@@ -30,6 +30,7 @@ public partial class LoginNode : Control
     // App ID 480 is Steam's public test app (Spacewar). Replace with your
     // real App ID when wiring up against a production Sudomimus app.
     private const long SteamAppId = 480;
+    private const int SteamResultOk = 1;
 
     private const string SessionBaseUrl = "https://session-api.sudomimus.com";
 
@@ -82,16 +83,13 @@ public partial class LoginNode : Control
                 OS.ShellOpen(uri.ToString());
                 return Task.CompletedTask;
             },
-            // Progress fires from a background thread (Godot installs no
-            // SynchronizationContext), so marshal label updates onto the main
-            // thread with SetDeferred.
+            // The progress callback may run outside the main thread.
+            // SetDeferred queues the label change so the scene tree
+            // receives it on the main thread.
             Progress = new Progress<ErrandProgress>(p =>
                 _statusLabel.SetDeferred("text", ErrandStatusText(p.Phase))),
         });
 
-        // Initialize Steamworks. GodotSteam's `steamInit()` returns a
-        // dictionary; for an MVP we trust it and rely on Steam-side
-        // failures to surface later.
         _steam.Call("steamInit");
         _statusLabel.Text = "Idle. Pick a tab and log in.";
     }
@@ -115,9 +113,6 @@ public partial class LoginNode : Control
         _steamLoginButton.Disabled = true;
         _statusLabel.Text = "Requesting Steam ticket...";
 
-        // Identity string MUST equal NativeConstants.SteamTicketIdentity
-        // ("sudomimus"). Steam binds the ticket to this identity; passing
-        // anything else makes the Native API reject the ticket.
         var result = _steam.Call("getAuthTicketForWebApi", NativeConstants.SteamTicketIdentity);
         _pendingTicketHandle = result.AsUInt32();
         if (_pendingTicketHandle == 0)
@@ -145,7 +140,7 @@ public partial class LoginNode : Control
         _pendingSteamAcceptance = null;
         try
         {
-            if (result != 1) // 1 == k_EResultOK
+            if (result != SteamResultOk)
             {
                 _statusLabel.Text = $"Steam refused to issue a ticket (result={result}).";
                 return;
@@ -304,9 +299,7 @@ public partial class LoginNode : Control
         }
         catch (SessionApiException ex)
         {
-            // RefreshTokenFamilyCompromised / RefreshTokenRotationRaceLost
-            // — the server has revoked the family. Drop the rotating client
-            // so the buttons stay disabled until a fresh login.
+            // This demo asks the player to sign in again after any refresh rejection.
             _statusLabel.Text = $"Refresh rejected: {(int)ex.StatusCode} {ex.Reason ?? "(no reason)"} — please log in again.";
             _resultLabel.Text = "";
             _rotating = null;
@@ -393,11 +386,6 @@ public partial class LoginNode : Control
         _ => "Working...",
     };
 
-    /// <summary>
-    /// GodotSteam emits the ticket payload differently across releases —
-    /// sometimes a hex string, sometimes a PackedByteArray. Normalize to
-    /// lowercase hex so the Native API hashes it consistently.
-    /// </summary>
     private static string NormalizeTicketHex(Variant ticketBuffer)
     {
         if (ticketBuffer.VariantType == Variant.Type.String)

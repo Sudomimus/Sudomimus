@@ -1,8 +1,5 @@
 namespace Sudomimus.Native;
 
-/// <summary>
-/// Constants shared by every Sudomimus Native API caller.
-/// </summary>
 public static class NativeConstants
 {
     /// <summary>

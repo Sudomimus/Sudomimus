@@ -5,10 +5,6 @@ using Sudomimus.Token;
 
 namespace Sudomimus.Connect;
 
-/// <summary>
-/// HTTP client for the Sudomimus Connect API. Mirrors the
-/// <c>@sudomimus/connect</c> TypeScript SDK.
-/// </summary>
 public sealed class ConnectClient
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new()
@@ -39,7 +35,6 @@ public sealed class ConnectClient
     {
     }
 
-    /// <summary>Test-friendly overload that lets callers stub "now".</summary>
     internal ConnectClient(ConnectClientOptions options, Func<DateTimeOffset> clock)
     {
         ArgumentNullException.ThrowIfNull(options);

@@ -48,23 +48,23 @@ func (t *JWT[TBody]) VerifySignature(publicKeyPEM string) bool {
 	return verifyApplicationSignature(publicKeyPEM, algorithm, t.SigningInput, t.Signature)
 }
 
-// ParseAccessToken parses a Sudomimus access token without verifying anything.
+// ParseAccessToken checks the Account token structure without verifying its signature or expiry.
 func ParseAccessToken(jwt string) (*AccessToken, error) {
 	return parse(jwt, AccessTokenType, validateAccessTokenBody)
 }
 
-// ParseRefreshToken parses a Sudomimus refresh token without verifying anything.
+// ParseRefreshToken checks the refresh token structure without verifying its signature or expiry.
 func ParseRefreshToken(jwt string) (*RefreshToken, error) {
 	return parse(jwt, RefreshTokenType, validateRefreshTokenBody)
 }
 
-// ParseWorkloadAccessToken parses a Workload access token without verification.
+// ParseWorkloadAccessToken checks the Workload token structure without verifying its signature or expiry.
 func ParseWorkloadAccessToken(jwt string) (*WorkloadAccessToken, error) {
 	return parse(jwt, WorkloadAccessTokenType, validateWorkloadAccessTokenBody)
 }
 
-// PeekHeader decodes only the header segment. Useful for inspecting the key
-// media type before committing to a full typed parse.
+// PeekHeader decodes only the protected header, so callers can inspect the
+// token media type before choosing a payload type.
 func PeekHeader(jwt string) (Header, error) {
 	if jwt == "" {
 		return Header{}, newError(ErrInvalidJWT, "token is empty")

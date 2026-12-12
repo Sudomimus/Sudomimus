@@ -1,6 +1,5 @@
 namespace Sudomimus.Native;
 
-/// <summary>Configuration for <see cref="NativeAuthenticator"/>.</summary>
 public sealed record NativeAuthenticatorOptions
 {
     /// <summary>
@@ -26,10 +25,9 @@ public sealed record NativeAuthenticatorOptions
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// How long <see cref="NativeAuthenticator.AuthenticateAsync"/> keeps polling
-    /// before throwing <see cref="ErrandPollTimeoutException"/>. Default 30
-    /// minutes (the errand's own lifetime), so polling normally ends when the
-    /// server reports the terminal status rather than on this deadline.
+    /// Polling deadline for each errand round. The default is 30 minutes.
+    /// <see cref="NativeAuthenticator.AuthenticateAsync"/> throws
+    /// <see cref="ErrandPollTimeoutException"/> if polling times out.
     /// </summary>
     public TimeSpan PollTimeout { get; init; } = TimeSpan.FromMinutes(30);
 

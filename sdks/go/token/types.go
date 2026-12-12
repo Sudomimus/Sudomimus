@@ -15,7 +15,7 @@ type Header struct {
 	Type      string `json:"typ"`
 }
 
-// AccessTokenBody is the payload of a Sudomimus access token.
+// AccessTokenBody binds the pairwise Account subject to a session and token instance.
 type AccessTokenBody struct {
 	Issuer    string `json:"iss"`
 	Audience  string `json:"aud"`

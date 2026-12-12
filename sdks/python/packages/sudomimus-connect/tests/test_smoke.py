@@ -6,6 +6,7 @@ import asyncio
 import json
 import time
 from collections.abc import Callable
+from contextlib import closing
 
 import httpx
 import pytest
@@ -243,15 +244,15 @@ def test_health() -> None:
     assert result.service == "connect"
 
 
-@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # guard discards the un-awaited coroutine
 def test_sync_signer_returning_awaitable_raises() -> None:
     async def async_signer(_raw: str) -> str:
         return "nope"
 
-    auth = ConnectClientAuthWithSigner(application_anchor="my-app", signer=async_signer)
-    with _client(lambda r: httpx.Response(200), client_auth=auth) as client:
-        with pytest.raises(ConnectConfigError):
-            client.establish(EstablishRequest(applicationAnchor="my-app"))
+    with closing(async_signer("")) as pending:
+        auth = ConnectClientAuthWithSigner(application_anchor="my-app", signer=lambda _: pending)
+        with _client(lambda r: httpx.Response(200), client_auth=auth) as client:
+            with pytest.raises(ConnectConfigError, match="awaitable"):
+                client.establish(EstablishRequest(applicationAnchor="my-app"))
 
 
 def test_error_with_unparseable_body() -> None:

@@ -27,8 +27,6 @@ internal sealed class FakeHttpMessageHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        // Read the body NOW because HttpClient will dispose the request
-        // (and its Content stream) as soon as our caller finishes.
         var body = request.Content is null
             ? null
             : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);

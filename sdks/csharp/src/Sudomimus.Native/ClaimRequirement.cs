@@ -7,10 +7,10 @@ namespace Sudomimus.Native;
 /// </summary>
 public static class ClaimRequirement
 {
-    /// <summary>The application never requests this claim; it is never minted.</summary>
+    /// <summary>The application does not request this claim.</summary>
     public const string Off = "OFF";
 
-    /// <summary>Minted only when the user has granted it; never blocks login.</summary>
+    /// <summary>UserInfo shares the value with consent. Missing consent does not block issuance.</summary>
     public const string Optional = "OPTIONAL";
 
     /// <summary>The user must grant it for a non-interactive issue to succeed.</summary>

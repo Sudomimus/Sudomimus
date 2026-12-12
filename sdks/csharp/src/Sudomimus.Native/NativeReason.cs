@@ -10,8 +10,6 @@ namespace Sudomimus.Native;
 /// </summary>
 public static class NativeReason
 {
-    // -- Claim gate: these 403s additionally carry a claims view and an errand
-    //    handoff (see NativeApiException.IsClaimGate). --
 
     /// <summary>A required claim's consent is still owed (UNKNOWN or DENIED).</summary>
     public const string ClaimConsentRequired = "ClaimConsentRequired";
@@ -21,8 +19,6 @@ public static class NativeReason
 
     public const string LegalAgreementRequired = "LegalAgreementRequired";
     public const string LegalAgreementRevisionMismatch = "LegalAgreementRevisionMismatch";
-
-    // -- Three-layer rule denials (403) --
 
     public const string Layer1Denied = "Layer1Denied";
     public const string Layer2Denied = "Layer2Denied";

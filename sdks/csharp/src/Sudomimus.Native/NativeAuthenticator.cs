@@ -1,21 +1,9 @@
 namespace Sudomimus.Native;
 
 /// <summary>
-/// High-level helper that wraps a direct-issue attempt with the errand recovery
-/// flow. Two invocation styles, so the caller picks how much the SDK drives:
-/// <list type="bullet">
-///   <item><b>Automatic</b> — <see cref="AuthenticateAsync(Func{CancellationToken, Task{DirectIssueResult}}, CancellationToken)"/>
-///   (and the <c>Authenticate*</c> overloads): on a claim gate it opens the
-///   browser, polls the errand status, and retries until tokens are issued.</item>
-///   <item><b>Manual</b> — <see cref="TryAuthenticateAsync(Func{CancellationToken, Task{DirectIssueResult}}, CancellationToken)"/>
-///   (and the <c>TryAuthenticate*</c> overloads): on a claim gate it opens the
-///   browser and hands the errand back; the caller decides when to retry (e.g.
-///   an "I'm done" button). No polling.</item>
-/// </list>
-/// The attempt is a delegate so the same loop serves every direct-issue flow,
-/// and so the Steam flow can re-acquire a fresh ticket on every retry. Tokens
-/// are returned as raw strings on <see cref="DirectIssueResult"/>; seed your
-/// <c>RotatingSessionClient</c> from them.
+/// Handles claim-gate recovery for direct issue. Automatic mode opens the
+/// browser and polls for completion up to the configured timeout and round
+/// limit. Manual mode opens the browser and returns control to the caller.
 /// </summary>
 public sealed class NativeAuthenticator
 {

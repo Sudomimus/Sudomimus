@@ -25,11 +25,7 @@ public sealed record RedeemResponse
     [JsonPropertyName("accessToken")]
     public required string AccessToken { get; init; }
 
-    /// <summary>
-    /// Per-claim view explaining why each shareable claim is or is not present
-    /// in the minted token (the application's policy joined with the user's
-    /// standing decision).
-    /// </summary>
+    /// <summary>Policy and consent for each claim. Read shared profile values from Session UserInfo.</summary>
     [JsonPropertyName("claims")]
     public required ClaimsStateView Claims { get; init; }
 }

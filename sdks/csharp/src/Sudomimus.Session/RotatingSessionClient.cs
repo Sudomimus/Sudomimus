@@ -1,30 +1,12 @@
 namespace Sudomimus.Session;
 
 /// <summary>
-/// Wraps a <see cref="SessionClient"/> together with an
-/// <see cref="ITokenStore"/> to handle OAuth 2.1 BCP §4.14.2 strict
-/// refresh-token rotation correctly:
-/// <list type="bullet">
-///   <item><see cref="RefreshAsync"/> reads the current refresh token
-///     from the store, calls <c>/refresh</c>, and atomically writes the
-///     rotated pair back before returning. Callers never see an
-///     intermediate state where the old refresh token has been consumed
-///     but the new one is not yet persisted.</item>
-///   <item>Concurrent <see cref="RefreshAsync"/> calls on the SAME
-///     wrapper instance coalesce onto a single in-flight <c>/refresh</c>
-///     (in-process de-dupe). This avoids tripping
-///     <c>RefreshTokenRotationRaceLost</c> when many requests fire at
-///     once and the access token has just expired. Cross-PROCESS races
-///     are still the caller's responsibility — back the
-///     <see cref="ITokenStore"/> with an external lock (Redis, DB row
-///     lock, …) if you run multiple instances.</item>
-///   <item><see cref="LogoutAsync"/> best-effort revokes the session
-///     server-side and clears the local store, in that order.</item>
-/// </list>
+/// Coordinates refreshes for one session. Concurrent calls on the same
+/// instance share a request. Other instances must coordinate the full
+/// load, refresh and save sequence when they share a store.
 ///
-/// Initial population of the store happens via <see cref="SeedAsync"/>
-/// — call it with the <c>{ AccessToken, RefreshToken }</c> pair
-/// returned by an ordinary login flow.
+/// A successful refresh saves both tokens before returning. An independent
+/// read may still see the previous pair until that save completes.
 /// </summary>
 public sealed class RotatingSessionClient
 {
@@ -46,7 +28,6 @@ public sealed class RotatingSessionClient
     /// </summary>
     public SessionClient Client => _client;
 
-    /// <summary>The token store this wrapper owns.</summary>
     public ITokenStore Store => _store;
 
     /// <summary>
@@ -85,82 +66,91 @@ public sealed class RotatingSessionClient
     }
 
     /// <summary>
-    /// Rotate the refresh token. Reads the current pair from the
-    /// store, calls <c>/refresh</c>, persists the new pair, and
-    /// returns the new access token.
-    ///
-    /// Throws <see cref="SessionConfigException"/> if the store is
-    /// empty. Surfaces the underlying <see cref="SessionApiException"/>
-    /// (with reasons like <c>RefreshTokenFamilyCompromised</c> /
-    /// <c>RefreshTokenRotationRaceLost</c>) on rotation failure — in
-    /// those cases the family is server-side revoked and the caller
-    /// MUST re-authenticate via Connect, Device, Native, or another ordinary
-    /// application-token issuance path.
-    ///
-    /// Concurrent calls on the same instance share one in-flight
-    /// refresh.
+    /// Rotate the stored pair and return its new access token. Concurrent calls
+    /// on this instance share the in-flight refresh. A caller can cancel its
+    /// own wait while the rotation continues. An empty store raises
+    /// <see cref="SessionConfigException"/>. The server can reject a refresh
+    /// without a reason code. If it reports <c>RefreshTokenFamilyCompromised</c>,
+    /// start a new sign-in.
     /// </summary>
-    public Task<string> RefreshAsync(CancellationToken ct = default)
+    public async Task<string> RefreshAsync(CancellationToken ct = default)
     {
         Task<string> task;
-        lock (_refreshGate)
-        {
-            if (_inFlightRefresh is { } existing)
-            {
-                return existing;
-            }
-            task = PerformRefreshAsync(ct);
-            _inFlightRefresh = task;
-        }
-
-        return AwaitAndReleaseAsync(task);
-    }
-
-    private async Task<string> AwaitAndReleaseAsync(Task<string> task)
-    {
+        await _refreshGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            return await task.ConfigureAwait(false);
+            if (_inFlightRefresh is not { IsCompleted: false })
+            {
+                _inFlightRefresh = PerformRefreshAsync();
+                _ = ReleaseWhenCompletedAsync(_inFlightRefresh);
+            }
+            task = _inFlightRefresh;
         }
         finally
         {
-            lock (_refreshGate)
+            _refreshGate.Release();
+        }
+
+        return await task.WaitAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task ReleaseWhenCompletedAsync(Task task)
+    {
+        // Observe faults even if all callers have cancelled their waits.
+        await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await _refreshGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (ReferenceEquals(_inFlightRefresh, task))
             {
-                if (ReferenceEquals(_inFlightRefresh, task))
-                {
-                    _inFlightRefresh = null;
-                }
+                _inFlightRefresh = null;
             }
+        }
+        finally
+        {
+            _refreshGate.Release();
         }
     }
 
     /// <summary>
-    /// Best-effort revoke the session on the server (<c>/logout</c>)
-    /// and clear the local store. Idempotent: if the store is empty
-    /// this is a no-op. If the server-side revoke fails the local
-    /// store is still cleared.
+    /// Wait for a pending rotation, then revoke the session on the server
+    /// and clear local state. An empty store is a no-op. Cancellation or
+    /// failure of the revocation does not cancel local cleanup.
     /// </summary>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        var pair = await _store.LoadAsync(ct).ConfigureAwait(false);
-        if (pair is null)
-        {
-            return;
-        }
-
+        await _refreshGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            await _client.LogoutAsync(
-                new LogoutRequest { RefreshToken = pair.RefreshToken },
-                ct).ConfigureAwait(false);
+            if (_inFlightRefresh is Task pending)
+            {
+                // A failed refresh should not prevent logout with the stored pair.
+                await pending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+            var pair = await _store.LoadAsync().ConfigureAwait(false);
+            if (pair is null)
+            {
+                return;
+            }
+
+            try
+            {
+                await _client.LogoutAsync(
+                    new LogoutRequest { RefreshToken = pair.RefreshToken },
+                    ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                await _store.ClearAsync().ConfigureAwait(false);
+            }
         }
         finally
         {
-            await _store.ClearAsync(ct).ConfigureAwait(false);
+            _refreshGate.Release();
         }
     }
 
-    private async Task<string> PerformRefreshAsync(CancellationToken ct)
+    private async Task<string> PerformRefreshAsync()
     {
         // Yield once so the in-flight slot held by the caller survives at
         // least one continuation. Without this, an entirely synchronous
@@ -168,6 +158,9 @@ public sealed class RotatingSessionClient
         // response) would complete the work and clear the slot before any
         // concurrent caller had a chance to attach, defeating coalescing.
         await Task.Yield();
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(100));
+        var ct = timeout.Token;
 
         var pair = await _store.LoadAsync(ct).ConfigureAwait(false);
         if (pair is null)

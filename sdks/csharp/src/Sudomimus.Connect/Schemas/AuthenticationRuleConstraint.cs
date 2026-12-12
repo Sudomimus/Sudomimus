@@ -50,17 +50,9 @@ public sealed record AuthenticationRuleConstraint
 }
 
 /// <summary>
-/// Authentication-rule payload. Method-specific fields are optional and
-/// only meaningful for the matching <c>Method</c>:
-/// <list type="bullet">
-///   <item><c>PASSKEY</c>: <see cref="AllowUsernameless"/></item>
-///   <item><c>STEAM_TICKET</c>: <see cref="AllowedSteamAppIds"/></item>
-///   <item><c>GOOGLE_OAUTH</c>: <see cref="AllowedHostedDomains"/></item>
-///   <item><c>GITHUB_OAUTH</c>: <see cref="AllowedGitHubOrgs"/></item>
-///   <item><c>DISCORD_OAUTH</c>: <see cref="AllowedDiscordGuilds"/></item>
-///   <item><c>EMAIL_VERIFICATION</c>, <c>STEAM_OPENID</c>, <c>ACCESS_KEY_DIRECT</c>,
-///     <c>BATTLENET_OAUTH</c>, <c>X_OAUTH</c>: empty payload.</item>
-/// </list>
+/// Set only the fields for the selected <see cref="AuthenticationMethod"/>.
+/// Both passkey methods take an empty payload. Select the login flow with
+/// <see cref="AuthenticationRuleConstraint.Method"/>.
 /// </summary>
 public sealed record AuthenticationRulePayload
 {
@@ -69,7 +61,7 @@ public sealed record AuthenticationRulePayload
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ConnectorAnchor { get; init; }
 
-    /// <summary>PASSKEY: opt in to discoverable-credential ("usernameless") login.</summary>
+    /// <summary>Legacy option. Leave unset for both passkey methods.</summary>
     [JsonPropertyName("allowUsernameless")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? AllowUsernameless { get; init; }

@@ -13,18 +13,8 @@ import java.util.Map;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-/**
- * The Java SDK does not generate from the OpenAPI specs in {@code specs/} (the
- * hand-written classes read better than any generator's output — running
- * openapi-generator on these specs yields ~300-line POJOs and Gson-based oneOf
- * machinery). These tests instead make the spec earn its keep as a contract
- * oracle: each mapped schema's property set must match {@code specs/connect.yaml}.
- *
- * <p>Required-ness is not asserted here: the hand-written classes model claims
- * as plain nullable fields (Jackson leaves absent claims null), so there is no
- * required marker to compare against. The field-set check still catches the
- * high-value drift — a property added to or removed from the spec.
- */
+// Compare wire fields against the corresponding Connect and Session schemas.
+// Nullable Java fields cannot distinguish required from optional properties.
 final class SpecContractTest {
 
     static File repositoryFile(String path) {

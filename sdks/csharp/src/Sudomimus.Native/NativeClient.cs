@@ -3,14 +3,8 @@ using System.Text.Json;
 
 namespace Sudomimus.Native;
 
-/// <summary>
-/// HTTP client for the Sudomimus Native API.
-/// </summary>
 public sealed class NativeClient
 {
-    /// <summary>
-    /// Production base URL of the Native API.
-    /// </summary>
     public const string ProductionBaseUrl = "https://native-api.sudomimus.com";
 
     private static readonly JsonSerializerOptions s_jsonOptions = new()
@@ -81,21 +75,13 @@ public sealed class NativeClient
     }
 
     /// <summary>
-    /// Exchange an access-key credential (identifier + secret) for
-    /// application access and refresh tokens. Access keys are issued in the
-    /// admin console against a specific account and are intended for
-    /// long-lived headless callers (CI runners, server-to-server scripts,
-    /// automation). The secret is a 64-char hex string returned exactly
-    /// once at creation time — treat it as a password.
+    /// Exchange a long-lived access key for an Account or Workload token pair.
+    /// Use the complete secret returned at creation, including its prefix.
+    /// See <see cref="DirectIssueAccessKeyRequest.AccessKeySecret"/>.
     /// </summary>
     /// <exception cref="NativeApiException">
-    /// Thrown for any non-2xx response. All credential-level failures
-    /// (unknown identifier, app mismatch, revoked, expired, wrong secret)
-    /// collapse into a single opaque <c>AccessKeyDirectDenied</c> 401
-    /// reason — distinguish by HTTP status:
-    /// <c>400</c>=malformed input, <c>401</c>=credential rejected,
-    /// <c>403</c>=Layer 1/2/3 denial, <c>404</c>=unknown application,
-    /// <c>500</c>=internal state inconsistency.
+    /// The server rejected the request. Invalid credentials share the same
+    /// <c>AccessKeyDirectDenied</c> reason on HTTP 401.
     /// </exception>
     public Task<DirectIssueAccessKeyResponse> DirectIssueAccessKeyAsync(
         DirectIssueAccessKeyRequest request,

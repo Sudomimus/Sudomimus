@@ -2,12 +2,6 @@ using YamlDotNet.Serialization;
 
 namespace Sudomimus.Contract.Tests;
 
-/// <summary>
-/// Thin read-only view over one OpenAPI document in <c>specs/</c>, used by the
-/// contract tests to compare the hand-written C# models against the spec that
-/// is the cross-repo source of truth. Only the handful of accessors the tests
-/// need are implemented; this is deliberately not a general OpenAPI parser.
-/// </summary>
 public sealed class SpecDocument
 {
     private readonly IReadOnlyDictionary<object, object> _schemas;
@@ -45,7 +39,6 @@ public sealed class SpecDocument
         return (Dictionary<object, object>)schema;
     }
 
-    /// <summary>The property names declared on a schema's <c>properties</c> map.</summary>
     public IReadOnlySet<string> PropertyNames(string schemaName)
     {
         var schema = Schema(schemaName);
@@ -69,7 +62,6 @@ public sealed class SpecDocument
         return ((List<object>)required).Select(v => (string)v).ToHashSet();
     }
 
-    /// <summary>The <c>enum</c> values of a string property on a schema.</summary>
     public IReadOnlySet<string> PropertyEnum(string schemaName, string propertyName)
     {
         return PropertyEnumFromSchema(Schema(schemaName), propertyName);

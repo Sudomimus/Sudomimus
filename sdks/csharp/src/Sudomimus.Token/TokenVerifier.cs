@@ -42,19 +42,17 @@ public sealed class TokenVerifier
     }
 
     /// <summary>
-    /// Parse, verify, and return a Sudomimus access token. Throws
-    /// <see cref="TokenException"/> with a categorized code on any failure.
+    /// Verify an Account access token. Validation failures raise <see cref="TokenException"/>.
+    /// Exceptions from the supplied key resolver propagate to the caller.
     /// </summary>
     public Task<JwtToken<AccessTokenBody>> VerifyAccessTokenAsync(string jwt, CancellationToken ct = default)
         => VerifyAsync(jwt, AccessTokenType, TokenParser.ParseAccessToken, ct);
 
-    /// <summary>
-    /// Parse, verify, and return a Sudomimus refresh token.
-    /// </summary>
+    /// <summary>Check the signature and expiration locally. Only the server knows whether this version is still current.</summary>
     public Task<JwtToken<RefreshTokenBody>> VerifyRefreshTokenAsync(string jwt, CancellationToken ct = default)
         => VerifyAsync(jwt, RefreshTokenType, TokenParser.ParseRefreshToken, ct);
 
-    /// <summary>Parse and verify a Workload access token.</summary>
+    /// <summary>Verify a Workload token and return the owner and actor subjects.</summary>
     public Task<JwtToken<WorkloadAccessTokenBody>> VerifyWorkloadAccessTokenAsync(
         string jwt,
         CancellationToken ct = default)

@@ -19,19 +19,20 @@ func NewVerifier(resolver PublicKeyResolver) *Verifier {
 	return &Verifier{Resolver: resolver}
 }
 
-// VerifyAccessToken parses and verifies a Sudomimus access token.
+// VerifyAccessToken verifies an Account token. Use VerifyWorkloadAccessToken for Agent or Automation tokens.
 func (v *Verifier) VerifyAccessToken(ctx context.Context, jwt string) (*AccessToken, error) {
 	parsed, err := verifyWith[AccessTokenBody](ctx, v, jwt, AccessTokenType, ParseAccessToken)
 	return parsed, err
 }
 
-// VerifyRefreshToken parses and verifies a Sudomimus refresh token.
+// VerifyRefreshToken verifies the signature and expiry locally. Only the server
+// knows whether this refresh version is still current.
 func (v *Verifier) VerifyRefreshToken(ctx context.Context, jwt string) (*RefreshToken, error) {
 	parsed, err := verifyWith[RefreshTokenBody](ctx, v, jwt, RefreshTokenType, ParseRefreshToken)
 	return parsed, err
 }
 
-// VerifyWorkloadAccessToken parses and verifies a Workload access token.
+// VerifyWorkloadAccessToken verifies the token and returns the owner and actor subjects.
 func (v *Verifier) VerifyWorkloadAccessToken(ctx context.Context, jwt string) (*WorkloadAccessToken, error) {
 	parsed, err := verifyWith[WorkloadAccessTokenBody](
 		ctx, v, jwt, WorkloadAccessTokenType, ParseWorkloadAccessToken,

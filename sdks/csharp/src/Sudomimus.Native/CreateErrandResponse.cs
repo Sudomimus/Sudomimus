@@ -14,9 +14,7 @@ public sealed record CreateErrandResponse
     [JsonPropertyName("errand")]
     public ErrandHandoff? Errand { get; init; }
 
-    /// <summary>
-    /// Per-claim view explaining why each shareable claim is or is not present.
-    /// </summary>
+    /// <summary>Policy and consent for each claim. Read shared profile values from Session UserInfo.</summary>
     [JsonPropertyName("claims")]
     public required ClaimsStateView Claims { get; init; }
 }

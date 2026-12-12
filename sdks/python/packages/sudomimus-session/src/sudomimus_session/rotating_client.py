@@ -22,7 +22,7 @@ class RotatingSessionClient:
     def __init__(self, client: SessionClient, store: TokenStore) -> None:
         self._client = client
         self._store = store
-        self._refresh_lock = threading.Lock()
+        self._refresh_lock = threading.Condition()
         self._in_flight: Future[str] | None = None
 
     @property
@@ -75,13 +75,15 @@ class RotatingSessionClient:
 
     def logout(self) -> None:
         """Best-effort revoke server-side and clear the local store."""
-        pair = self._store.load()
-        if pair is None:
-            return
-        try:
-            self._client.logout(LogoutRequest(refreshToken=pair.refresh_token))
-        finally:
-            self._store.clear()
+        with self._refresh_lock:
+            self._refresh_lock.wait_for(lambda: self._in_flight is None)
+            pair = self._store.load()
+            if pair is None:
+                return
+            try:
+                self._client.logout(LogoutRequest(refreshToken=pair.refresh_token))
+            finally:
+                self._store.clear()
 
     def _perform_refresh(self) -> str:
         pair = self._store.load()
@@ -99,6 +101,7 @@ class RotatingSessionClient:
         with self._refresh_lock:
             if self._in_flight is future:
                 self._in_flight = None
+                self._refresh_lock.notify_all()
 
 
 class AsyncRotatingSessionClient:
@@ -137,26 +140,36 @@ class AsyncRotatingSessionClient:
         """Rotate the refresh token."""
         async with self._refresh_lock:
             task = self._in_flight
-            if task is None:
+            if task is None or task.done():
                 task = asyncio.create_task(self._perform_refresh())
                 self._in_flight = task
+                task.add_done_callback(self._refresh_done)
 
-        try:
-            return await task
-        finally:
-            async with self._refresh_lock:
-                if self._in_flight is task:
-                    self._in_flight = None
+        return await asyncio.shield(task)
+
+    def _refresh_done(self, task: asyncio.Task[str]) -> None:
+        if self._in_flight is task:
+            self._in_flight = None
+        # A failed refresh may have outlived all its waiters.
+        if not task.cancelled():
+            task.exception()
 
     async def logout(self) -> None:
         """Best-effort revoke server-side and clear the local store."""
-        pair = await self._store.load()
-        if pair is None:
-            return
-        try:
-            await self._client.logout(LogoutRequest(refreshToken=pair.refresh_token))
-        finally:
-            await self._store.clear()
+        async with self._refresh_lock:
+            pending = self._in_flight
+            try:
+                if pending is not None:
+                    # Wait for the save without propagating a failed refresh to logout.
+                    await asyncio.wait((pending,))
+                pair = await self._store.load()
+                if pair is not None:
+                    await self._client.logout(LogoutRequest(refreshToken=pair.refresh_token))
+            finally:
+                # Even cancellation during the wait must leave the clear after the save.
+                if pending is not None and not pending.done():
+                    await asyncio.wait((pending,))
+                await self._store.clear()
 
     async def _perform_refresh(self) -> str:
         pair = await self._store.load()

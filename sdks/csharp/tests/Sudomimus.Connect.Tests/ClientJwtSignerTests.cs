@@ -130,7 +130,6 @@ public class ClientJwtSignerTests
         Assert.Equal("SudomimusClientJWT", req.AuthScheme);
         Assert.False(string.IsNullOrEmpty(req.AuthParameter));
 
-        // The JWT body_sha256 claim MUST equal SHA-256(raw HTTP body).
         var bodyClaim = JsonDocument
             .Parse(DecodeBase64Url(req.AuthParameter!.Split('.')[1]))
             .RootElement.GetProperty("body_sha256").GetString();

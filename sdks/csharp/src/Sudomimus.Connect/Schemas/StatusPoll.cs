@@ -11,9 +11,6 @@ public sealed record StatusPollRequest
     public required string HiddenKey { get; init; }
 }
 
-/// <summary>
-/// Discriminated union over <c>status</c>: <c>PENDING</c> or <c>REALIZED</c>.
-/// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "status")]
 [JsonDerivedType(typeof(StatusPollPendingResponse), "PENDING")]
 [JsonDerivedType(typeof(StatusPollRealizedResponse), "REALIZED")]

@@ -19,7 +19,6 @@ public sealed record ErrandHandoff
     [JsonPropertyName("url")]
     public required string Url { get; init; }
 
-    /// <summary>When the handoff expires (~30 minutes from mint).</summary>
     [JsonPropertyName("expiresAt")]
     public required DateTimeOffset ExpiresAt { get; init; }
 }

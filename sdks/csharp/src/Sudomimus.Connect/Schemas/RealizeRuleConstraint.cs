@@ -31,14 +31,8 @@ public sealed record RealizeRuleConstraint
 }
 
 /// <summary>
-/// Realize-rule payload. Exactly one of the optional fields below is
-/// populated, matching the parent constraint's <c>ConstraintType</c>:
-/// <list type="bullet">
-///   <item><c>EMAIL</c>: <see cref="AllowedEmails"/></item>
-///   <item><c>STEAM_ID</c>: <see cref="AllowedSteamIds"/> (decimal SteamID64 strings or the literal <c>"*"</c>)</item>
-///   <item><c>ACCOUNT_ALIAS</c>: <see cref="AllowedAccountAliases"/> (no wildcard)</item>
-///   <item><c>SECTOR_SUBJECT</c>: <see cref="AllowedSectorSubjects"/> (no wildcard)</item>
-/// </list>
+/// Use an empty payload for <see cref="RealizeConstraintType.Everyone"/>.
+/// For other constraints, set only the field for the selected constraint type.
 /// </summary>
 public sealed record RealizeRulePayload
 {
@@ -72,7 +66,7 @@ public sealed record RealizeRulePayload
     public IReadOnlyList<string>? AllowedSectorSubjects { get; init; }
 }
 
-/// <summary>Back-compat alias for the EMAIL-shaped payload.</summary>
+/// <summary>Legacy email-only shape. For new constraints use <see cref="RealizeRulePayload.AllowedEmails"/>.</summary>
 public sealed record RealizeRuleEmailPayload
 {
     [JsonPropertyName("allowedEmails")]

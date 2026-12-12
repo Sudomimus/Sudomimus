@@ -13,7 +13,6 @@ public abstract record DirectIssueOutcome
     {
     }
 
-    /// <summary>The attempt succeeded; tokens are in <see cref="Result"/>.</summary>
     public sealed record Authenticated(DirectIssueResult Result) : DirectIssueOutcome;
 
     /// <summary>

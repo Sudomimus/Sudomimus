@@ -14,12 +14,8 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /**
- * A parsed Sudomimus OIDC {@code id_token}. Unlike Sudomimus access/refresh
- * tokens (whose envelope claims live in the JWT header), an id_token is a
- * standard OIDC JWT: every claim lives in the body and the token is signed by
- * the <b>platform</b> key (resolve it from the OIDC JWKS by the header
- * {@code kid}), not by an application's signing key. {@link #verify} therefore
- * checks {@code exp} from the body.
+ * An OIDC ID token signed by the platform. Resolve {@code kid} against the
+ * OIDC JWKS. The payload carries the registered claims, including {@code exp}.
  */
 public final class IdToken {
 

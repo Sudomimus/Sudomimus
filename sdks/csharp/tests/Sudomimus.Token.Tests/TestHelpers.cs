@@ -5,9 +5,6 @@ using Sudomimus.Token;
 
 namespace Sudomimus.Token.Tests;
 
-/// <summary>
-/// Mints compact RS256 fixtures matching the 4.1.0 token contract.
-/// </summary>
 internal static class TestHelpers
 {
     public sealed record RsaKeyPair(string PublicKeyPem, string PrivateKeyPem);
@@ -22,7 +19,7 @@ internal static class TestHelpers
 
     public static string MintToken<THeader, TBody>(THeader header, TBody body, string privateKeyPem)
     {
-        // @sudoo/jwt 3.6+ emits all three JWT segments as base64url, no padding.
+        // Match the wire format by encoding all three JWT segments as unpadded base64url.
         var headerSeg = ToBase64Url(JsonSerializer.SerializeToUtf8Bytes(header));
         var bodySeg = ToBase64Url(JsonSerializer.SerializeToUtf8Bytes(body));
 
@@ -40,7 +37,6 @@ internal static class TestHelpers
         return StripPadding(Convert.ToBase64String(bytes)).Replace('+', '-').Replace('/', '_');
     }
 
-    /// <summary>base64url-encode a raw (already-serialized) segment string.</summary>
     public static string EncodeSegment(string raw) => ToBase64Url(Encoding.UTF8.GetBytes(raw));
 
     /// <summary>

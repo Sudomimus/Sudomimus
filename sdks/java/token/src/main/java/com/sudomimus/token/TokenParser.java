@@ -21,13 +21,13 @@ public final class TokenParser {
 
     private TokenParser() {}
 
-    /** Parse a Sudomimus access token (header + {@link AccessTokenBody}). */
+    /** Check the Account token structure without verifying the signature or expiry. */
     public static JwtToken<AccessTokenBody> parseAccessToken(String jwt) {
         return parse(jwt, AccessTokenBody.class, TokenVerifier.ACCESS_TOKEN_TYPE,
                 TokenParser::validateAccessTokenBody);
     }
 
-    /** Parse a Sudomimus refresh token (header + {@link RefreshTokenBody}). */
+    /** Check the refresh token structure without verifying the signature or expiry. */
     public static JwtToken<RefreshTokenBody> parseRefreshToken(String jwt) {
         return parse(jwt, RefreshTokenBody.class, TokenVerifier.REFRESH_TOKEN_TYPE,
                 TokenParser::validateRefreshTokenBody);

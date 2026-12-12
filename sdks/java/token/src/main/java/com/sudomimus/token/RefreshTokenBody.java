@@ -2,7 +2,7 @@ package com.sudomimus.token;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Body (payload) claims carried in a Sudomimus refresh token. */
+/** Identifies a session and its refresh version without including a user identifier. */
 public final class RefreshTokenBody {
 
     @JsonProperty("iss") public String issuer;

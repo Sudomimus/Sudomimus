@@ -13,44 +13,52 @@ pip install sudomimus-native
 
 ## Usage
 
+Supply a fresh hex-encoded ticket from `GetAuthTicketForWebApi("sudomimus")`
+as `STEAM_TICKET_HEX`. Replace the example app ID with the one that issued it.
+
 ```python
+import os
 from sudomimus_native import NativeClient, DirectIssueSteamTicketRequest
 
 with NativeClient() as client:
     tokens = client.direct_issue_steam_ticket(
         DirectIssueSteamTicketRequest(
             applicationAnchor="my-app",
-            steamTicketHex="...",  # from GetAuthTicketForWebApi("sudomimus")
+            steamTicketHex=os.environ["STEAM_TICKET_HEX"],
             steamAppId=480,
         )
     )
-    print(tokens.accessToken, tokens.refreshToken)
+    print("Steam sign-in completed.")
 ```
 
-Access-key credentials (issued in the admin console for headless callers):
+Set `ACCESS_KEY_IDENTIFIER` and `ACCESS_KEY_SECRET` to the credentials issued
+for the caller, including their `acs_k_` and `acs_t_` prefixes.
 
 ```python
-from sudomimus_native import DirectIssueAccessKeyRequest
+import os
+from sudomimus_native import DirectIssueAccessKeyRequest, NativeClient
 
-tokens = client.direct_issue_access_key(
+with NativeClient() as client:
+    tokens = client.direct_issue_access_key(
         DirectIssueAccessKeyRequest(
             applicationAnchor="my-app",
-            accessKeyIdentifier="acs_k_01890c5e-1234-4abc-9def-0123456789ab",
-            accessKeySecret="acs_t_<64 lowercase hex chars>",
+            accessKeyIdentifier=os.environ["ACCESS_KEY_IDENTIFIER"],
+            accessKeySecret=os.environ["ACCESS_KEY_SECRET"],
         )
-)
+    )
 ```
 
-Registered public-key credentials accept a raw Ed25519 signing callback; the
-SDK creates the short-lived assertion and binds it to the exact request bytes:
+For registered public-key credentials, pass the key identifier and your
+Ed25519 private key’s signing callback. The SDK binds the assertion to the request.
 
 ```python
-from sudomimus_native import DirectIssuePublicKeyRequest, PublicKeyCredential
+from sudomimus_native import DirectIssuePublicKeyRequest, NativeClient, PublicKeyCredential
 
-tokens = client.direct_issue_public_key(
-    DirectIssuePublicKeyRequest(applicationAnchor="my-app"),
-    PublicKeyCredential("pky_...", private_key.sign),
-)
+with NativeClient() as client:
+    tokens = client.direct_issue_public_key(
+        DirectIssuePublicKeyRequest(applicationAnchor="my-app"),
+        PublicKeyCredential(key_identifier, private_key.sign),
+    )
 ```
 
 An `AsyncNativeClient` with the same methods is available for `asyncio`

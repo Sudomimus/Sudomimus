@@ -2,9 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Sudomimus.Token;
 
-/// <summary>
-/// The body (payload) claims carried in a Sudomimus access token.
-/// </summary>
+/// <summary>Identifies an Account by its pairwise subject and binds this access token to a session.</summary>
 public sealed record AccessTokenBody
 {
     [JsonPropertyName("iss")]

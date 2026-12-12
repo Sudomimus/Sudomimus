@@ -8,7 +8,6 @@ namespace Sudomimus.Session;
 /// </summary>
 public sealed class SessionApiException : Exception
 {
-    /// <summary>HTTP status code returned by the Session API.</summary>
     public HttpStatusCode StatusCode { get; }
 
     /// <summary>
@@ -17,7 +16,6 @@ public sealed class SessionApiException : Exception
     /// </summary>
     public string? Reason { get; }
 
-    /// <summary>Raw parsed error body, when present.</summary>
     public SessionErrorBody? Body { get; }
 
     public SessionApiException(HttpStatusCode statusCode, string? reason, SessionErrorBody? body)

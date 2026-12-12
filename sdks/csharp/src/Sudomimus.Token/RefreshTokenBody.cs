@@ -2,9 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Sudomimus.Token;
 
-/// <summary>
-/// The body (payload) claims carried in a Sudomimus refresh token.
-/// </summary>
+/// <summary>Identifies a session and its refresh version without including a user identifier.</summary>
 public sealed record RefreshTokenBody
 {
     [JsonPropertyName("iss")]

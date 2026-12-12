@@ -69,7 +69,7 @@ device = DeviceAuthenticator(
 )
 
 result = device.authorize_and_poll(DeviceAuthorizeRequest(applicationAnchor="my-app"))
-print(result.tokens.accessToken)
+print("Sign-in completed.")
 
 rotating = RotatingSessionClient(SessionClient(), store)
 access_token = rotating.refresh()

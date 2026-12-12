@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Sudomimus.Connect;
 
-/// <summary>Health status values returned by the Connect API.</summary>
 public static class HealthStatus
 {
     public const string Ok = "ok";

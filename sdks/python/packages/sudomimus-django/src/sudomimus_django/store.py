@@ -12,7 +12,12 @@ Credential = dict[str, str | int]
 
 
 class DjangoCredentialStore(Protocol):
-    """Production implementations must serialize updates across all workers."""
+    """Serialize updates per session across workers and commit before returning.
+
+    Persist all credential fields, including pending_access, with the original
+    expiry of the store entry. A None credential deletes it. Return the action's
+    result unchanged, even if it is an exception object.
+    """
 
     def put(self, key: str, value: Credential, ttl_seconds: int) -> None: ...
 

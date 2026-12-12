@@ -494,7 +494,7 @@ class AuthenticationRuleGoogleOAuthPayload(BaseModel):
     """
     Empty `allowedHostedDomains` means no hosted-domain gating. A
     non-empty list requires an exact, case-insensitive match against the
-    Google Workspace `hd` claim. Matching is case-insensitive.
+    Google Workspace `hd` claim.
 
     """
 

@@ -25,6 +25,16 @@ var newAccessToken = await session.RefreshAsync();
 await session.LogoutAsync();
 ```
 
+Share one `RotatingSessionClient` per session. Overlapping calls to
+`RefreshAsync` share a single rotation that saves both tokens before returning.
+Each caller can cancel its own wait. The shared operation has an independent
+100-second cancellation deadline, and shorter HTTP timeouts still apply.
+
+`LogoutAsync` waits for the pending rotation, uses the latest stored pair and
+clears the local store even if rotation or revocation fails. Its cancellation
+token applies to server revocation. Coordinate the entire sequence separately
+if several instances or processes share a store.
+
 `RevokeAllAsync` requires a client-auth JWT with audience
 `sudomimus-session`; configure `SessionClientOptions.ClientAuth` to let the SDK
 sign it.

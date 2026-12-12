@@ -1,11 +1,7 @@
 namespace Sudomimus.Session;
 
-/// <summary>
-/// Constants shared by every Sudomimus Session API caller.
-/// </summary>
 public static class SessionConstants
 {
-    /// <summary>Production base URL of the Session API.</summary>
     public const string ProductionBaseUrl = "https://session-api.sudomimus.com";
 
     public const int DefaultJwksCacheSeconds = 300;

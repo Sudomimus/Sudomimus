@@ -98,7 +98,7 @@ def main() -> int:
             )
         )
         verified = client.verify_access_token(redeemed.accessToken)
-        print(f"\n✓ Login successful. subject={verified.body.subject}")
+        print(f"\n✓ Login successful. subject={verified.body.sub}")
 
         # Demonstrate refresh-token rotation. The store would be backed
         # by a database row, Redis hash, or cookie jar in a real

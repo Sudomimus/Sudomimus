@@ -13,9 +13,6 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Mints compact RS256 fixtures matching the 4.1.0 token contract.
- */
 final class TestHelpers {
 
     static final ObjectMapper MAPPER = new ObjectMapper();

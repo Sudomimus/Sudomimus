@@ -30,6 +30,7 @@ from sudomimus_session import (  # type: ignore[import-untyped]
     SessionApiError,
     SessionClient,
 )
+from sudomimus_token import TokenError  # type: ignore[import-untyped]
 
 from .store import Credential, DjangoCredentialStore
 
@@ -162,10 +163,13 @@ class ConnectDjango:
         if not isinstance(session_id, str):
             return None
 
-        def access(value: Credential | None) -> tuple[Credential | None, dict[str, str] | None]:
+        def access(
+            value: Credential | None,
+        ) -> tuple[Credential | None, dict[str, str] | Exception | None]:
             if value is None or value.get("reauthentication_required") is True:
                 return value, None
-            if int(value["expires"]) <= time.time() + 30:
+            pending = value.get("pending_access")
+            if pending is None and int(value["expires"]) <= time.time() + 30:
                 try:
                     rotated = self.session.refresh(
                         RefreshRequest(refreshToken=str(value["refresh"]))
@@ -177,17 +181,28 @@ class ConnectDjango:
                         value.update(access="", reauthentication_required=True)
                         return value, None
                     raise
-                verified = self.session.verify_access_token(rotated.accessToken)
+                pending = rotated.accessToken
+                value.update(
+                    access="", expires=0, pending_access=pending, refresh=rotated.refreshToken
+                )
+            if pending is not None:
+                try:
+                    verified = self.session.verify_access_token(str(pending))
+                except TokenError as error:
+                    return None, error
+                except Exception as error:
+                    # Commit the replacement before propagating a key lookup failure.
+                    return value, error
                 if verified.body.sub != value["subject"]:
                     return None, None
-                value.update(
-                    access=rotated.accessToken,
-                    refresh=rotated.refreshToken,
-                    expires=verified.body.exp,
-                )
+                value.update(access=pending, expires=verified.body.exp)
+                del value["pending_access"]
             return value, {"subject": str(value["subject"]), "access_token": str(value["access"])}
 
-        return self.store.update(session_id, access)
+        result = self.store.update(session_id, access)
+        if isinstance(result, Exception):
+            raise result
+        return result
 
     def logout(self, request: HttpRequest) -> HttpResponse:
         if request.method != "POST":

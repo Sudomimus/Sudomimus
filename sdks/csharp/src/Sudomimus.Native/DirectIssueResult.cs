@@ -16,6 +16,6 @@ public sealed record DirectIssueResult
     /// <summary>Long-lived application refresh token (JWT).</summary>
     public required string RefreshToken { get; init; }
 
-    /// <summary>Per-claim view explaining what is or is not in the minted token.</summary>
+    /// <summary>Policy and consent for each claim. Read shared profile values from Session UserInfo.</summary>
     public required ClaimsStateView Claims { get; init; }
 }

@@ -54,9 +54,8 @@ You'll be prompted in order:
 4. (Optional) the application's public PEM key, ended by
    `-----END PUBLIC KEY-----`. Press Enter on the first line to skip.
 
-On success the example prints the decoded access-token subject plus the per-claim
-view (policy + the user's decision, so you can see why a claim is or isn't in
-the token):
+On success the example prints the access-token subject and the policy and
+consent state for each claim. Read shared profile values from Session UserInfo.
 
 ```text
 ✓ Login successful.

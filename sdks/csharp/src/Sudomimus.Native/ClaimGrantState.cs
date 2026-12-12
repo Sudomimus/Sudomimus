@@ -13,6 +13,6 @@ public static class ClaimGrantState
     /// <summary>The user agreed; the claim is included when the policy allows.</summary>
     public const string Granted = "GRANTED";
 
-    /// <summary>The user explicitly declined; the claim is withheld and not re-asked.</summary>
+    /// <summary>The user declined to share the real value. A synthetic policy can still supply a placeholder.</summary>
     public const string Denied = "DENIED";
 }

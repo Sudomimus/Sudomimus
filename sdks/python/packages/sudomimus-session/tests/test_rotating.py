@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+import json
+from collections.abc import Awaitable, Callable
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -36,7 +40,9 @@ def _sync_client(handler: Handler) -> SessionClient:
     return SessionClient(http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
 
-def _async_client(handler: Handler) -> AsyncSessionClient:
+def _async_client(
+    handler: Handler | Callable[[httpx.Request], Awaitable[httpx.Response]],
+) -> AsyncSessionClient:
     return AsyncSessionClient(http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
 
 
@@ -126,3 +132,151 @@ def test_async_refresh_and_logout() -> None:
             return await store.load()
 
     assert asyncio.run(run()) is None
+
+
+def _response(ok: bool) -> httpx.Response:
+    if not ok:
+        return httpx.Response(503, json={"reason": "InternalServerError"})
+    return httpx.Response(
+        200, json={"accessToken": "a2", "refreshToken": "r2", "claims": _claims()}
+    )
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_logout_waits_for_pending_refresh(ok: bool) -> None:
+    started, release, requested = Event(), Event(), Event()
+    revoked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/refresh":
+            started.set()
+            assert release.wait(5)
+            return _response(ok)
+        revoked.append(json.loads(request.content)["refreshToken"])
+        return httpx.Response(200, json={"revoked": True})
+
+    store = InMemoryTokenStore(TokenPair("a1", "r1"))
+    rotating = RotatingSessionClient(_sync_client(handler), store)
+
+    def logout() -> None:
+        requested.set()
+        rotating.logout()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        refresh = pool.submit(rotating.refresh)
+        assert started.wait(5)
+        pending = pool.submit(logout)
+        assert requested.wait(5)
+        release.set()
+        pending.result(timeout=5)
+        if ok:
+            assert refresh.result(timeout=5) == "a2"
+        else:
+            with pytest.raises(SessionApiError):
+                refresh.result(timeout=5)
+    assert revoked == ["r2" if ok else "r1"]
+    assert store.load() is None
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_async_logout_waits_for_pending_refresh(ok: bool) -> None:
+    async def run() -> None:
+        started, release = asyncio.Event(), asyncio.Event()
+        revoked = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/refresh":
+                started.set()
+                await release.wait()
+                return _response(ok)
+            revoked.append(json.loads(request.content)["refreshToken"])
+            return httpx.Response(200, json={"revoked": True})
+
+        async with _async_client(handler) as client:
+            store = AsyncInMemoryTokenStore(TokenPair("a1", "r1"))
+            rotating = AsyncRotatingSessionClient(client, store)
+            refresh = asyncio.create_task(rotating.refresh())
+            await started.wait()
+            logout = asyncio.create_task(rotating.logout())
+            await asyncio.sleep(0)
+            assert not revoked
+            release.set()
+            await logout
+            if ok:
+                assert await refresh == "a2"
+            else:
+                with pytest.raises(SessionApiError):
+                    await refresh
+            assert revoked == ["r2" if ok else "r1"]
+            assert await store.load() is None
+
+    asyncio.run(asyncio.wait_for(run(), timeout=5))
+
+
+@pytest.mark.parametrize("cancel_first", [True, False])
+def test_async_refresh_cancellation_only_affects_one_waiter(cancel_first: bool) -> None:
+    async def run() -> None:
+        started, release = asyncio.Event(), asyncio.Event()
+        sent = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            sent.append(json.loads(request.content)["refreshToken"])
+            started.set()
+            await release.wait()
+            return _response(True)
+
+        async with _async_client(handler) as client:
+            store = AsyncInMemoryTokenStore(TokenPair("a1", "r1"))
+            rotating = AsyncRotatingSessionClient(client, store)
+            with patch.object(store, "save", wraps=store.save) as save:
+                first = asyncio.create_task(rotating.refresh())
+                await started.wait()
+                second = asyncio.create_task(rotating.refresh())
+                await asyncio.sleep(0)
+                leaving, staying = (first, second) if cancel_first else (second, first)
+                leaving.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await leaving
+                late = asyncio.create_task(rotating.refresh())
+                await asyncio.sleep(0)
+                release.set()
+                assert await asyncio.gather(staying, late) == ["a2", "a2"]
+                assert sent == ["r1"]
+                save.assert_awaited_once_with(TokenPair("a2", "r2"))
+                assert await store.load() == TokenPair("a2", "r2")
+            await rotating.refresh()
+            assert sent == ["r1", "r2"]
+
+    asyncio.run(asyncio.wait_for(run(), timeout=5))
+
+
+def test_cancelled_waiter_and_logout_still_clear_after_save() -> None:
+    async def run() -> None:
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            assert request.url.path == "/refresh"
+            started.set()
+            await release.wait()
+            return _response(True)
+
+        async with _async_client(handler) as client:
+            store = AsyncInMemoryTokenStore(TokenPair("a1", "r1"))
+            rotating = AsyncRotatingSessionClient(client, store)
+            with patch.object(store, "save", wraps=store.save) as save:
+                waiter = asyncio.create_task(rotating.refresh())
+                await started.wait()
+                waiter.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await waiter
+                logout = asyncio.create_task(rotating.logout())
+                await asyncio.sleep(0)
+                logout.cancel()
+                await asyncio.sleep(0)
+                release.set()
+                with pytest.raises(asyncio.CancelledError):
+                    await logout
+                save.assert_awaited_once_with(TokenPair("a2", "r2"))
+                assert await store.load() is None
+
+    asyncio.run(asyncio.wait_for(run(), timeout=5))

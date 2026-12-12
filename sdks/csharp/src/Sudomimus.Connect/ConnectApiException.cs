@@ -8,7 +8,6 @@ namespace Sudomimus.Connect;
 /// </summary>
 public sealed class ConnectApiException : Exception
 {
-    /// <summary>HTTP status code returned by the Connect API.</summary>
     public HttpStatusCode StatusCode { get; }
 
     /// <summary>
@@ -17,7 +16,6 @@ public sealed class ConnectApiException : Exception
     /// </summary>
     public string? Reason { get; }
 
-    /// <summary>Raw parsed error body, when present.</summary>
     public ConnectErrorBody? Body { get; }
 
     public ConnectApiException(HttpStatusCode statusCode, string? reason, ConnectErrorBody? body)

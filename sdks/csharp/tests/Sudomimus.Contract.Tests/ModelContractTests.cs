@@ -5,21 +5,8 @@ using Xunit;
 
 namespace Sudomimus.Contract.Tests;
 
-/// <summary>
-/// Guards the hand-written C# models against drift from the OpenAPI specs in
-/// <c>specs/</c>. The C# SDKs do not generate from the spec (the idiomatic
-/// hand-written records — <c>sealed record</c> + <c>required</c> + native
-/// <see cref="JsonPolymorphicAttribute"/> — read better than any generator's
-/// output), so these tests make the spec earn its keep as a contract oracle
-/// instead: every mapped schema's property set, required set, and string
-/// enums must match the corresponding C# type.
-///
-/// Scope: flat request/response DTOs and the token bodies, plus the string
-/// "const class" enums. The <c>oneOf</c> discriminated unions
-/// (ReturnMethodDeclaration, StatusPollResponse, the auth/realize payload
-/// unions) intentionally diverge in shape from the spec and are reviewed by
-/// hand; they are out of scope for this prototype.
-/// </summary>
+// These checks cover mapped properties, required fields and enum values.
+// They do not compare the payload shapes of oneOf branches.
 public sealed class ModelContractTests
 {
     public static TheoryData<string, string, Type> MappedSchemas() => new()

@@ -5,16 +5,9 @@ using System.Text.Json;
 namespace Sudomimus.Session;
 
 /// <summary>
-/// Builds and signs the client-auth JWT carried via
-/// <c>Authorization: SudomimusClientJWT &lt;jwt&gt;</c>.
+/// Signs the client-auth JWT for <c>/revoke-all</c>. The payload includes the
+/// application anchor, Session audience, lifetime, unique ID and request body hash.
 /// </summary>
-/// <remarks>
-/// All claims (<c>iss</c>, <c>aud</c>, <c>iat</c>, <c>exp</c>, <c>jti</c>,
-/// <c>body_sha256</c>) are emitted in the JWT body (payload), not the
-/// header. The server's <c>verifyEstablishClientJwt</c> reader inspects
-/// the body — header-only claims would be ignored. The JWT header carries
-/// only the standard <c>alg</c>/<c>typ</c> fields.
-/// </remarks>
 public static class ClientJwtSigner
 {
     /// <summary>

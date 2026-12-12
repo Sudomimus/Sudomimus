@@ -63,17 +63,13 @@ public class RotatingSessionClientTests
     {
         var handler = new FakeHttpMessageHandler();
         handler.Enqueue(HttpStatusCode.OK, RefreshJson("a2", "r2"));
-        var releaseResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        handler.BeforeRespondAsync = _ => releaseResponse.Task;
+        var (started, releaseResponse) = PauseResponse(handler);
         var wrapper = new RotatingSessionClient(
             NewClient(handler),
             new InMemoryTokenStore(new TokenPair { AccessToken = "a1", RefreshToken = "r1" }));
 
         var t1 = wrapper.RefreshAsync();
-        while (handler.Requests.Count == 0)
-        {
-            await Task.Yield();
-        }
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
 
         var t2 = wrapper.RefreshAsync();
         var t3 = wrapper.RefreshAsync();
@@ -83,6 +79,134 @@ public class RotatingSessionClientTests
 
         Assert.All(results, r => Assert.Equal("a2", r));
         Assert.Single(handler.Requests);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshAsync_CancellationOnlyStopsOneWaiter(bool cancelFirst)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, RefreshJson("a2", "r2"));
+        handler.Enqueue(HttpStatusCode.OK, RefreshJson("a3", "r3"));
+        var (started, release) = PauseResponse(handler);
+        var store = new CountingStore();
+        var wrapper = new RotatingSessionClient(NewClient(handler), store);
+        var first = wrapper.RefreshAsync(cancelFirst ? cancellation.Token : default);
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
+        var second = wrapper.RefreshAsync(cancelFirst ? default : cancellation.Token);
+        cancellation.Cancel();
+        Task<string> late;
+        try
+        {
+            var leaving = cancelFirst ? first : second;
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => leaving.WaitAsync(TimeSpan.FromSeconds(5)));
+            late = wrapper.RefreshAsync();
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
+        Assert.Equal("a2", await (cancelFirst ? second : first));
+        Assert.Equal("a2", await late);
+        Assert.Single(handler.Requests);
+        Assert.Equal(1, store.Saves);
+        Assert.Equal(new TokenPair { AccessToken = "a2", RefreshToken = "r2" }, await store.LoadAsync());
+        Assert.Equal("a3", await wrapper.RefreshAsync());
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LogoutAsync_WaitsForPendingRefresh(bool succeeds)
+    {
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(succeeds ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable,
+            succeeds ? RefreshJson("a2", "r2") : """{ "reason": "InternalServerError" }""");
+        handler.Enqueue(HttpStatusCode.OK, """{ "revoked": true }""");
+        var (started, release) = PauseResponse(handler);
+        var store = new CountingStore();
+        var wrapper = new RotatingSessionClient(NewClient(handler), store);
+        var refresh = wrapper.RefreshAsync();
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
+        var logout = wrapper.LogoutAsync();
+        try
+        {
+            Assert.Single(handler.Requests);
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
+        await logout.WaitAsync(TimeSpan.FromSeconds(5));
+        if (succeeds)
+        {
+            Assert.Equal("a2", await refresh);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<SessionApiException>(() => refresh);
+        }
+        Assert.Equal(2, handler.Requests.Count);
+        var sent = JsonDocument.Parse(handler.Requests[1].Body!);
+        Assert.Equal(succeeds ? "r2" : "r1", sent.RootElement.GetProperty("refreshToken").GetString());
+        Assert.Null(await store.LoadAsync());
+    }
+
+    [Fact]
+    public async Task LogoutAsync_ClearsLocalStateEvenWhenRevocationIsCancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, """{ "revoked": true }""");
+        var (started, _) = PauseResponse(handler);
+        var store = new CountingStore();
+        var wrapper = new RotatingSessionClient(NewClient(handler), store);
+        var logout = wrapper.LogoutAsync(cancellation.Token);
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => logout.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Null(await store.LoadAsync());
+    }
+
+    private static (Task Started, TaskCompletionSource Release) PauseResponse(FakeHttpMessageHandler handler)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        handler.BeforeRespondAsync = ct =>
+        {
+            started.TrySetResult();
+            return release.Task.WaitAsync(ct);
+        };
+        return (started.Task, release);
+    }
+
+    private sealed class CountingStore : ITokenStore
+    {
+        private readonly InMemoryTokenStore _store = new(new TokenPair { AccessToken = "a1", RefreshToken = "r1" });
+
+        public int Saves { get; private set; }
+
+        public Task<TokenPair?> LoadAsync(CancellationToken ct = default) => _store.LoadAsync(ct);
+
+        public Task SaveAsync(TokenPair tokens, CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            Saves++;
+            return _store.SaveAsync(tokens, ct);
+        }
+
+        public Task ClearAsync(CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            return _store.ClearAsync(ct);
+        }
     }
 
     [Fact]

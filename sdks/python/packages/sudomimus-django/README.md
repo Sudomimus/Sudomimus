@@ -39,6 +39,26 @@ concurrent refreshes cannot overwrite the rotated token. Keep Django's CSRF
 middleware enabled for the POST start/logout views. The callback URL must be
 permitted by the application's CALLBACK ReturnRule.
 
+## Store rotated credentials
+
+On successful refresh, the server consumes the previous refresh token.
+If signing-key retrieval fails, `current` saves the new pair before raising
+the verification error. The next call retries verification of the same
+access token. It returns the identity only after verification succeeds and
+the subject matches. A token rejection clears the record and raises
+`TokenError`. A different subject clears the record and returns `None`.
+During a verification outage, `logout` can revoke the new refresh token.
+
+Persist the complete credential returned by the `update` callback, including
+`pending_access` and `refresh`. While verification is pending, `access` is
+empty and `expires` is zero. Preserve the store entry's original lifetime.
+Commit the record or deletion before returning the callback result unchanged.
+An exception returned as a result is for the caller. Do not serialize it or
+raise it inside the transaction. Ensure a later view error cannot roll back
+the credential update.
+
+## Reauthentication
+
 When redemption requires Basic Terms or current claim consent, or the
 Inquiry's identity authority is stale, the callback consumes the pending login
 and redirects to `reauthentication_url`. It defaults to `after_logout_url`.

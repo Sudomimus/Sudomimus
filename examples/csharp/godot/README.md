@@ -79,8 +79,8 @@ the confirmation for the displayed version.
 
 ### Access Key tab
 
-- Type the anchor + your access-key identifier (UUID) + secret (64 hex
-  chars) → click **Login with Access Key**.
+- Enter the anchor and both credentials with their original prefixes,
+  then click **Login with Access Key**.
 - The example POSTs the credential to
   `https://native-api.sudomimus.com/direct-issue/access-key`.
 - All credential-level failures (unknown identifier, wrong secret,
@@ -108,6 +108,8 @@ later access-token rotation.
 
 ## Notes
 
+- The example calls `steamInit` without inspecting its result. Check that
+  initialization succeeded before enabling Steam login in your own game.
 - The `Steam` autoload's `getAuthTicketForWebApi` and the
   `get_ticket_for_web_api_response` signal are the literal GodotSteam
   names — they pass through to the underlying Steamworks SDK.

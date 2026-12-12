@@ -1,16 +1,22 @@
 # Sudomimus Go SDK
 
 The [`token` package](token) parses and verifies Sudomimus JWTs. Its module
-path is `github.com/sudomimus/sudomimus-go/v4`. To use a local checkout, point
-a Go `replace` directive at `sdks/go`.
-
-The Connect, Session, and Native packages are planned.
+path is `github.com/sudomimus/sudomimus-go/v4`. This module currently
+provides token parsing and verification only.
 
 ## Install
 
+Use a local checkout from your application's Go module. Set
+`SUDOMIMUS_REPO` to the absolute path of the SDK repository. The version
+in the require directive selects the module's major version locally.
+
 ```bash
-go get github.com/sudomimus/sudomimus-go/v4/token
+go mod edit -replace="github.com/sudomimus/sudomimus-go/v4=$SUDOMIMUS_REPO/sdks/go"
+go mod edit -require=github.com/sudomimus/sudomimus-go/v4@v4.0.0
 ```
+
+Import `github.com/sudomimus/sudomimus-go/v4/token` and run `go mod tidy`
+to resolve its dependencies. Keep local replacement paths out of shared files.
 
 ## Usage
 

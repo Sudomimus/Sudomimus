@@ -13,30 +13,12 @@ public sealed record TokenPair
 }
 
 /// <summary>
-/// Persistence contract for a single Sudomimus session's token pair.
+/// Store one session per instance. A successful save must replace both tokens
+/// atomically and subsequent reads must return that pair. Eligible concurrent
+/// refreshes may receive the same refresh token and different access tokens.
 ///
-/// The Session API does OAuth 2.1 BCP §4.14.2 strict refresh-token
-/// rotation: every <c>/refresh</c> returns a NEW refresh token and
-/// invalidates the one that was presented. Re-presenting the old
-/// refresh token (or losing the rotation race to a concurrent caller)
-/// is treated as compromise and revokes the entire refresh-token
-/// family.
-///
-/// Implementations MUST therefore:
-/// <list type="number">
-///   <item>Return the most recently written pair from <see cref="LoadAsync"/>.</item>
-///   <item>Atomically replace the stored pair on <see cref="SaveAsync"/> —
-///     partial writes that leave only the new access token without the
-///     new refresh token will desynchronize the caller from the server.</item>
-///   <item>Be safe to call from multiple concurrent code paths within a
-///     single process. Cross-process serialization (e.g. Redis lock
-///     around <c>load → /refresh → save</c>) is the caller's responsibility.</item>
-/// </list>
-///
-/// One store instance represents ONE session — typically one logged-in
-/// user on one device. For backends that serve many users, instantiate
-/// one store per session and back it with whatever per-session storage
-/// already exists (database row, Redis hash, distributed cache, …).
+/// Support concurrent calls within a process. Callers sharing a store across
+/// processes must serialize the full load, refresh and save sequence.
 /// </summary>
 public interface ITokenStore
 {
@@ -59,13 +41,8 @@ public interface ITokenStore
 }
 
 /// <summary>
-/// In-memory single-session token store.
-///
-/// Suitable for development, tests, and short-lived processes. NOT
-/// suitable for a multi-process server — each process holds an
-/// independent copy and a refresh-token rotation in one process will
-/// not be visible to the others (which will then race and trip family
-/// compromise).
+/// For tests and short-lived processes. Use shared storage across processes
+/// so that every caller can read the latest pair after a refresh.
 /// </summary>
 public sealed class InMemoryTokenStore : ITokenStore
 {

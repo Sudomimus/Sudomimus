@@ -18,6 +18,15 @@ new_access_token = session.refresh()
 session.logout()
 ```
 
+Share one `RotatingSessionClient` or `AsyncRotatingSessionClient` per session.
+Concurrent refreshes on that instance share one request and save both tokens
+before returning. Cancelling an async caller only stops its wait. Keep the
+underlying async client open until the shared request finishes.
+
+Logout waits for the pending refresh, uses the latest stored pair for revocation
+and clears the local store even if refresh or revocation fails. Coordinate the
+whole sequence separately if several instances or processes share a store.
+
 `revoke_all` requires client-auth JWT signing with audience
 `sudomimus-session`:
 
