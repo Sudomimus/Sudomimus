@@ -3,3 +3,11 @@
   previousVersion: 0.2.0
   bump: patch
   changes: []
+0.2.2:
+  date: 2026-12-13
+  previousVersion: 0.2.1
+  bump: patch
+  changes:
+    - id: b70084c3-4c98-4bd5-b6b1-93169fafc711
+      bump: patch
+      digest: 814b6a58147b45585421068d7f2d1c3c4f1b76ccb0baae020756ef2367727c43

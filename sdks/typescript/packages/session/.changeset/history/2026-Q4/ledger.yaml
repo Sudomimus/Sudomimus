@@ -6,3 +6,14 @@
     - id: bdfbc60f-696f-4108-b5e0-3b05d818624b
       bump: minor
       digest: dd77136dceae549ae8ba26cb6aecdb905c9d15dbcb1b56cfee0627bfe9f2fa03
+5.1.1:
+  date: 2026-12-13
+  previousVersion: 5.1.0
+  bump: patch
+  changes:
+    - id: 02b3d3c8-ca7e-4012-aff8-5fedebba13fe
+      bump: patch
+      digest: 64aa15fa169e83fa0cf533e84255284ff67075159ce927a2a5f50300e93d3582
+    - id: 3796d6f2-0817-4065-89b1-8226ed820d06
+      bump: patch
+      digest: 033612d6fd0e749e6665a8d2324b8c185c71651b7f0eeb93f2a0b95d70012181

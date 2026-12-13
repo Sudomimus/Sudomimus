@@ -3,3 +3,8 @@
   previousVersion: 5.0.0
   bump: patch
   changes: []
+5.0.2:
+  date: 2026-12-13
+  previousVersion: 5.0.1
+  bump: patch
+  changes: []
