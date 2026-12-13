@@ -141,7 +141,7 @@ class RefreshResponse(BaseModel):
     claims: ClaimsStateView
     accessToken: str = Field(
         ...,
-        description="Newly issued short-lived access token JWT carrying payload `sid`\nand owner Account pairwise `sub` with a fresh `jti`. A\nWorkload-descended session uses media type\n`vnd.sudomimus.workload-access+jwt` and adds exact pairwise\n`act: {sub}`; an Account session uses\n`vnd.sudomimus.application-access+jwt` and has no `act`.\n",
+        description="Newly issued short-lived access token JWT carrying payload `sid`\nand owner Account pairwise `sub` with a fresh `jti`. A\nWorkload-descended session uses media type\n`vnd.sudomimus.workload-access+jwt` and adds exact pairwise\n`act: {sub}`; an Account session uses\n`vnd.sudomimus.application-access+jwt` and has no `act`.\nA claim handoff uses `vnd.sudomimus.temporary-access+jwt` with\nthe same sector subject and no actor. Rotation and retry both\nrequire the original handoff to remain PENDING.\n",
     )
     refreshToken: str = Field(
         ...,
@@ -155,7 +155,7 @@ class IntrospectRequest(BaseModel):
     )
     accessToken: str = Field(
         ...,
-        description="Signed Account or Workload access credential identifying the session to inspect; its own `exp` is intentionally ignored.",
+        description="Signed Account, temporary handoff or Workload access credential identifying the session to inspect; its own `exp` is intentionally ignored.",
     )
 
 

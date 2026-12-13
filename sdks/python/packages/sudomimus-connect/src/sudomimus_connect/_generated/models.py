@@ -30,6 +30,38 @@ class HealthResponse(BaseModel):
     )
 
 
+class ClaimId(RootModel[str]):
+    root: str = Field(..., pattern="^clm_[0-9a-f]{32}$")
+
+
+class TemporarySession(BaseModel):
+    accessToken: str
+    refreshToken: str
+
+
+class ClaimableAccountCreated(BaseModel):
+    claimId: ClaimId
+    accessToken: str | None = None
+    refreshToken: str | None = None
+
+
+class Status1(StrEnum):
+    PENDING = "PENDING"
+    CLAIMED = "CLAIMED"
+    CANCELLED = "CANCELLED"
+
+
+class ClaimableAccountStatus(BaseModel):
+    status: Status1
+
+
+class ClaimableAccountLink(BaseModel):
+    claimUrl: AnyUrl = Field(
+        ..., description="Bearer link. Give it only to the intended recipient."
+    )
+    expiresAtEpoch: int = Field(..., description="Expiration in Unix seconds.")
+
+
 class EstablishResponse(BaseModel):
     applicationAnchor: str
     exposureKey: str = Field(
@@ -50,7 +82,7 @@ class StatusPollRequest(BaseModel):
     hiddenKey: str
 
 
-class Status1(StrEnum):
+class Status2(StrEnum):
     PENDING = "PENDING"
 
 
@@ -58,7 +90,7 @@ class StatusPollPendingResponse(BaseModel):
     status: Literal["PENDING"]
 
 
-class Status2(StrEnum):
+class Status3(StrEnum):
     REALIZED = "REALIZED"
 
 

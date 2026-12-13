@@ -503,7 +503,8 @@ export interface operations {
              *     - `RefreshTokenInvalidSignature` — signature verification failed.
              *     - `RefreshTokenSuspended` — the session is suspended.
              *     - `RefreshTokenExpired` — the token is past its `exp`.
-             *     - `RefreshTokenRevoked` — the session is revoked.
+             *     - `RefreshTokenRevoked` — the session is revoked or its identity
+             *       authority changed before rotation completed. Start a new sign-in.
              *     - `RefreshTokenFamilyCompromised` — a stale token version was used;
              *       the session is now revoked.
              *
@@ -536,18 +537,6 @@ export interface operations {
              *       `SsoAuthorityConflict` — email-domain policy prevents issuance.
              */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /**
-             * @description Reason `AuthorizationArtifactStale`: identity authority changed
-             *     during refresh. Restart through an initial issuance flow.
-             */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
