@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-14)
+
+- Update published dependency `@sudomimus/web` from `0.2.2` to `0.2.3`.
+
 ## 0.2.2 (2026-12-13)
 
 - Update published dependency `@sudomimus/web` from `0.2.1` to `0.2.2`.

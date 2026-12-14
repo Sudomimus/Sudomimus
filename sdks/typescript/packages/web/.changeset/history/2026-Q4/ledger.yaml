@@ -11,3 +11,8 @@
     - id: b70084c3-4c98-4bd5-b6b1-93169fafc711
       bump: patch
       digest: 814b6a58147b45585421068d7f2d1c3c4f1b76ccb0baae020756ef2367727c43
+0.2.3:
+  date: 2026-12-14
+  previousVersion: 0.2.2
+  bump: patch
+  changes: []

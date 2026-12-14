@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-14)
+
+- Update published dependency `@sudomimus/connect` from `5.1.1` to `5.2.0`.
+
 ## 0.2.2 (2026-12-13)
 
 - Retry verification without replaying a consumed refresh token. Custom server-side stores should preserve the optional pendingAccessToken field.

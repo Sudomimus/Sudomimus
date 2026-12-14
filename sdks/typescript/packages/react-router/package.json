@@ -1,6 +1,6 @@
 {
     "name": "@sudomimus/react-router",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "description": "Sudomimus Connect integration for React Router Framework Mode",
     "repository": {
         "type": "git",

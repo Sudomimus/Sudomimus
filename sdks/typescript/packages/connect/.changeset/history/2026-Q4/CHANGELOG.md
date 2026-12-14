@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.0 (2026-12-14)
+
+- Support organization-owned OAuth connectors in Connect authentication constraints for GitHub, Discord, Google, GitLab, X, Battle.net and Microsoft.
+  Change intent: `14ea5d86-e1c2-4965-a5b4-0e28ee79ca65` (minor).
+
 ## 5.1.1 (2026-12-13)
 
 - Update published dependency `@sudomimus/session` from `5.1.0` to `5.1.1`.

@@ -11,3 +11,11 @@
   previousVersion: 5.1.0
   bump: patch
   changes: []
+5.2.0:
+  date: 2026-12-14
+  previousVersion: 5.1.1
+  bump: minor
+  changes:
+    - id: 14ea5d86-e1c2-4965-a5b4-0e28ee79ca65
+      bump: minor
+      digest: 97c80b44dcd6aba281eb4186e9458c3f4b66a61a0ade83c89efae6454d7f96ae
