@@ -408,7 +408,7 @@ export interface components {
             /** @description Localized application display name. */
             applicationName: string;
         };
-        AuthenticationRuleConstraint: components["schemas"]["AuthenticationRuleConstraintPasskeyUsernameless"] | components["schemas"]["AuthenticationRuleConstraintPasskeyReasoned"] | components["schemas"]["AuthenticationRuleConstraintEmailVerification"] | components["schemas"]["AuthenticationRuleConstraintSteamTicket"] | components["schemas"]["AuthenticationRuleConstraintSteamOpenId"] | components["schemas"]["AuthenticationRuleConstraintAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAgentAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAutomationAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAgentPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAutomationPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintGoogleOAuth"] | components["schemas"]["AuthenticationRuleConstraintGitHubOAuth"] | components["schemas"]["AuthenticationRuleConstraintDiscordOAuth"] | components["schemas"]["AuthenticationRuleConstraintBattleNetOAuth"] | components["schemas"]["AuthenticationRuleConstraintXOAuth"] | components["schemas"]["AuthenticationRuleConstraintGitLabOAuth"] | components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuth"] | components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationApplicationManaged"] | components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationDomainManaged"];
+        AuthenticationRuleConstraint: components["schemas"]["AuthenticationRuleConstraintPasskeyUsernameless"] | components["schemas"]["AuthenticationRuleConstraintPasskeyReasoned"] | components["schemas"]["AuthenticationRuleConstraintEmailVerification"] | components["schemas"]["AuthenticationRuleConstraintSteamTicket"] | components["schemas"]["AuthenticationRuleConstraintSteamOpenId"] | components["schemas"]["AuthenticationRuleConstraintAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAgentAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAutomationAccessKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAgentPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintAutomationPublicKeyDirect"] | components["schemas"]["AuthenticationRuleConstraintGoogleOAuth"] | components["schemas"]["AuthenticationRuleConstraintGitHubOAuth"] | components["schemas"]["AuthenticationRuleConstraintGitHubOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintDiscordOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintGoogleOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintGitLabOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintXOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintBattleNetOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuthByoa"] | components["schemas"]["AuthenticationRuleConstraintDiscordOAuth"] | components["schemas"]["AuthenticationRuleConstraintBattleNetOAuth"] | components["schemas"]["AuthenticationRuleConstraintXOAuth"] | components["schemas"]["AuthenticationRuleConstraintGitLabOAuth"] | components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuth"] | components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationApplicationManaged"] | components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationDomainManaged"];
         AuthenticationRuleConstraintCommon: {
             /** @description Per-constraint override for access token lifetime. Resolved at realize time. */
             accessTokenTtlSeconds?: number;
@@ -558,6 +558,83 @@ export interface components {
              */
             method: "GITHUB_OAUTH";
         };
+        AuthenticationRuleConstraintGitHubOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "GITHUB_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleGitHubOAuthByoaPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "GITHUB_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintDiscordOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "DISCORD_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleDiscordOAuthByoaPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "DISCORD_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintGoogleOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "GOOGLE_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleGoogleOAuthByoaPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "GOOGLE_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintGitLabOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "GITLAB_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "GITLAB_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintXOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "X_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "X_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintBattleNetOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "BATTLENET_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "BATTLENET_OAUTH_BYOA";
+        };
+        AuthenticationRuleConstraintMicrosoftOAuthByoa: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
+            /** @enum {string} */
+            method: "MICROSOFT_OAUTH_BYOA";
+            payload: components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            method: "MICROSOFT_OAUTH_BYOA";
+        };
         AuthenticationRuleConstraintDiscordOAuth: components["schemas"]["AuthenticationRuleConstraintCommon"] & {
             /** @enum {string} */
             method: "DISCORD_OAUTH";
@@ -689,6 +766,29 @@ export interface components {
          */
         AuthenticationRuleGitHubOAuthPayload: {
             allowedGitHubOrgs: string[];
+        };
+        /**
+         * @description Match only the selected organization-owned GitHub OAuth connector.
+         *     Organization membership and token lifetimes apply per connector.
+         *     An empty list accepts any GitHub account through that connector.
+         */
+        AuthenticationRuleGitHubOAuthByoaPayload: {
+            connectorAnchor: string;
+            allowedGitHubOrgs?: string[];
+        };
+        /** @description Select an enabled connector for this provider in the application organization. */
+        AuthenticationRuleOAuthConnectorPayload: {
+            connectorAnchor: string;
+        };
+        /** @description Select one organization-owned Discord connector. A non-empty list requires membership in at least one listed guild. */
+        AuthenticationRuleDiscordOAuthByoaPayload: {
+            connectorAnchor: string;
+            allowedDiscordGuilds?: string[];
+        };
+        /** @description Select one organization-owned Google connector. A non-empty list requires a matching Workspace hosted domain. */
+        AuthenticationRuleGoogleOAuthByoaPayload: {
+            connectorAnchor: string;
+            allowedHostedDomains?: string[];
         };
         /**
          * @description Empty `allowedDiscordGuilds` means no guild gating. A non-empty list

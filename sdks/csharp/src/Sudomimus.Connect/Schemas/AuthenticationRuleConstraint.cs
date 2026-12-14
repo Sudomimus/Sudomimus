@@ -23,6 +23,13 @@ public static class AuthenticationMethod
     public const string XOAuth = "X_OAUTH";
     public const string GitLabOAuth = "GITLAB_OAUTH";
     public const string MicrosoftOAuth = "MICROSOFT_OAUTH";
+    public const string GitHubOAuthByoa = "GITHUB_OAUTH_BYOA";
+    public const string DiscordOAuthByoa = "DISCORD_OAUTH_BYOA";
+    public const string GoogleOAuthByoa = "GOOGLE_OAUTH_BYOA";
+    public const string GitLabOAuthByoa = "GITLAB_OAUTH_BYOA";
+    public const string XOAuthByoa = "X_OAUTH_BYOA";
+    public const string BattleNetOAuthByoa = "BATTLENET_OAUTH_BYOA";
+    public const string MicrosoftOAuthByoa = "MICROSOFT_OAUTH_BYOA";
     public const string EnterpriseFederationApplicationManaged = "ENTERPRISE_FEDERATION_APPLICATION_MANAGED";
     public const string EnterpriseFederationDomainManaged = "ENTERPRISE_FEDERATION_DOMAIN_MANAGED";
 }
@@ -56,7 +63,7 @@ public sealed record AuthenticationRuleConstraint
 /// </summary>
 public sealed record AuthenticationRulePayload
 {
-    /// <summary>Application-managed enterprise federation connector anchor.</summary>
+    /// <summary>Required for organization-owned OAuth and application-managed enterprise federation connectors.</summary>
     [JsonPropertyName("connectorAnchor")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ConnectorAnchor { get; init; }

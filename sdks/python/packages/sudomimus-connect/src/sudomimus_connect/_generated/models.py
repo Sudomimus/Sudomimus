@@ -379,32 +379,60 @@ class Method12(StrEnum):
 
 
 class Method13(StrEnum):
-    DISCORD_OAUTH = "DISCORD_OAUTH"
+    GITHUB_OAUTH_BYOA = "GITHUB_OAUTH_BYOA"
 
 
 class Method14(StrEnum):
-    BATTLENET_OAUTH = "BATTLENET_OAUTH"
+    DISCORD_OAUTH_BYOA = "DISCORD_OAUTH_BYOA"
 
 
 class Method15(StrEnum):
-    X_OAUTH = "X_OAUTH"
+    GOOGLE_OAUTH_BYOA = "GOOGLE_OAUTH_BYOA"
 
 
 class Method16(StrEnum):
-    MICROSOFT_OAUTH = "MICROSOFT_OAUTH"
+    GITLAB_OAUTH_BYOA = "GITLAB_OAUTH_BYOA"
 
 
 class Method17(StrEnum):
-    GITLAB_OAUTH = "GITLAB_OAUTH"
+    X_OAUTH_BYOA = "X_OAUTH_BYOA"
 
 
 class Method18(StrEnum):
+    BATTLENET_OAUTH_BYOA = "BATTLENET_OAUTH_BYOA"
+
+
+class Method19(StrEnum):
+    MICROSOFT_OAUTH_BYOA = "MICROSOFT_OAUTH_BYOA"
+
+
+class Method20(StrEnum):
+    DISCORD_OAUTH = "DISCORD_OAUTH"
+
+
+class Method21(StrEnum):
+    BATTLENET_OAUTH = "BATTLENET_OAUTH"
+
+
+class Method22(StrEnum):
+    X_OAUTH = "X_OAUTH"
+
+
+class Method23(StrEnum):
+    MICROSOFT_OAUTH = "MICROSOFT_OAUTH"
+
+
+class Method24(StrEnum):
+    GITLAB_OAUTH = "GITLAB_OAUTH"
+
+
+class Method25(StrEnum):
     ENTERPRISE_FEDERATION_APPLICATION_MANAGED = (
         "ENTERPRISE_FEDERATION_APPLICATION_MANAGED"
     )
 
 
-class Method19(StrEnum):
+class Method26(StrEnum):
     ENTERPRISE_FEDERATION_DOMAIN_MANAGED = "ENTERPRISE_FEDERATION_DOMAIN_MANAGED"
 
 
@@ -558,8 +586,58 @@ class AuthenticationRuleGitHubOAuthPayload(BaseModel):
     allowedGitHubOrgs: list[AllowedGitHubOrg] = Field(..., max_length=128)
 
 
+class AuthenticationRuleGitHubOAuthByoaPayload(BaseModel):
+    """
+    Match only the selected organization-owned GitHub OAuth connector.
+    Organization membership and token lifetimes apply per connector.
+    An empty list accepts any GitHub account through that connector.
+
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    connectorAnchor: str = Field(..., max_length=2048, min_length=1)
+    allowedGitHubOrgs: list[AllowedGitHubOrg] | None = Field(None, max_length=128)
+
+
+class AuthenticationRuleOAuthConnectorPayload(BaseModel):
+    """
+    Select an enabled connector for this provider in the application organization.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    connectorAnchor: str = Field(..., max_length=2048, min_length=1)
+
+
 class AllowedDiscordGuild(RootModel[str]):
     root: str = Field(..., max_length=2048, min_length=1)
+
+
+class AuthenticationRuleDiscordOAuthByoaPayload(BaseModel):
+    """
+    Select one organization-owned Discord connector. A non-empty list requires membership in at least one listed guild.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    connectorAnchor: str = Field(..., max_length=2048, min_length=1)
+    allowedDiscordGuilds: list[AllowedDiscordGuild] | None = Field(None, max_length=128)
+
+
+class AuthenticationRuleGoogleOAuthByoaPayload(BaseModel):
+    """
+    Select one organization-owned Google connector. A non-empty list requires a matching Workspace hosted domain.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    connectorAnchor: str = Field(..., max_length=2048, min_length=1)
+    allowedHostedDomains: list[AllowedHostedDomain] | None = Field(None, max_length=128)
 
 
 class AuthenticationRuleDiscordOAuthPayload(BaseModel):
@@ -894,6 +972,45 @@ class AuthenticationRuleConstraintGitHubOAuth(AuthenticationRuleConstraintCommon
     payload: AuthenticationRuleGitHubOAuthPayload
 
 
+class AuthenticationRuleConstraintGitHubOAuthByoa(AuthenticationRuleConstraintCommon):
+    method: Literal["GITHUB_OAUTH_BYOA"]
+    payload: AuthenticationRuleGitHubOAuthByoaPayload
+
+
+class AuthenticationRuleConstraintDiscordOAuthByoa(AuthenticationRuleConstraintCommon):
+    method: Literal["DISCORD_OAUTH_BYOA"]
+    payload: AuthenticationRuleDiscordOAuthByoaPayload
+
+
+class AuthenticationRuleConstraintGoogleOAuthByoa(AuthenticationRuleConstraintCommon):
+    method: Literal["GOOGLE_OAUTH_BYOA"]
+    payload: AuthenticationRuleGoogleOAuthByoaPayload
+
+
+class AuthenticationRuleConstraintGitLabOAuthByoa(AuthenticationRuleConstraintCommon):
+    method: Literal["GITLAB_OAUTH_BYOA"]
+    payload: AuthenticationRuleOAuthConnectorPayload
+
+
+class AuthenticationRuleConstraintXOAuthByoa(AuthenticationRuleConstraintCommon):
+    method: Literal["X_OAUTH_BYOA"]
+    payload: AuthenticationRuleOAuthConnectorPayload
+
+
+class AuthenticationRuleConstraintBattleNetOAuthByoa(
+    AuthenticationRuleConstraintCommon
+):
+    method: Literal["BATTLENET_OAUTH_BYOA"]
+    payload: AuthenticationRuleOAuthConnectorPayload
+
+
+class AuthenticationRuleConstraintMicrosoftOAuthByoa(
+    AuthenticationRuleConstraintCommon
+):
+    method: Literal["MICROSOFT_OAUTH_BYOA"]
+    payload: AuthenticationRuleOAuthConnectorPayload
+
+
 class AuthenticationRuleConstraintDiscordOAuth(AuthenticationRuleConstraintCommon):
     method: Literal["DISCORD_OAUTH"]
     payload: AuthenticationRuleDiscordOAuthPayload
@@ -981,6 +1098,13 @@ class AuthenticationRuleConstraint(
         | AuthenticationRuleConstraintAutomationPublicKeyDirect
         | AuthenticationRuleConstraintGoogleOAuth
         | AuthenticationRuleConstraintGitHubOAuth
+        | AuthenticationRuleConstraintGitHubOAuthByoa
+        | AuthenticationRuleConstraintDiscordOAuthByoa
+        | AuthenticationRuleConstraintGoogleOAuthByoa
+        | AuthenticationRuleConstraintGitLabOAuthByoa
+        | AuthenticationRuleConstraintXOAuthByoa
+        | AuthenticationRuleConstraintBattleNetOAuthByoa
+        | AuthenticationRuleConstraintMicrosoftOAuthByoa
         | AuthenticationRuleConstraintDiscordOAuth
         | AuthenticationRuleConstraintBattleNetOAuth
         | AuthenticationRuleConstraintXOAuth
@@ -1004,6 +1128,13 @@ class AuthenticationRuleConstraint(
         | AuthenticationRuleConstraintAutomationPublicKeyDirect
         | AuthenticationRuleConstraintGoogleOAuth
         | AuthenticationRuleConstraintGitHubOAuth
+        | AuthenticationRuleConstraintGitHubOAuthByoa
+        | AuthenticationRuleConstraintDiscordOAuthByoa
+        | AuthenticationRuleConstraintGoogleOAuthByoa
+        | AuthenticationRuleConstraintGitLabOAuthByoa
+        | AuthenticationRuleConstraintXOAuthByoa
+        | AuthenticationRuleConstraintBattleNetOAuthByoa
+        | AuthenticationRuleConstraintMicrosoftOAuthByoa
         | AuthenticationRuleConstraintDiscordOAuth
         | AuthenticationRuleConstraintBattleNetOAuth
         | AuthenticationRuleConstraintXOAuth

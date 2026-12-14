@@ -27,6 +27,13 @@ export type InfoResponse = components["schemas"]["InfoResponse"];
 export type AuthenticationRuleConstraint = components["schemas"]["AuthenticationRuleConstraint"];
 export type AuthenticationRuleConstraintGitLabOAuth = components["schemas"]["AuthenticationRuleConstraintGitLabOAuth"];
 export type AuthenticationRuleConstraintMicrosoftOAuth = components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuth"];
+export type AuthenticationRuleConstraintGitHubOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGitHubOAuthByoa"];
+export type AuthenticationRuleConstraintDiscordOAuthByoa = components["schemas"]["AuthenticationRuleConstraintDiscordOAuthByoa"];
+export type AuthenticationRuleConstraintGoogleOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGoogleOAuthByoa"];
+export type AuthenticationRuleConstraintGitLabOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGitLabOAuthByoa"];
+export type AuthenticationRuleConstraintXOAuthByoa = components["schemas"]["AuthenticationRuleConstraintXOAuthByoa"];
+export type AuthenticationRuleConstraintBattleNetOAuthByoa = components["schemas"]["AuthenticationRuleConstraintBattleNetOAuthByoa"];
+export type AuthenticationRuleConstraintMicrosoftOAuthByoa = components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuthByoa"];
 export type AuthenticationRuleConstraintEnterpriseFederationApplicationManaged = components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationApplicationManaged"];
 export type AuthenticationRuleConstraintEnterpriseFederationDomainManaged = components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationDomainManaged"];
 export type AuthenticationRulePasskeyUsernamelessPayload = components["schemas"]["AuthenticationRulePasskeyUsernamelessPayload"];
@@ -40,6 +47,10 @@ export type AuthenticationRuleGitHubOAuthPayload = components["schemas"]["Authen
 export type AuthenticationRuleDiscordOAuthPayload = components["schemas"]["AuthenticationRuleDiscordOAuthPayload"];
 export type AuthenticationRuleBattleNetOAuthPayload = components["schemas"]["AuthenticationRuleBattleNetOAuthPayload"];
 export type AuthenticationRuleXOAuthPayload = components["schemas"]["AuthenticationRuleXOAuthPayload"];
+export type AuthenticationRuleGitHubOAuthByoaPayload = components["schemas"]["AuthenticationRuleGitHubOAuthByoaPayload"];
+export type AuthenticationRuleDiscordOAuthByoaPayload = components["schemas"]["AuthenticationRuleDiscordOAuthByoaPayload"];
+export type AuthenticationRuleGoogleOAuthByoaPayload = components["schemas"]["AuthenticationRuleGoogleOAuthByoaPayload"];
+export type AuthenticationRuleOAuthConnectorPayload = components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
 export type AuthenticationRuleEnterpriseFederationApplicationManagedPayload = components["schemas"]["AuthenticationRuleEnterpriseFederationApplicationManagedPayload"];
 export type AuthenticationRuleEnterpriseFederationDomainManagedPayload = components["schemas"]["AuthenticationRuleEnterpriseFederationDomainManagedPayload"];
 
@@ -71,6 +82,13 @@ export const AUTHENTICATION_METHOD = {
     X_OAUTH: "X_OAUTH",
     GITLAB_OAUTH: "GITLAB_OAUTH",
     MICROSOFT_OAUTH: "MICROSOFT_OAUTH",
+    GITHUB_OAUTH_BYOA: "GITHUB_OAUTH_BYOA",
+    DISCORD_OAUTH_BYOA: "DISCORD_OAUTH_BYOA",
+    GOOGLE_OAUTH_BYOA: "GOOGLE_OAUTH_BYOA",
+    GITLAB_OAUTH_BYOA: "GITLAB_OAUTH_BYOA",
+    X_OAUTH_BYOA: "X_OAUTH_BYOA",
+    BATTLENET_OAUTH_BYOA: "BATTLENET_OAUTH_BYOA",
+    MICROSOFT_OAUTH_BYOA: "MICROSOFT_OAUTH_BYOA",
     ENTERPRISE_FEDERATION_APPLICATION_MANAGED: "ENTERPRISE_FEDERATION_APPLICATION_MANAGED",
     ENTERPRISE_FEDERATION_DOMAIN_MANAGED: "ENTERPRISE_FEDERATION_DOMAIN_MANAGED",
 } as const satisfies { [K in AuthenticationMethod]?: K };
