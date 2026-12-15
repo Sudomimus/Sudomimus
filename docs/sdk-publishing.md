@@ -86,6 +86,12 @@ name of the user who created the policy. The publish job exchanges its GitHub
 OIDC token for a temporary NuGet API key after tests pass. Remove the old
 `NUGET_API_KEY` repository secret once the migration is verified.
 
+To retry a failed NuGet release, open **Actions → Publish C# SDKs → Run workflow**
+and select `master`. Verify the current source and package versions first.
+The manual run builds all four packages from the selected `master` revision in
+dependency order and skips versions already published on NuGet. It does not
+restore the failed run's commit. Other branches and tags skip the publish job.
+
 Update fixed inter-package dependency versions in the same change as their
 dependencies. Update `sdks/python/uv.lock` after changing Python package
 metadata; the publish workflow requires the lockfile to be current.

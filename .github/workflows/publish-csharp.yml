@@ -1,6 +1,7 @@
 name: Publish C# SDKs
 
 on:
+  workflow_dispatch:
   push:
     branches: [master]
     paths:
@@ -13,6 +14,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/master'
     permissions:
       contents: read
       id-token: write
@@ -34,19 +36,24 @@ jobs:
         uses: NuGet/login@v1
         with:
           user: ${{ secrets.NUGET_USER }}
-      - name: Publish changed packages in dependency order
+      - name: Publish packages in dependency order
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
           BEFORE_SHA: ${{ github.event.before }}
         run: |
           test -n "$NUGET_API_KEY" || { echo "NuGet login returned no API key" >&2; exit 1; }
-          changed="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- sdks/csharp/src)"
+          push_args=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            push_args+=(--skip-duplicate)
+          else
+            changed="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- sdks/csharp/src)"
+          fi
           for package in Token Session Connect Native; do
             manifest="sdks/csharp/src/Sudomimus.$package/Sudomimus.$package.csproj"
-            if grep -Fxq "$manifest" <<< "$changed"; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || grep -Fxq "$manifest" <<< "$changed"; then
               dotnet pack "$manifest" --no-restore --configuration Release --output sdks/csharp/artifacts
               dotnet nuget push "sdks/csharp/artifacts/Sudomimus.$package.*.nupkg" \
                 --api-key "$NUGET_API_KEY" \
-                --source https://api.nuget.org/v3/index.json
+                --source https://api.nuget.org/v3/index.json "${push_args[@]}"
             fi
           done
