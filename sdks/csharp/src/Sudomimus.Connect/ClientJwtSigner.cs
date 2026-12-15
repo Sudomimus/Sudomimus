@@ -1,6 +1,4 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
+using Sudomimus.Internal;
 
 namespace Sudomimus.Connect;
 
@@ -24,9 +22,7 @@ public static class ClientJwtSigner
     /// </summary>
     public static string Sha256Base64(string input)
     {
-        var bytes = Encoding.UTF8.GetBytes(input);
-        var hash = SHA256.HashData(bytes);
-        return Convert.ToBase64String(hash);
+        return ClientJwtSigning.Sha256Base64(input);
     }
 
     /// <summary>
@@ -46,45 +42,13 @@ public static class ClientJwtSigner
                 $"ClientAuth.LifetimeSeconds must be in (0, {ConnectConstants.ClientJwtMaxLifetimeSeconds}]; got {lifetime}.");
         }
 
-        var iat = now.ToUnixTimeSeconds();
-        var exp = iat + lifetime;
-        var jti = (config.JtiGenerator ?? (() => Guid.NewGuid().ToString()))();
-
-        var claims = new Dictionary<string, object>
-        {
-            ["iss"] = config.ApplicationAnchor,
-            ["aud"] = ConnectConstants.ClientJwtAudience,
-            ["iat"] = iat,
-            ["exp"] = exp,
-            ["jti"] = jti,
-            ["body_sha256"] = Sha256Base64(rawBody),
-        };
-
-        var header = new Dictionary<string, object>
-        {
-            ["alg"] = "RS256",
-            ["typ"] = "JWT",
-        };
-
-        var headerSegment = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(header));
-        var bodySegment = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(claims));
-        var signingInput = $"{headerSegment}.{bodySegment}";
-
-        using var rsa = RSA.Create();
-        rsa.ImportFromPem(config.PrivateKeyPem);
-        var signature = rsa.SignData(
-            Encoding.ASCII.GetBytes(signingInput),
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1);
-
-        return $"{signingInput}.{Base64UrlEncode(signature)}";
-    }
-
-    private static string Base64UrlEncode(byte[] bytes)
-    {
-        return Convert.ToBase64String(bytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        return ClientJwtSigning.Sign(
+            config.ApplicationAnchor,
+            ConnectConstants.ClientJwtAudience,
+            config.PrivateKeyPem,
+            rawBody,
+            now,
+            lifetime,
+            config.JtiGenerator);
     }
 }
