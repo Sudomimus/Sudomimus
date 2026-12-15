@@ -74,12 +74,17 @@ and can keep up to 100 runs waiting. Each release runs SDK unit tests and publis
 in dependency order. Python CI uses the unit suite on release-manifest pushes. Other source pushes and pull requests also exercise the Django integration. Review version fields before
 pushing.
 
-Before the first PyPI and NuGet runs, add these GitHub Actions repository secrets:
+For PyPI, set the GitHub Actions repository secret `UV_PUBLISH_TOKEN`.
 
-| Secret | Used by |
-| --- | --- |
-| `UV_PUBLISH_TOKEN` | PyPI publishing for the `sudomimus-*` projects |
-| `NUGET_API_KEY` | NuGet publishing for the `Sudomimus.*` packages |
+For NuGet, configure [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+on nuget.org for the owner of the `Sudomimus.*` packages. Select GitHub Actions,
+enter repository owner `Sudomimus`, repository `Sudomimus`, and workflow file
+`publish-csharp.yml`. Leave the environment blank.
+
+Set the GitHub Actions repository secret `NUGET_USER` to the nuget.org profile
+name of the user who created the policy. The publish job exchanges its GitHub
+OIDC token for a temporary NuGet API key after tests pass. Remove the old
+`NUGET_API_KEY` repository secret once the migration is verified.
 
 Update fixed inter-package dependency versions in the same change as their
 dependencies. Update `sdks/python/uv.lock` after changing Python package
