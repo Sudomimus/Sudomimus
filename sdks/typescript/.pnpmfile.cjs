@@ -1,3 +1,10 @@
+/**
+ * @author WMXPY
+ * @package Root
+ * @namespace Workspace
+ * @description .pnpmfile
+ */
+
 // The OpenAPI CLI needs its own TypeScript 5 compiler. SDK builds use TypeScript 6.
 exports.hooks = {
     readPackage(pkg) {
