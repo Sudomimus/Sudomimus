@@ -37,16 +37,19 @@ client = DeviceClient()
 auth = client.device_authorize(DeviceAuthorizeRequest(applicationAnchor="my-app"))
 print(auth.userCode, auth.verificationUriComplete)
 
+interval = auth.interval
 while True:
+    time.sleep(interval)
     try:
         tokens = client.device_token(DeviceTokenRequest(deviceCode=auth.deviceCode))
         # Persist tokens.accessToken / tokens.refreshToken yourself.
         break
     except DeviceTokenApiError as exc:
-        if exc.error in {"authorization_pending", "slow_down"}:
-            time.sleep(exc.interval or auth.interval)
+        if exc.error == "authorization_pending":
             continue
-        raise
+        if exc.error != "slow_down":
+            raise
+        interval = exc.interval or interval + 5
 ```
 
 ## Automatic polling with Connect-compatible storage

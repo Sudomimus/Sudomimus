@@ -31,20 +31,18 @@ const auth = await client.deviceAuthorize({ applicationAnchor: "my-app" });
 
 console.log(auth.userCode, auth.verificationUriComplete);
 
+let interval = auth.interval;
 while (true) {
+    await new Promise((resolve) => setTimeout(resolve, interval * 1000));
     try {
         const tokens = await client.deviceToken({ deviceCode: auth.deviceCode });
         // Persist tokens.accessToken / tokens.refreshToken yourself.
         break;
     } catch (error) {
-        if (
-            error instanceof DeviceTokenApiError
-            && (error.error === "authorization_pending" || error.error === "slow_down")
-        ) {
-            await new Promise((resolve) => setTimeout(resolve, (error.interval ?? auth.interval) * 1000));
-            continue;
-        }
-        throw error;
+        if (!(error instanceof DeviceTokenApiError)) throw error;
+        if (error.error === "authorization_pending") continue;
+        if (error.error !== "slow_down") throw error;
+        interval = error.interval ?? interval + 5;
     }
 }
 ```
