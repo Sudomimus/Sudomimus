@@ -45,6 +45,7 @@ public partial class LoginNode : Control
     private Button _logoutButton = null!;
     private Node _steam = null!;
 
+    private bool _busy;
     private uint _pendingTicketHandle;
     private string _pendingSteamAnchor = "";
     private SteamAgreementAcceptance? _pendingSteamAcceptance;
@@ -90,12 +91,27 @@ public partial class LoginNode : Control
                 _statusLabel.SetDeferred("text", ErrandStatusText(p.Phase))),
         });
 
+        SetBusy(false);
         _steam.Call("steamInit");
         _statusLabel.Text = "Idle. Pick a tab and log in.";
     }
 
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        _steamLoginButton.Disabled = busy;
+        _accessKeyLoginButton.Disabled = busy;
+        _refreshButton.Disabled = busy || _rotating is null;
+        _logoutButton.Disabled = busy || _rotating is null;
+    }
+
     private void OnSteamLoginPressed()
     {
+        if (_busy)
+        {
+            return;
+        }
+
         var anchor = _anchorInput.Text.Trim();
         if (string.IsNullOrEmpty(anchor))
         {
@@ -110,7 +126,7 @@ public partial class LoginNode : Control
     {
         _pendingSteamAnchor = anchor;
         _pendingSteamAcceptance = acceptance;
-        _steamLoginButton.Disabled = true;
+        SetBusy(true);
         _statusLabel.Text = "Requesting Steam ticket...";
 
         var result = _steam.Call("getAuthTicketForWebApi", NativeConstants.SteamTicketIdentity);
@@ -119,7 +135,7 @@ public partial class LoginNode : Control
         {
             _pendingSteamAcceptance = null;
             _statusLabel.Text = "Steam could not start the ticket request.";
-            _steamLoginButton.Disabled = false;
+            SetBusy(false);
         }
     }
 
@@ -137,6 +153,7 @@ public partial class LoginNode : Control
         _pendingTicketHandle = 0;
         var anchor = _pendingSteamAnchor;
         var acceptance = _pendingSteamAcceptance;
+        var awaitingTerms = false;
         _pendingSteamAcceptance = null;
         try
         {
@@ -176,6 +193,7 @@ public partial class LoginNode : Control
         catch (NativeApiException ex) when (ex.IsLegalAgreementRequired && ex.Body?.Agreement is { } agreement)
         {
             ShowSteamTerms(anchor, agreement);
+            awaitingTerms = true;
         }
         catch (NativeApiException ex) when (ex.Reason == NativeReason.LegalAgreementRevisionMismatch)
         {
@@ -188,7 +206,10 @@ public partial class LoginNode : Control
         finally
         {
             _steam.Call("cancelAuthTicket", authTicket);
-            _steamLoginButton.Disabled = false;
+            if (!awaitingTerms)
+            {
+                SetBusy(false);
+            }
         }
     }
 
@@ -225,6 +246,7 @@ public partial class LoginNode : Control
         dialog.Canceled += () =>
         {
             dialog.QueueFree();
+            SetBusy(false);
             _statusLabel.Text = "Steam login canceled.";
         };
         _statusLabel.Text = "Review the current Basic Terms.";
@@ -233,6 +255,11 @@ public partial class LoginNode : Control
 
     private async void OnAccessKeyLoginPressed()
     {
+        if (_busy)
+        {
+            return;
+        }
+
         var anchor = _anchorInput.Text.Trim();
         var keyId = _accessKeyIdInput.Text.Trim();
         var keySecret = _accessKeySecretInput.Text.Trim();
@@ -243,7 +270,7 @@ public partial class LoginNode : Control
             return;
         }
 
-        _accessKeyLoginButton.Disabled = true;
+        SetBusy(true);
         _statusLabel.Text = "Calling /direct-issue/access-key...";
 
         try
@@ -274,19 +301,18 @@ public partial class LoginNode : Control
         }
         finally
         {
-            _accessKeyLoginButton.Disabled = false;
+            SetBusy(false);
         }
     }
 
     private async void OnRefreshPressed()
     {
-        if (_rotating is null)
+        if (_busy || _rotating is null)
         {
             return;
         }
 
-        _refreshButton.Disabled = true;
-        _logoutButton.Disabled = true;
+        SetBusy(true);
         _statusLabel.Text = "Calling /refresh...";
 
         try
@@ -294,8 +320,6 @@ public partial class LoginNode : Control
             var rotatedAccessToken = await _rotating.RefreshAsync();
             DisplayLoggedInUser(rotatedAccessToken);
             _statusLabel.Text = "✓ Refresh rotated the pair.";
-            _refreshButton.Disabled = false;
-            _logoutButton.Disabled = false;
         }
         catch (SessionApiException ex)
         {
@@ -304,23 +328,26 @@ public partial class LoginNode : Control
             _resultLabel.Text = "";
             _rotating = null;
         }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private async void OnLogoutPressed()
     {
-        if (_rotating is null)
+        if (_busy || _rotating is null)
         {
             return;
         }
 
-        _refreshButton.Disabled = true;
-        _logoutButton.Disabled = true;
+        SetBusy(true);
         _statusLabel.Text = "Calling /logout...";
 
         try
         {
             await _rotating.LogoutAsync();
-            _statusLabel.Text = "✓ Logged out. Refresh token revoked.";
+            _statusLabel.Text = "✓ Signed out locally. Revocation requested.";
         }
         catch (SessionApiException ex)
         {
@@ -330,6 +357,7 @@ public partial class LoginNode : Control
         {
             _resultLabel.Text = "";
             _rotating = null;
+            SetBusy(false);
         }
     }
 
@@ -343,9 +371,6 @@ public partial class LoginNode : Control
         var session = new SessionClient(SessionBaseUrl);
         _rotating = new RotatingSessionClient(session, new InMemoryTokenStore());
         await _rotating.SeedAsync(new TokenPair { AccessToken = login.AccessToken, RefreshToken = login.RefreshToken });
-
-        _refreshButton.Disabled = false;
-        _logoutButton.Disabled = false;
     }
 
     private void DisplayLoggedInUser(string accessToken, Sudomimus.Native.ClaimsStateView? claims = null)

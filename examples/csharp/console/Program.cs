@@ -202,7 +202,7 @@ catch (SessionApiException ex)
 Console.WriteLine();
 Console.WriteLine("Calling /logout ...");
 await rotating.LogoutAsync();
-Console.WriteLine("✓ Session revoked, store cleared.");
+Console.WriteLine("✓ Signed out locally. Revocation requested.");
 
 return 0;
 

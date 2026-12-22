@@ -250,7 +250,8 @@ def test_async_refresh_cancellation_only_affects_one_waiter(cancel_first: bool) 
     asyncio.run(asyncio.wait_for(run(), timeout=5))
 
 
-def test_cancelled_waiter_and_logout_still_clear_after_save() -> None:
+@pytest.mark.parametrize("cancellations", [1, 2])
+def test_cancelled_waiter_and_logout_still_clear_after_save(cancellations: int) -> None:
     async def run() -> None:
         started, release = asyncio.Event(), asyncio.Event()
 
@@ -271,11 +272,16 @@ def test_cancelled_waiter_and_logout_still_clear_after_save() -> None:
                     await waiter
                 logout = asyncio.create_task(rotating.logout())
                 await asyncio.sleep(0)
-                logout.cancel()
+                for _ in range(cancellations):
+                    logout.cancel()
+                    await asyncio.sleep(0)
+                queued = asyncio.create_task(rotating.refresh())
                 await asyncio.sleep(0)
                 release.set()
                 with pytest.raises(asyncio.CancelledError):
                     await logout
+                with pytest.raises(SessionConfigError):
+                    await queued
                 save.assert_awaited_once_with(TokenPair("a2", "r2"))
                 assert await store.load() is None
 

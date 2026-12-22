@@ -92,6 +92,38 @@ describe("DeviceAuthenticator", () => {
         });
     });
 
+    it.each([
+        { seconds: 599, offset: 0 },
+        { seconds: 601, offset: 0 },
+        { seconds: 599, offset: 1000000 },
+        { seconds: 601, offset: 1000000 },
+    ])("uses the original receipt after $seconds seconds with clock offset $offset", async ({ seconds, offset }) => {
+
+        const fetchMock = makeFetch([
+            { ok: true, status: 200, body: authorizationResponse() },
+            { ok: true, status: 200, body: tokenResponse() },
+        ]);
+        const client = newClient(fetchMock);
+        const clock = jest.spyOn(Date, "now").mockReturnValue(1000);
+        try {
+            const authorization = await client.deviceAuthorize({ applicationAnchor: "my-app" });
+            clock.mockReturnValue(1000 + seconds * 1000);
+            const sleep = jest.fn(async () => undefined);
+            const now = offset ? () => Date.now() - offset : undefined;
+            const pending = new DeviceAuthenticator(client, { sleep, now }).pollForToken(authorization);
+            if (seconds < authorization.expiresIn) {
+                await expect(pending).resolves.toEqual(tokenResponse());
+                expect(fetchMock).toHaveBeenCalledTimes(2);
+            } else {
+                await expect(pending).rejects.toBeInstanceOf(DevicePollTimeoutError);
+                expect(fetchMock).toHaveBeenCalledTimes(1);
+            }
+            expect(sleep).not.toHaveBeenCalled();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
     it("supports automatic polling without a store", async () => {
 
         const authorization = authorizationResponse();

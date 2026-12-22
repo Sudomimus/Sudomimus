@@ -65,10 +65,3 @@ public sealed record RealizeRulePayload
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? AllowedSectorSubjects { get; init; }
 }
-
-/// <summary>Legacy email-only shape. For new constraints use <see cref="RealizeRulePayload.AllowedEmails"/>.</summary>
-public sealed record RealizeRuleEmailPayload
-{
-    [JsonPropertyName("allowedEmails")]
-    public required IReadOnlyList<string> AllowedEmails { get; init; }
-}

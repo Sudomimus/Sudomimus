@@ -34,7 +34,7 @@
 
 ## Repository-specific review lenses
 
-- Protected invariants: Correct JWT parsing and verification, safe handling of tokens and credentials, generated-schema consistency, and compatibility of published SDK interfaces.
+- Protected invariants: Correct JWT parsing and verification, safe handling of tokens and credentials, generated-schema consistency, and alignment of published SDK interfaces and examples with the current contracts.
 - Priority surfaces: Authentication and token handling, HTTP client behavior, session rotation and token stores, generated API models, examples, and package publishing workflows.
 - Excluded or accepted trade-offs: The core monorepo and the `specs/` submodule are outside Git inspection and mutation scope unless the user explicitly expands scope.
 

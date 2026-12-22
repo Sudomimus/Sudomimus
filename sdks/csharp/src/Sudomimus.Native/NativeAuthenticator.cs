@@ -278,7 +278,7 @@ public sealed class NativeAuthenticator
                 break;
             }
 
-            if (remaining <= _options.PollInterval)
+            if (_options.PollInterval == Timeout.InfiniteTimeSpan || remaining <= _options.PollInterval)
             {
                 await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
                 break;

@@ -51,11 +51,7 @@ from .token_store import (
     TokenStore,
 )
 
-# Backwards-compatible constructor for RSA JWKs.
-ApplicationJsonWebKey = RsaApplicationJsonWebKey
-
 __all__ = [
-    "ApplicationJsonWebKey",
     "ApplicationJwksResponse",
     "BearerError",
     "AsyncInMemoryTokenStore",

@@ -166,10 +166,22 @@ class AsyncRotatingSessionClient:
                 if pair is not None:
                     await self._client.logout(LogoutRequest(refreshToken=pair.refresh_token))
             finally:
-                # Even cancellation during the wait must leave the clear after the save.
-                if pending is not None and not pending.done():
-                    await asyncio.wait((pending,))
-                await self._store.clear()
+                # Keep the lock until cleanup finishes, even across nested timeouts.
+                cleanup = asyncio.create_task(self._clear_after_refresh(pending))
+                cancelled = None
+                while not cleanup.done():
+                    try:
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError as exc:
+                        cancelled = exc
+                cleanup.result()
+                if cancelled is not None:
+                    raise cancelled
+
+    async def _clear_after_refresh(self, pending: asyncio.Task[str] | None) -> None:
+        if pending is not None and not pending.done():
+            await asyncio.wait((pending,))
+        await self._store.clear()
 
     async def _perform_refresh(self) -> str:
         pair = await self._store.load()

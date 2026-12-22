@@ -117,7 +117,7 @@ def main() -> int:
         # the refresh token out of the store and clears the store after.
         print("\nCalling /logout ...")
         rotating.logout()
-        print("✓ Session revoked.")
+        print("✓ Signed out locally. Revocation requested.")
 
     return 0
 

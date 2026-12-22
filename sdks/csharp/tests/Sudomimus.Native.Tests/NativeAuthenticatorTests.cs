@@ -160,6 +160,7 @@ public class NativeAuthenticatorTests
     [Theory]
     [InlineData(1)]
     [InlineData(60000)]
+    [InlineData(Timeout.Infinite)]
     public async Task AuthenticateAsync_PollTimeout_Throws(int intervalMilliseconds)
     {
         var handler = new FakeHttpMessageHandler();

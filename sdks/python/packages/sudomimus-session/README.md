@@ -63,8 +63,7 @@ returned tokens together. A 503 response supplies no replacement credentials.
 
 `client.application_jwks(anchor).keys` contains `RsaApplicationJsonWebKey`
 and `MlDsa44ApplicationJsonWebKey` models. Narrow on `key.kty` before reading
-RSA's `n` and `e` or AKP's `pub`. The original `ApplicationJsonWebKey`
-constructor is available for RSA callers. For either algorithm,
+RSA's `n` and `e` or AKP's `pub`. For either algorithm,
 `resolve_application_signing_key` returns the key with its trusted identifiers,
 and `resolve_application_public_key` exports it as PEM.
 

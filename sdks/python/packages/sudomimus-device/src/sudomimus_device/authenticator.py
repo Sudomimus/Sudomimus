@@ -16,6 +16,7 @@ from ._generated.models import (
     DeviceTokenRequest,
     DeviceTokenResponse,
 )
+from ._receipts import poll_origin
 from .errors import DevicePollTimeoutError, DeviceTokenApiError
 from .models import DeviceAuthorizeResponse
 
@@ -152,9 +153,12 @@ class DeviceAuthenticator:
         store: TokenStore | None = None,
         on_poll: PollCallback | None = None,
         poll_timeout_seconds: float | None = None,
+        received_at: float | None = None,
     ) -> DeviceTokenResponse:
-        """Poll an existing device authorization session until tokens issue."""
-        schedule = _PollSchedule.start(authorization, self._now(), poll_timeout_seconds)
+        """Poll from the original receipt time in seconds on the authenticator clock."""
+        schedule = _PollSchedule.start(
+            authorization, poll_origin(authorization, self._now, received_at), poll_timeout_seconds
+        )
         return self._poll_for_token(schedule, store, on_poll)
 
     def _poll_for_token(
@@ -266,9 +270,12 @@ class AsyncDeviceAuthenticator:
         store: AsyncTokenStore | None = None,
         on_poll: AsyncPollCallback | None = None,
         poll_timeout_seconds: float | None = None,
+        received_at: float | None = None,
     ) -> DeviceTokenResponse:
-        """Poll an existing device authorization session until tokens issue."""
-        schedule = _PollSchedule.start(authorization, self._now(), poll_timeout_seconds)
+        """Poll from the original receipt time in seconds on the authenticator clock."""
+        schedule = _PollSchedule.start(
+            authorization, poll_origin(authorization, self._now, received_at), poll_timeout_seconds
+        )
         return await self._poll_for_token(schedule, store, on_poll)
 
     async def _poll_for_token(

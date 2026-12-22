@@ -16,6 +16,7 @@ from ._generated.models import (
     Error1,
     HealthResponse,
 )
+from ._receipts import record_receipt
 from .constants import PRODUCTION_BASE_URL
 from .errors import DeviceApiError, DeviceTokenApiError
 from .models import DeviceAuthorizeResponse
@@ -70,7 +71,8 @@ class DeviceClient:
         request: DeviceAuthorizeRequest,
     ) -> DeviceAuthorizeResponse:
         """Start a device authorization session."""
-        return self._post("/device-authorize", request, DeviceAuthorizeResponse)
+        authorization = self._post("/device-authorize", request, DeviceAuthorizeResponse)
+        return record_receipt(authorization)
 
     def device_token(
         self,

@@ -122,4 +122,4 @@ console.log(
 // the store and clears the store afterwards.
 console.log("\nCalling /logout ...");
 await rotating.logout();
-console.log("✓ Session revoked.");
+console.log("✓ Signed out locally. Revocation requested.");

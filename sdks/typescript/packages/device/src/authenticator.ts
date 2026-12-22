@@ -6,6 +6,7 @@
  */
 
 import type { TokenPair, TokenStore } from "@sudomimus/session";
+import { authorizationReceipts } from "./receipts.js";
 import type { DeviceClient } from "./client.js";
 import type {
     DeviceAuthorizeRequest,
@@ -121,14 +122,25 @@ export class DeviceAuthenticator {
     /**
      * Automatically poll an existing device authorization session. This is the
      * automatic counterpart to manually catching `DeviceTokenApiError` from
-     * `DeviceClient.deviceToken()`.
+     * `DeviceClient.deviceToken()`. For restored responses, pass
+     * `receivedAt` in milliseconds on the same clock as `now`.
      */
     public async pollForToken(
         authorization: DeviceAuthorizeResponse,
-        options: DevicePollOptions = {},
+        options: DevicePollOptions & { receivedAt?: number } = {},
     ): Promise<DeviceTokenResponse> {
 
-        return this._pollForToken(authorization, options, this._now());
+        let receivedAt = options.receivedAt;
+        if (receivedAt === undefined) {
+
+            receivedAt = authorizationReceipts.get(authorization);
+            if (receivedAt !== undefined && this._now !== Date.now) {
+
+                // Transfer the elapsed time, since the two clocks can have different origins.
+                receivedAt = this._now() - Math.max(0, Date.now() - receivedAt);
+            }
+        }
+        return this._pollForToken(authorization, options, receivedAt ?? this._now());
     }
 
     private async _pollForToken(

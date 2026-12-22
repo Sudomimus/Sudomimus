@@ -68,11 +68,6 @@ public sealed record AuthenticationRulePayload
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ConnectorAnchor { get; init; }
 
-    /// <summary>Legacy option. Leave unset for both passkey methods.</summary>
-    [JsonPropertyName("allowUsernameless")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? AllowUsernameless { get; init; }
-
     /// <summary>STEAM_TICKET: non-empty list of accepted Steam App IDs.</summary>
     [JsonPropertyName("allowedSteamAppIds")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

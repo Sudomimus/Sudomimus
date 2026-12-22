@@ -81,7 +81,7 @@ export const updateDependencies = async (dryRun: boolean): Promise<number> => {
         return 0;
     }
     const workspace = parseDocument(readFileSync(join(repositoryRoot, "pnpm-workspace.yaml"), "utf8")).toJS();
-    const ignored = workspace.updateConfig?.ignoreDependencies ?? [];
+    const ignored = workspace.update?.ignoreDeps ?? [];
     const updates = selectUpdates(outdated(), false).filter(([name]) => {
         return !ignored.includes(name);
     });

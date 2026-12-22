@@ -236,6 +236,79 @@ def test_authorize_and_poll_persists_tokens() -> None:
     assert (pair.access_token, pair.refresh_token) == ("access.jwt", "refresh.jwt")
 
 
+@pytest.mark.parametrize("seconds", [599, 601])
+def test_split_poll_from_receipt(seconds: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(200, json=_auth_json() if len(calls) == 1 else _token_json())
+
+    def no_wait(_: float) -> None:
+        pytest.fail("The first interval already elapsed.")
+
+    async def no_async_wait(seconds: float) -> None:
+        no_wait(seconds)
+
+    request = DeviceAuthorizeRequest(applicationAnchor="my-app")
+    with monkeypatch.context() as patch, _sync_client(handler) as client:
+        patch.setattr("time.monotonic", lambda: 100.0)
+        authorization = client.device_authorize(request)
+        patch.setattr("time.monotonic", lambda: 100.0 + seconds)
+        auth = DeviceAuthenticator(client, sleep=no_wait, now=lambda: float(seconds))
+        if seconds < 600:
+            assert auth.poll_for_token(authorization).accessToken == "access.jwt"
+        else:
+            with pytest.raises(DevicePollTimeoutError):
+                auth.poll_for_token(authorization)
+
+    expected = ["/device-authorize", "/device-token"] if seconds < 600 else ["/device-authorize"]
+    assert calls == expected
+    calls.clear()
+
+    async def run() -> None:
+        async with _async_client(handler) as client:
+            with monkeypatch.context() as patch:
+                patch.setattr("time.monotonic", lambda: 100.0)
+                authorization = await client.device_authorize(request)
+                patch.setattr("time.monotonic", lambda: 100.0 + seconds)
+                auth = AsyncDeviceAuthenticator(
+                    client, sleep=no_async_wait, now=lambda: float(seconds)
+                )
+                if seconds < 600:
+                    assert (await auth.poll_for_token(authorization)).accessToken == "access.jwt"
+                else:
+                    with pytest.raises(DevicePollTimeoutError):
+                        await auth.poll_for_token(authorization)
+
+    asyncio.run(run())
+    assert calls == expected
+
+
+def test_equal_responses_keep_independent_poll_deadlines(monkeypatch: pytest.MonkeyPatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = _auth_json() if request.url.path == "/device-authorize" else _token_json()
+        return httpx.Response(200, json=body)
+
+    now = 0.0
+    monkeypatch.setattr("time.monotonic", lambda: now)
+    request = DeviceAuthorizeRequest(applicationAnchor="my-app")
+    with _sync_client(handler) as client:
+        first = client.device_authorize(request)
+        now = 100.0
+        second = client.device_authorize(request)
+        restored = DeviceAuthorizeResponse.model_validate_json(first.model_dump_json())
+        assert first == second == restored
+
+        now = 601.0
+        auth = DeviceAuthenticator(client, now=lambda: now)
+        with pytest.raises(DevicePollTimeoutError):
+            auth.poll_for_token(first)
+        with pytest.raises(DevicePollTimeoutError):
+            auth.poll_for_token(restored, received_at=0.0)
+        assert auth.poll_for_token(second).accessToken == "access.jwt"
+
+
 def test_poll_for_token_without_store() -> None:
     responses = [
         httpx.Response(400, json={"error": "authorization_pending"}),

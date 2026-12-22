@@ -15,6 +15,7 @@ import type {
     DeviceTokenResponse,
     HealthResponse,
 } from "./declare.js";
+import { authorizationReceipts } from "./receipts.js";
 import { PRODUCTION_BASE_URL } from "./constants.js";
 import { DeviceApiError, DeviceTokenApiError } from "./error.js";
 
@@ -111,6 +112,7 @@ export class DeviceClient {
             throw new TypeError("Invalid device authorization response.");
         }
 
+        authorizationReceipts.set(authorization, Date.now());
         return authorization;
     }
 

@@ -13,6 +13,7 @@ from ._generated.models import (
     DeviceTokenResponse,
     HealthResponse,
 )
+from ._receipts import record_receipt
 from .client import _JSON_HEADERS, _handle, _ResponseT
 from .constants import PRODUCTION_BASE_URL
 from .models import DeviceAuthorizeResponse
@@ -63,7 +64,8 @@ class AsyncDeviceClient:
         request: DeviceAuthorizeRequest,
     ) -> DeviceAuthorizeResponse:
         """Start a device authorization session."""
-        return await self._post("/device-authorize", request, DeviceAuthorizeResponse)
+        authorization = await self._post("/device-authorize", request, DeviceAuthorizeResponse)
+        return record_receipt(authorization)
 
     async def device_token(
         self,

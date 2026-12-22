@@ -52,6 +52,10 @@ while (true) {
 Automatic polling waits for the returned interval before the first exchange.
 The authorization lifetime starts when the client receives the authorization
 response. It counts the time spent displaying the code or opening the browser.
+For split polling, pass the original client response to `pollForToken`.
+The SDK tracks elapsed time locally, even when the authenticator uses a
+different clock origin. For a restored response, pass
+`receivedAt` in milliseconds on the same clock as `now`.
 A request that is already in flight can still finish when the polling deadline
 passes. Cancel with the option `signal` to abort the request. A result that
 arrives after cancellation is discarded.
