@@ -6,6 +6,12 @@
 - `examples/` contains SDK usage examples; `docs/` contains guides and publishing documentation.
 - `specs/` is the OpenAPI contract submodule. `.github/workflows/` contains CI and package publishing workflows; the root `Makefile` provides local commands.
 
+## Example interfaces
+
+Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
+Give each action one clear place.
+Show guidance only when it adds information the interface cannot convey.
+
 ## Sources of truth
 
 - Follow `CONTRIBUTING.md` and `.agents/common-skills-policy.md`. For audit work, also follow `.agents/audit-policy.md`.
