@@ -93,7 +93,6 @@ public partial class LoginNode : Control
 
         SetBusy(false);
         _steam.Call("steamInit");
-        _statusLabel.Text = "Idle. Pick a tab and log in.";
     }
 
     private void SetBusy(bool busy)
