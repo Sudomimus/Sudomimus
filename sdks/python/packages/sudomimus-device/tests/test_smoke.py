@@ -309,6 +309,22 @@ def test_equal_responses_keep_independent_poll_deadlines(monkeypatch: pytest.Mon
         assert auth.poll_for_token(second).accessToken == "access.jwt"
 
 
+@pytest.mark.parametrize("received_at", [float("nan"), float("inf"), -float("inf")])
+def test_rejects_nonfinite_receipt_before_polling(received_at: float) -> None:
+    def unexpected_request(_: httpx.Request) -> httpx.Response:
+        pytest.fail("Invalid receipt must not start polling")
+
+    def unexpected_wait(_: float) -> None:
+        pytest.fail("Invalid receipt must not schedule a wait")
+
+    with _sync_client(unexpected_request) as client:
+        auth = DeviceAuthenticator(client, sleep=unexpected_wait)
+        with pytest.raises(ValueError, match="received_at"):
+            auth.poll_for_token(
+                DeviceAuthorizeResponse.model_validate(_auth_json()), received_at=received_at
+            )
+
+
 def test_poll_for_token_without_store() -> None:
     responses = [
         httpx.Response(400, json={"error": "authorization_pending"}),

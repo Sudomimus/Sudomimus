@@ -124,6 +124,16 @@ describe("DeviceAuthenticator", () => {
         }
     });
 
+    it.each([NaN, Infinity, -Infinity])("rejects a non-finite receipt %s before polling", async (receivedAt) => {
+
+        const fetchMock = makeFetch([]);
+        const sleep = jest.fn();
+        const authenticator = new DeviceAuthenticator(newClient(fetchMock), { sleep });
+        await expect(authenticator.pollForToken(authorizationResponse(), { receivedAt })).rejects.toThrow(RangeError);
+        expect(sleep).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("supports automatic polling without a store", async () => {
 
         const authorization = authorizationResponse();

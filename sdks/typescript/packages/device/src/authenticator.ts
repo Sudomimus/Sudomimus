@@ -131,6 +131,10 @@ export class DeviceAuthenticator {
     ): Promise<DeviceTokenResponse> {
 
         let receivedAt = options.receivedAt;
+        if (receivedAt !== undefined && !Number.isFinite(receivedAt)) {
+
+            throw new RangeError("receivedAt must be finite");
+        }
         if (receivedAt === undefined) {
 
             receivedAt = authorizationReceipts.get(authorization);

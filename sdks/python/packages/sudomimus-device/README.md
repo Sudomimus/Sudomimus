@@ -61,7 +61,7 @@ For split polling, pass the original client response to `poll_for_token`.
 The SDK tracks elapsed time for each response instance, even when the
 authenticator uses a different clock origin. If you copy or restore the
 response, pass the original `received_at` in seconds on the same clock as
-`now`.
+`now`. A non-finite receipt time raises a `ValueError` before polling.
 A request that is already in flight can still finish when the polling deadline
 passes.
 

@@ -1,5 +1,6 @@
 """Local receipt times for split Device polling."""
 
+import math
 import time
 import weakref
 from collections.abc import Callable
@@ -24,6 +25,8 @@ def poll_origin(
     received_at: float | None,
 ) -> float:
     if received_at is not None:
+        if not math.isfinite(received_at):
+            raise ValueError("received_at must be finite")
         return received_at
     receipt = _receipts.get(id(authorization))
     if receipt is None:
