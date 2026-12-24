@@ -29,6 +29,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Check the release order
+        run: |
+          order="$(python3 scripts/operation/check-publish-order.py csharp)"
+          echo "PACKAGE_ORDER=$order" >> "$GITHUB_ENV"
       - run: dotnet restore sdks/csharp/Sudomimus.slnx
       - run: dotnet test sdks/csharp/Sudomimus.slnx --no-restore --configuration Release
       - name: Sign in to NuGet with OIDC
@@ -48,7 +52,7 @@ jobs:
           else
             changed="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- sdks/csharp/src)"
           fi
-          for package in Token Session Connect Native; do
+          for package in $PACKAGE_ORDER; do
             manifest="sdks/csharp/src/Sudomimus.$package/Sudomimus.$package.csproj"
             if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || grep -Fxq "$manifest" <<< "$changed"; then
               dotnet pack "$manifest" --no-restore --configuration Release --output sdks/csharp/artifacts

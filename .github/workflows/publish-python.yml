@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check the release order
+        run: |
+          order="$(python3 scripts/operation/check-publish-order.py python)"
+          echo "PACKAGE_ORDER=$order" >> "$GITHUB_ENV"
       - run: uv sync --locked
         working-directory: sdks/python
       - run: uv run ruff check
@@ -43,7 +47,7 @@ jobs:
         run: |
           test -n "$UV_PUBLISH_TOKEN" || { echo "UV_PUBLISH_TOKEN secret is required" >&2; exit 1; }
           changed="$(git -C "$GITHUB_WORKSPACE" diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- sdks/python/packages)"
-          for package in token session connect device native django; do
+          for package in $PACKAGE_ORDER; do
             manifest="sdks/python/packages/sudomimus-$package/pyproject.toml"
             if grep -Fxq "$manifest" <<< "$changed"; then
               uv build --package "sudomimus-$package" --out-dir dist

@@ -76,6 +76,20 @@ pushing.
 
 For PyPI, set the GitHub Actions repository secret `UV_PUBLISH_TOKEN`.
 
+The [release order checker](../scripts/operation/check-publish-order.py) owns
+both package lists. The publish workflows and the local `deploy-all-python`
+and `deploy-all-csharp` targets use its output. Update the order there when
+adding a package or changing a dependency. Both CI jobs check manifests, dependency
+order, and local publish and dry-run targets on pull requests. The local C#
+release also requires Python 3.9 or later.
+
+To inspect either order offline from the repository root, use Python 3.11 or later.
+
+```sh
+python3 scripts/operation/check-publish-order.py python
+python3 scripts/operation/check-publish-order.py csharp
+```
+
 For NuGet, configure [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
 on nuget.org for the owner of the `Sudomimus.*` packages. Select GitHub Actions,
 enter repository owner `Sudomimus`, repository `Sudomimus`, and workflow file

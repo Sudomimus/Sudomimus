@@ -9,6 +9,10 @@ on:
       - "examples/csharp/**"
       - "specs"
       - ".github/workflows/ci-csharp.yml"
+      - ".github/workflows/publish-csharp.yml"
+      - "scripts/operation/check-publish-order.py"
+      - "scripts/operation/test-publish-order.py"
+      - "Makefile"
   pull_request:
     paths:
       - "sdks/csharp/**"
@@ -16,6 +20,10 @@ on:
       - "examples/csharp/**"
       - "specs"
       - ".github/workflows/ci-csharp.yml"
+      - ".github/workflows/publish-csharp.yml"
+      - "scripts/operation/check-publish-order.py"
+      - "scripts/operation/test-publish-order.py"
+      - "Makefile"
 
 defaults:
   run:
@@ -32,6 +40,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Verify the release order offline
+        working-directory: .
+        run: python3 scripts/operation/test-publish-order.py csharp
       - run: dotnet restore Sudomimus.slnx
       - run: dotnet test Sudomimus.slnx --no-restore --configuration Release
       - name: Build console example

@@ -147,11 +147,10 @@ PYTHON_DIST_DIR := $(PYTHON_SDK)/dist
 .PHONY: deploy-all-python
 deploy-all-python:
 	@test -n "$(UV_PUBLISH_TOKEN)" || (echo "ERROR: UV_PUBLISH_TOKEN env var not set" && exit 1)
-	$(MAKE) publish-token-py
-	$(MAKE) publish-session-py
-	$(MAKE) publish-connect-py
-	$(MAKE) publish-device-py
-	$(MAKE) publish-native-py
+	@set -e; order="$$(uv run --project $(PYTHON_SDK) --no-sync python scripts/operation/check-publish-order.py python)"; \
+	for package in $$order; do \
+		$(MAKE) publish-$$package-py; \
+	done
 
 .PHONY: clean-build-py
 clean-build-py:
@@ -219,6 +218,17 @@ publish-dry-run-session-py: build-session-py
 	@ls -la $(PYTHON_DIST_DIR)/sudomimus_session-*
 	@echo ""
 	@echo "Inspect the artifacts above. To publish: make publish-session-py"
+
+.PHONY: publish-dry-run-django-py
+publish-dry-run-django-py: build-django-py
+	@ls -la $(PYTHON_DIST_DIR)/sudomimus_django-*
+	@echo ""
+	@echo "Inspect the artifacts above. To publish: make publish-django-py"
+
+.PHONY: publish-django-py
+publish-django-py: build-django-py
+	@test -n "$(UV_PUBLISH_TOKEN)" || (echo "ERROR: UV_PUBLISH_TOKEN env var not set" && exit 1)
+	cd $(PYTHON_SDK) && uv publish dist/sudomimus_django-*
 
 .PHONY: publish-token-py
 publish-token-py: build-token-py
@@ -351,10 +361,10 @@ pack-session-cs:
 .PHONY: deploy-all-csharp
 deploy-all-csharp:
 	@test -n "$(NUGET_API_KEY)" || (echo "ERROR: NUGET_API_KEY env var not set" && exit 1)
-	$(MAKE) publish-token-cs
-	$(MAKE) publish-connect-cs
-	$(MAKE) publish-session-cs
-	$(MAKE) publish-native-cs
+	@set -e; order="$$(python3 scripts/operation/check-publish-order.py csharp)"; \
+	for package in $$order; do \
+		$(MAKE) publish-$$(printf '%s' "$$package" | tr '[:upper:]' '[:lower:]')-cs; \
+	done
 
 .PHONY: publish-dry-run-token-cs
 publish-dry-run-token-cs: pack-token-cs
