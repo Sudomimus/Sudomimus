@@ -292,16 +292,14 @@ export class SessionClient {
 
     private async _tryReadErrorBody(response: Response): Promise<SessionApiErrorBody | undefined> {
 
-        const text: string = await response.text();
-
-        if (text.length === 0) {
-
-            return undefined;
-        }
-
         try {
 
-            return JSON.parse(text) as SessionApiErrorBody;
+            const body: unknown = await response.json();
+            if (body === null || typeof body !== "object" || Array.isArray(body)) {
+
+                return undefined;
+            }
+            return body as SessionApiErrorBody;
         } catch {
 
             return undefined;

@@ -135,6 +135,30 @@ test.each([
     expect(session.logout).toHaveBeenCalledTimes(1);
 });
 
+test("refresh retries a transport failure but clears the session after a 401 with an interrupted body", async () => {
+    const store = new MemoryWebAuthStore();
+    await store.putSession("key", {
+        subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
+    }, 600);
+    const fetch = jest.fn()
+        .mockRejectedValueOnce(new TypeError("offline"))
+        .mockImplementationOnce(() => new Response(new ReadableStream({
+            start(controller) {
+                controller.error(new TypeError("body interrupted"));
+            },
+        }), { status: 401 }));
+    const web = new ConnectWeb({
+        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home", afterLogoutUrl: "/",
+        connect: {} as ConnectClient, session: new SessionClient({ fetch }), store,
+    });
+    const current = () => web.current(request("/", "GET", "sudomimus_session=key"));
+    await expect(current()).rejects.toThrow("offline");
+    await expect(current()).resolves.toBeUndefined();
+    await expect(current()).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 async function rotatingWeb() {
     const store = new MemoryWebAuthStore();
     await store.putSession("key", {

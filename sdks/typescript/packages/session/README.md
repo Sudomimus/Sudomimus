@@ -7,6 +7,10 @@ The Session `/refresh` endpoint accepts only `APPLICATION` refresh-token
 families. OIDC refresh tokens must use the OIDC `/token` endpoint; passing one
 here fails with `401 RefreshTokenInvalidType`.
 
+`SessionApiError` preserves the HTTP status even if the response body is
+empty, invalid JSON or a JSON value other than an object. In these cases
+`body` and `reason` are undefined.
+
 ```ts
 import {
     InMemoryTokenStore,

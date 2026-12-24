@@ -179,6 +179,20 @@ describe("SessionClient", () => {
         expect(parsed!.verifySignature(publicKey)).toBe(true);
     });
 
+    it.each(["", "not JSON", "null", '"expired"', "[]"])("preserves a 401 without an error object (%s)", async (rawBody) => {
+
+        const client = new SessionClient({
+            fetch: makeFetch([{ ok: false, status: 401, rawBody }]) as unknown as typeof globalThis.fetch,
+        });
+
+        await expect(client.refresh({ refreshToken: "bad" })).rejects.toMatchObject({
+            name: "SessionApiError",
+            status: 401,
+            reason: undefined,
+            body: undefined,
+        });
+    });
+
     it("throws SessionApiError with parsed reasons", async () => {
 
         const fetchMock = makeFetch([{ ok: false, status: 401, body: { reason: "RefreshTokenExpired" } }]);
