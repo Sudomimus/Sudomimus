@@ -35,12 +35,16 @@ public sealed class NativeApiException : Exception
     /// <summary>
     /// True when this is a claim-gate 403 carrying an errand recovery handoff
     /// (<see cref="NativeReason.ClaimConsentRequired"/> /
-    /// <see cref="NativeReason.RequiredClaimDataMissing"/> with an
-    /// <see cref="Errand"/> present). The recoverable failure mode: walk the
-    /// user through <see cref="Errand"/>, then retry.
+    /// <see cref="NativeReason.RequiredClaimDataMissing"/> with both
+    /// <see cref="Claims"/> and a usable <see cref="Errand"/> key and browser URL).
     /// </summary>
     public bool IsClaimGate =>
-        Errand is not null
+        StatusCode == HttpStatusCode.Forbidden
+        && Claims is not null
+        && Errand is { } errand
+        && !string.IsNullOrWhiteSpace(errand.ErrandKey)
+        && Uri.TryCreate(errand.Url, UriKind.Absolute, out var url)
+        && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
         && (string.Equals(Reason, NativeReason.ClaimConsentRequired, StringComparison.Ordinal)
             || string.Equals(Reason, NativeReason.RequiredClaimDataMissing, StringComparison.Ordinal));
 

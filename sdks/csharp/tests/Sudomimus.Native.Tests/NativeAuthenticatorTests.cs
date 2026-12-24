@@ -126,6 +126,59 @@ public class NativeAuthenticatorTests
         Assert.Single(opened);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "claims")]
+    [InlineData(HttpStatusCode.Forbidden, "errand")]
+    [InlineData(HttpStatusCode.Unauthorized, null)]
+    public async Task TryAuthenticateAsync_RejectsInvalidHandoff(HttpStatusCode status, string? omit)
+    {
+        var body = System.Text.Json.Nodes.JsonNode.Parse(Gate403)!.AsObject();
+        if (omit is not null) body.Remove(omit);
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(status, body.ToJsonString());
+        using var http = new HttpClient(handler);
+        var (auth, opened) = NewAuth(http);
+
+        var error = await Assert.ThrowsAsync<NativeApiException>(() => auth.TryAuthenticateAccessKeyAsync(Req()));
+
+        Assert.Equal(status, error.StatusCode);
+        Assert.Equal(NativeReason.ClaimConsentRequired, error.Reason);
+        Assert.False(error.IsClaimGate);
+        Assert.Empty(opened);
+        Assert.Single(handler.Requests);
+    }
+
+    [Theory]
+    [InlineData("errandKey", "")]
+    [InlineData("errandKey", "  ")]
+    [InlineData("url", null)]
+    [InlineData("url", "")]
+    [InlineData("url", "not a url")]
+    [InlineData("url", "/errand")]
+    [InlineData("url", "file:///example")]
+    public async Task InvalidErrandFields_KeepApiErrorWithoutOpeningOrPolling(string field, string? value)
+    {
+        var body = System.Text.Json.Nodes.JsonNode.Parse(Gate403)!;
+        body["errand"]![field] = value;
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.Forbidden, body.ToJsonString());
+        handler.Enqueue(HttpStatusCode.Forbidden, body.ToJsonString());
+        using var http = new HttpClient(handler);
+        var (auth, opened) = NewAuth(http);
+
+        var automatic = await Assert.ThrowsAsync<NativeApiException>(() => auth.AuthenticateAccessKeyAsync(Req()));
+        var manual = await Assert.ThrowsAsync<NativeApiException>(() => auth.TryAuthenticateAccessKeyAsync(Req()));
+
+        foreach (var error in new[] { automatic, manual })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, error.StatusCode);
+            Assert.Equal(NativeReason.ClaimConsentRequired, error.Reason);
+            Assert.False(error.IsClaimGate);
+        }
+        Assert.Empty(opened);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
     [Fact]
     public async Task AuthenticateAsync_NonClaimGate_Bubbles_DoesNotOpenBrowser()
     {

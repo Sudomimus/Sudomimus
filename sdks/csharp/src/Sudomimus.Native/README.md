@@ -87,7 +87,12 @@ direct-issue cannot prompt — it returns a `403` whose body carries an **errand
 handoff**: a short-lived browser URL where the user grants consent / completes
 the missing data. After they finish, retrying direct-issue succeeds.
 
-You can drive this by hand off `NativeApiException` …
+`IsClaimGate` requires HTTP 403, a claim-gate reason and both `claims` and
+`errand`. The handoff needs a nonblank errand key and an absolute HTTP or
+HTTPS URL. Otherwise the authenticator propagates the API error without
+opening a browser.
+
+To handle the response directly, catch `NativeApiException`.
 
 ```csharp
 catch (NativeApiException ex) when (ex.IsClaimGate)
@@ -98,7 +103,7 @@ catch (NativeApiException ex) when (ex.IsClaimGate)
 }
 ```
 
-… or let **`NativeAuthenticator`** run the loop for you. It does not open the
+**`NativeAuthenticator`** can also run the loop for you. It does not open the
 browser itself (the SDK can't know your host) — it calls the `OpenUrl` callback
 you supply (Godot `OS.ShellOpen`, Unity `Application.OpenURL`, console
 `Process.Start`). Two invocation styles:
