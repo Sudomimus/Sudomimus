@@ -186,6 +186,9 @@ catalogs:
     '@inquirer/checkbox':
       specifier: 6.0.0
       version: 6.0.0
+    '@stylistic/eslint-plugin':
+      specifier: 6.1.0
+      version: 6.1.0
     '@sudoo/jwt':
       specifier: 3.6.0
       version: 3.6.0
@@ -235,6 +238,9 @@ importers:
       '@inquirer/checkbox':
         specifier: 'catalog:'
         version: 6.0.0(@types/node@26.6.11)
+      '@stylistic/eslint-plugin':
+        specifier: 'catalog:'
+        version: 6.1.0(eslint@10.16.0(supports-color@10.2.2))
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
@@ -975,6 +981,18 @@ packages:
 
   '@sinonjs/fake-timers@15.5.0':
     resolution: {integrity: sha512-i7HpIYIsUmdSTQbtBjs2b3VqMgDsVDWfzVPV3MuUrXVqJNZmzFB8YJeM9SPms2bGg5zg7HvKH31sPS1WoLLRFg==}
+
+  '@stylistic/eslint-plugin@6.1.0':
+    resolution: {integrity: sha512-U6X+5shXSFpniAR4Pi4O+ccDxscyky6obXKd+O5P8pGPkGwo4vTdsXynA0ldCi4lwpEPdDLtZbAsci+AnpMvXw==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+    peerDependencies:
+      eslint: ^9.0.0 || ^10.0.0
+      oxlint: ^1.55.0
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+      oxlint:
+        optional: true
 
   '@sudoo/jwt-config@1.3.0':
     resolution: {integrity: sha512-BqP0E0my8dsgMxNfC4BvZ2BLBqFoB2FLusxkUUmuJSqqbOrINNcIzTZkNHj7Ht5+3/pVPKpDPniLbqK2u9v7nw==}
@@ -2953,6 +2971,16 @@ snapshots:
   '@sinonjs/fake-timers@15.5.0':
     dependencies:
       '@sinonjs/commons': 3.0.1
+
+  '@stylistic/eslint-plugin@6.1.0(eslint@10.16.0(supports-color@10.2.2))':
+    dependencies:
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0(supports-color@10.2.2))
+      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/visitor-keys': 8.75.0
+      espree: 11.2.0
+      picomatch: 4.0.7
+    optionalDependencies:
+      eslint: 10.16.0(supports-color@10.2.2)
 
   '@sudoo/jwt-config@1.3.0': {}
 

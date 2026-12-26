@@ -57,6 +57,7 @@
     },
     "devDependencies": {
         "@inquirer/checkbox": "catalog:",
+        "@stylistic/eslint-plugin": "catalog:",
         "@types/jest": "catalog:",
         "@types/node": "catalog:",
         "@typescript-eslint/eslint-plugin": "catalog:",

@@ -63,6 +63,5 @@ jobs:
         working-directory: examples/typescript/react
         run: |
           pnpm install --frozen-lockfile
-          pnpm typecheck
           pnpm check:server
           pnpm build

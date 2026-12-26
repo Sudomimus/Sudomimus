@@ -5,8 +5,30 @@
  * @description Eslint.config
  */
 
+import stylistic from "@stylistic/eslint-plugin";
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
+
+// Keep trailing commas and semicolons scoped to JavaScript syntax.
+function javascriptRule(rule) {
+    return {
+        ...rule,
+        create(context) {
+            const listeners = rule.create(context);
+            return Object.fromEntries(Object.entries(listeners).filter(([node]) =>
+                !node.startsWith("TS") && node !== "AccessorProperty"));
+        },
+    };
+}
+
+const formatting = {
+    ...stylistic,
+    rules: {
+        ...stylistic.rules,
+        "comma-dangle": javascriptRule(stylistic.rules["comma-dangle"]),
+        semi: javascriptRule(stylistic.rules.semi),
+    },
+};
 
 export default [
     {
@@ -19,6 +41,7 @@ export default [
             },
         },
         plugins: {
+            "@stylistic": formatting,
             "@typescript-eslint": typescriptEslint,
         },
         rules: {
@@ -29,7 +52,7 @@ export default [
                     argsIgnorePattern: "^_",
                 },
             ],
-            "comma-dangle": [
+            "@stylistic/comma-dangle": [
                 "error",
                 {
                     arrays: "always-multiline",
@@ -37,16 +60,18 @@ export default [
                     functions: "always-multiline",
                     imports: "always-multiline",
                     exports: "always-multiline",
+                    importAttributes: "ignore",
+                    dynamicImports: "ignore",
                 },
             ],
-            quotes: [
+            "@stylistic/quotes": [
                 "error",
                 "double",
                 {
                     avoidEscape: true,
                 },
             ],
-            semi: [
+            "@stylistic/semi": [
                 "error",
                 "always",
             ],
