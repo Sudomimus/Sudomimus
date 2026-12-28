@@ -223,7 +223,12 @@ class SessionClient:
 
 def _handle(response: httpx.Response, response_model: type[_ResponseT]) -> _ResponseT:
     if response.is_success:
-        return response_model.model_validate_json(response.content)
+        result = response_model.model_validate_json(response.content)
+        if isinstance(result, RefreshResponse) and (
+            not result.accessToken.strip() or not result.refreshToken.strip()
+        ):
+            raise ValueError("Session refresh requires nonblank access and refresh tokens.")
+        return result
     error = _try_read_error(response)
     reason = error.reason if isinstance(error, Error1) else None
     raise SessionApiError(response.status_code, reason, error)

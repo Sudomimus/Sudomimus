@@ -98,6 +98,44 @@ def test_refresh_failure_does_not_persist(status: int, reason: str) -> None:
     assert store.load() == TokenPair(access_token="a1", refresh_token="r1")
 
 
+@pytest.mark.parametrize(
+    "pair",
+    [
+        {"accessToken": "a2"},
+        {"accessToken": "a2", "refreshToken": None},
+        {"accessToken": "a2", "refreshToken": ""},
+        {"accessToken": "  ", "refreshToken": "r2"},
+    ],
+)
+def test_invalid_refresh_preserves_pair_for_logout(pair: dict[str, str | None]) -> None:
+    original = TokenPair("a1", "r1")
+    requests = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append((request.url.path, json.loads(request.content)["refreshToken"]))
+        if request.url.path == "/refresh":
+            return httpx.Response(200, json={**pair, "claims": _claims()})
+        return httpx.Response(200, json={"revoked": True})
+
+    store = InMemoryTokenStore(original)
+    rotating = RotatingSessionClient(_sync_client(handler), store)
+    with pytest.raises(ValueError):
+        rotating.refresh()
+    assert store.load() == original
+    rotating.logout()
+
+    async def run() -> None:
+        async_store = AsyncInMemoryTokenStore(original)
+        client = AsyncRotatingSessionClient(_async_client(handler), async_store)
+        with pytest.raises(ValueError):
+            await client.refresh()
+        assert await async_store.load() == original
+        await client.logout()
+
+    asyncio.run(run())
+    assert requests == [("/refresh", "r1"), ("/logout", "r1")] * 2
+
+
 def test_logout_clears_store() -> None:
     captured: dict[str, str] = {}
 

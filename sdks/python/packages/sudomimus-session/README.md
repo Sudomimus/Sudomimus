@@ -3,6 +3,11 @@
 Python SDK for the Sudomimus Session API. Use it after Connect, Device, or
 Native has issued an ordinary access/refresh token pair.
 
+A successful refresh must include both an access token and a refresh token.
+If either is missing, null or blank, the rotating client rejects the response
+and keeps the previous pair for logout. Do not automatically retry an uncertain
+rotation.
+
 The Session `/refresh` endpoint accepts only `APPLICATION` refresh-token
 families. OIDC refresh tokens must use the OIDC `/token` endpoint; passing one
 here raises `SessionApiError` with status `401` and reason
