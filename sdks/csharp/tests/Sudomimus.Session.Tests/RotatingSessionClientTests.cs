@@ -48,6 +48,28 @@ public class RotatingSessionClientTests
         Assert.Equal("r1", sent.RootElement.GetProperty("refreshToken").GetString());
     }
 
+    [Theory]
+    [InlineData("accessToken", "  ")]
+    [InlineData("refreshToken", "")]
+    [InlineData("refreshToken", null)]
+    public async Task RefreshAsync_PreservesPairForLogoutOnInvalidSuccess(string field, string? value)
+    {
+        var handler = new FakeHttpMessageHandler();
+        var body = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(RefreshJson("a2", "r2"))!;
+        body[field] = JsonSerializer.SerializeToElement(value);
+        handler.Enqueue(HttpStatusCode.OK, JsonSerializer.Serialize(body));
+        handler.Enqueue(HttpStatusCode.OK, """{ "revoked": true }""");
+        var store = new CountingStore();
+        var wrapper = new RotatingSessionClient(NewClient(handler), store);
+
+        await Assert.ThrowsAsync<JsonException>(() => wrapper.RefreshAsync());
+        Assert.Equal(0, store.Saves);
+        await wrapper.LogoutAsync();
+        Assert.Equal(2, handler.Requests.Count);
+        using var logout = JsonDocument.Parse(handler.Requests[1].Body!);
+        Assert.Equal("r1", logout.RootElement.GetProperty("refreshToken").GetString());
+    }
+
     [Fact]
     public async Task RefreshAsync_ThrowsWhenStoreIsEmpty()
     {

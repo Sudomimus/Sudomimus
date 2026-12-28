@@ -253,6 +253,12 @@ public sealed class SessionClient
             throw new SessionApiException(response.StatusCode, "EmptyResponseBody", null);
         }
 
+        if (parsed is RefreshResponse pair
+            && (string.IsNullOrWhiteSpace(pair.AccessToken) || string.IsNullOrWhiteSpace(pair.RefreshToken)))
+        {
+            throw new JsonException("Session refresh requires nonblank access and refresh tokens.");
+        }
+
         return parsed;
     }
 
