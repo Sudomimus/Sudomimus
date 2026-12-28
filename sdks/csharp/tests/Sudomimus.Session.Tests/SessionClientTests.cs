@@ -8,16 +8,28 @@ namespace Sudomimus.Session.Tests;
 
 public class SessionClientTests
 {
-    [Fact]
-    public void Constructor_NormalizesBaseUrlTrailingSlash()
+    [Theory]
+    [InlineData("https://session.example.com/")]
+    [InlineData("https://session.example.com/team/session")]
+    [InlineData("https://session.example.com/team/session/")]
+    public async Task Requests_KeepConfiguredBasePath(string baseUrl)
     {
-        using var http = new HttpClient();
-        var client = new SessionClient(new SessionClientOptions
-        {
-            BaseUrl = "https://session.example.com/",
-            HttpClient = http,
-        });
-        Assert.Equal("https://session.example.com", client.BaseUrl);
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, RefreshResponseJson("new-a", "new-r"));
+        handler.Enqueue(HttpStatusCode.OK, """{ "keys": [] }""");
+        handler.Enqueue(HttpStatusCode.OK, """{ "revoked": true }""");
+        using var http = new HttpClient(handler);
+        var client = new SessionClient(new SessionClientOptions { BaseUrl = baseUrl, HttpClient = http });
+
+        var pair = await client.RefreshAsync(new RefreshRequest { RefreshToken = "r" });
+        await client.ApplicationJwksAsync("anchor-1");
+        await client.LogoutAsync(new LogoutRequest { RefreshToken = pair.RefreshToken });
+
+        var expectedBase = baseUrl.TrimEnd('/');
+        Assert.Equal(expectedBase, client.BaseUrl);
+        Assert.Equal($"{expectedBase}/refresh", handler.Requests[0].RequestUri!.AbsoluteUri);
+        Assert.Equal($"{expectedBase}/applications/anchor-1/jwks.json", handler.Requests[1].RequestUri!.AbsoluteUri);
+        Assert.Equal($"{expectedBase}/logout", handler.Requests[2].RequestUri!.AbsoluteUri);
     }
 
     [Fact]

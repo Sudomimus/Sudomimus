@@ -41,7 +41,9 @@ public sealed class SessionClient
             throw new ArgumentException("BaseUrl must not be null or empty.", nameof(options));
         }
 
-        _baseUrl = new Uri(options.BaseUrl.TrimEnd('/'));
+        var configured = new Uri(options.BaseUrl);
+        BaseUrl = configured.ToString().TrimEnd('/');
+        _baseUrl = new Uri(configured.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/");
         _http = options.HttpClient ?? s_defaultHttpClient;
         _clientAuth = options.ClientAuth;
         _clock = clock;
@@ -49,10 +51,10 @@ public sealed class SessionClient
     }
 
     /// <summary>Base URL the client targets (no trailing slash).</summary>
-    public string BaseUrl => _baseUrl.ToString().TrimEnd('/');
+    public string BaseUrl { get; }
 
     public Task<HealthResponse> HealthAsync(CancellationToken ct = default)
-        => GetAsync<HealthResponse>("/health", ct);
+        => GetAsync<HealthResponse>("health", ct);
 
     public async Task<ApplicationJwksResponse> ApplicationJwksAsync(
         string applicationAnchor,
@@ -69,7 +71,7 @@ public sealed class SessionClient
         var encodedAnchor = Uri.EscapeDataString(applicationAnchor);
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            new Uri(_baseUrl, $"/applications/{encodedAnchor}/jwks.json"));
+            new Uri(_baseUrl, $"applications/{encodedAnchor}/jwks.json"));
         request.Headers.Accept.ParseAdd("application/json");
         using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
         var maxAge = response.Headers.CacheControl?.MaxAge
@@ -129,31 +131,31 @@ public sealed class SessionClient
     public Task<RefreshResponse> RefreshAsync(RefreshRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return PostAsync<RefreshRequest, RefreshResponse>("/refresh", request, ct);
+        return PostAsync<RefreshRequest, RefreshResponse>("refresh", request, ct);
     }
 
     public Task<IntrospectResponse> IntrospectAsync(IntrospectRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return PostAsync<IntrospectRequest, IntrospectResponse>("/introspect", request, ct);
+        return PostAsync<IntrospectRequest, IntrospectResponse>("introspect", request, ct);
     }
 
     public Task<UserInfoResponse> UserInfoAsync(string accessToken, CancellationToken ct = default)
-        => GetWithBearerAsync<UserInfoResponse>("/userinfo", accessToken, ct);
+        => GetWithBearerAsync<UserInfoResponse>("userinfo", accessToken, ct);
 
     public Task<ClaimStateResponse> ClaimStateAsync(string accessToken, CancellationToken ct = default)
-        => GetWithBearerAsync<ClaimStateResponse>("/claim-state", accessToken, ct);
+        => GetWithBearerAsync<ClaimStateResponse>("claim-state", accessToken, ct);
 
     public Task<LogoutResponse> LogoutAsync(LogoutRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return PostAsync<LogoutRequest, LogoutResponse>("/logout", request, ct);
+        return PostAsync<LogoutRequest, LogoutResponse>("logout", request, ct);
     }
 
     public Task<RevokeAllResponse> RevokeAllAsync(RevokeAllRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return PostWithClientAuthAsync<RevokeAllResponse>(nameof(RevokeAllAsync), "/revoke-all", request, ct);
+        return PostWithClientAuthAsync<RevokeAllResponse>(nameof(RevokeAllAsync), "revoke-all", request, ct);
     }
 
     private async Task<TResponse> GetAsync<TResponse>(string path, CancellationToken ct)
