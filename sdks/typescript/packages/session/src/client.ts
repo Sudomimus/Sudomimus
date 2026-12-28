@@ -174,7 +174,13 @@ export class SessionClient {
 
     public async refresh(request: RefreshRequest): Promise<RefreshResponse> {
 
-        return this._post<RefreshRequest, RefreshResponse>("/refresh", request);
+        const pair = await this._post<RefreshRequest, RefreshResponse>("/refresh", request);
+        if (typeof pair?.accessToken !== "string" || !pair.accessToken.trim()
+            || typeof pair.refreshToken !== "string" || !pair.refreshToken.trim()) {
+
+            throw new TypeError("Session refresh requires nonblank access and refresh tokens.");
+        }
+        return pair;
     }
 
     public async introspect(request: IntrospectRequest): Promise<IntrospectResponse> {

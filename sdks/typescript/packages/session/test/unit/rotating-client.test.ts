@@ -56,6 +56,28 @@ describe("RotatingSessionClient", () => {
         expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/refresh");
     });
 
+    it.each([
+        { accessToken: "a2" },
+        { accessToken: "a2", refreshToken: null },
+        { accessToken: "a2", refreshToken: "" },
+        { accessToken: "   ", refreshToken: "r2" },
+        { accessToken: 123, refreshToken: "r2" },
+    ])("keeps the previous pair for logout after an invalid 200 response %#", async (pair) => {
+
+        const fetchMock = makeFetch([
+            { ok: true, status: 200, body: { ...pair, claims } },
+            { ok: true, status: 200, body: { revoked: true } },
+        ]);
+        const store = new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" });
+        const wrapper = new RotatingSessionClient(newClient(fetchMock), store);
+
+        await expect(wrapper.refresh()).rejects.toThrow(TypeError);
+        expect(await store.load()).toEqual({ accessToken: "a1", refreshToken: "r1" });
+        await wrapper.logout();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ refreshToken: "r1" });
+    });
+
     it("throws SessionConfigError when the store is empty", async () => {
 
         const fetchMock = makeFetch([]);
@@ -85,11 +107,12 @@ describe("RotatingSessionClient", () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it("does not persist when refresh fails", async () => {
+    it.each([
+        { status: 401, reason: "RefreshTokenExpired" },
+        { status: 503, reason: "InternalServerError" },
+    ])("does not persist when refresh fails with $status", async ({ status, reason }) => {
 
-        const fetchMock = makeFetch([
-            { ok: false, status: 401, body: { reason: "RefreshTokenExpired" } },
-        ]);
+        const fetchMock = makeFetch([{ ok: false, status, body: { reason } }]);
         const store = new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" });
         const wrapper = new RotatingSessionClient(newClient(fetchMock), store);
 

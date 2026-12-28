@@ -125,9 +125,9 @@ describe("SessionClient", () => {
         expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/claim-state");
     });
 
-    it("POSTs /logout", async () => {
+    it.each([true, false])("POSTs /logout and preserves revoked=%s on HTTP 200", async (revoked) => {
 
-        const expected: LogoutResponse = { revoked: true };
+        const expected: LogoutResponse = { revoked };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
@@ -135,7 +135,11 @@ describe("SessionClient", () => {
         });
 
         await expect(client.logout({ refreshToken: "r1" })).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/logout");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe("https://session.example.com/logout");
+        expect(init.method).toBe("POST");
+        expect(JSON.parse(init.body as string)).toEqual({ refreshToken: "r1" });
     });
 
     it("requires clientAuth for /revoke-all", async () => {
