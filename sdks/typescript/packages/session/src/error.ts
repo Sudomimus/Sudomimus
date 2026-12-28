@@ -31,3 +31,13 @@ export class SessionConfigError extends Error {
         this.name = "SessionConfigError";
     }
 }
+
+/** The server reported success, but the refresh response is unusable. */
+export class SessionRefreshResponseError extends TypeError {
+
+    public constructor() {
+
+        super("Session refresh requires nonblank access and refresh tokens and complete claim states.");
+        this.name = "SessionRefreshResponseError";
+    }
+}

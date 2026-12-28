@@ -13,6 +13,7 @@ import {
     SessionApiError,
     SessionClient,
     SessionConfigError,
+    SessionRefreshResponseError,
 } from "../../src";
 import type {
     HealthResponse,
@@ -54,6 +55,16 @@ describe("SessionClient", () => {
 
         await expect(client.health()).resolves.toEqual(expected);
         expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/health");
+    });
+
+    it.each([
+        { ...claims, avatarAnimation: undefined },
+        { ...claims, email: { requirement: "OFF", state: "INVALID" } },
+        { ...claims, lastName: { requirement: "INVALID", state: "UNKNOWN" } },
+    ])("rejects incomplete or invalid claim states on refresh %#", async (invalid) => {
+        const fetch = async () => Response.json({ accessToken: "a2", refreshToken: "r2", claims: invalid });
+        const client = new SessionClient({ fetch });
+        await expect(client.refresh({ refreshToken: "r1" })).rejects.toBeInstanceOf(SessionRefreshResponseError);
     });
 
     it("POSTs /refresh", async () => {

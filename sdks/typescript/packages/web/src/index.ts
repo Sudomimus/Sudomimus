@@ -7,7 +7,7 @@
 
 import { randomUUID } from "node:crypto";
 import { ConnectApiError, ConnectClient, RETURN_METHOD, type RedeemResponse } from "@sudomimus/connect";
-import { SessionApiError, SessionClient } from "@sudomimus/session";
+import { SessionApiError, SessionClient, SessionRefreshResponseError } from "@sudomimus/session";
 import { TokenError, type AccessToken } from "@sudomimus/token";
 export { MemoryWebAuthStore } from "./memory-store.js";
 
@@ -17,22 +17,32 @@ export interface PendingLogin {
 }
 
 export interface WebSession {
+    state: "authenticated";
     subject: string;
     accessToken: string;
     refreshToken: string;
     accessExpiresAt: number;
-    reauthenticationRequired?: true;
-    /** Unverified replacement held only in server-side storage. */
-    pendingAccessToken?: string;
 }
+
+interface PendingVerification {
+    state: "pending-verification";
+    subject: string;
+    pendingAccessToken: string;
+    refreshToken: string;
+}
+
+export type StoredWebSession =
+    | WebSession
+    | PendingVerification
+    | { state: "reauthentication-required"; refreshToken: string };
 
 /** Implement with a shared, durable store in multi-instance deployments. */
 export interface WebAuthStore {
     putPending(key: string, value: PendingLogin, ttlSeconds: number): Promise<void>;
     takePending(key: string, exposureKey: string): Promise<PendingLogin | undefined>;
-    putSession(key: string, value: WebSession, ttlSeconds: number): Promise<void>;
+    putSession(key: string, value: StoredWebSession, ttlSeconds: number): Promise<void>;
     /** Execute and persist the callback atomically per session key. */
-    withSession<T>(key: string, update: (session: WebSession | undefined) => Promise<{ value: WebSession | undefined; result: T }>): Promise<T>;
+    withSession<T>(key: string, update: (session: StoredWebSession | undefined) => Promise<{ value: StoredWebSession | undefined; result: T }>): Promise<T>;
 }
 
 export interface WebAuthOptions {
@@ -126,6 +136,7 @@ export class ConnectWeb {
         const verified = await this.options.session.verifyAccessToken(issued.accessToken);
         const sessionId = randomUUID();
         await this.options.store.putSession(sessionId, {
+            state: "authenticated",
             subject: verified.body.sub,
             accessToken: issued.accessToken,
             refreshToken: issued.refreshToken,
@@ -140,51 +151,54 @@ export class ConnectWeb {
         const id = readCookie(request, SESSION_COOKIE);
         if (!id) return undefined;
         const outcome = await this.options.store.withSession<WebSession | undefined | { error: unknown }>(id, async (current) => {
-            if (!current || current.reauthenticationRequired) return { value: current, result: undefined };
-            if (current.pendingAccessToken === undefined && current.accessExpiresAt > Date.now() + 30000) {
-                return { value: current, result: current };
+            if (!current || current.state === "reauthentication-required") {
+                return { value: current, result: undefined };
             }
-            let pending = current.pendingAccessToken;
-            let refreshToken = current.refreshToken;
-            if (pending === undefined) {
+            let pending: PendingVerification;
+            if (current.state === "pending-verification") {
+                pending = current;
+            } else {
+                if (current.accessExpiresAt > Date.now() + 30000) {
+                    return { value: current, result: current };
+                }
                 try {
-                    const rotated = await this.options.session.refresh({ refreshToken });
-                    pending = rotated.accessToken;
-                    refreshToken = rotated.refreshToken;
+                    const rotated = await this.options.session.refresh({ refreshToken: current.refreshToken });
+                    pending = {
+                        state: "pending-verification",
+                        subject: current.subject,
+                        pendingAccessToken: rotated.accessToken,
+                        refreshToken: rotated.refreshToken,
+                    };
                 } catch (error) {
-                    if (error instanceof SessionApiError) {
-                        if (error.status === 401) return { value: undefined, result: undefined };
-                        if (requiresBasicTerms(error)) {
-                            return {
-                                value: { ...current, accessToken: "", reauthenticationRequired: true },
-                                result: undefined,
-                            };
-                        }
+                    if (error instanceof SessionApiError && error.status === 401) {
+                        return { value: undefined, result: undefined };
+                    }
+                    if (error instanceof SessionRefreshResponseError
+                        || (error instanceof SessionApiError && requiresBasicTerms(error))) {
+                        return {
+                            value: { state: "reauthentication-required", refreshToken: current.refreshToken },
+                            result: undefined,
+                        };
                     }
                     throw error;
                 }
             }
             let verified: AccessToken;
             try {
-                verified = await this.options.session.verifyAccessToken(pending);
+                verified = await this.options.session.verifyAccessToken(pending.pendingAccessToken);
             } catch (error) {
                 // Commit before propagating the error. The previous refresh token was consumed.
                 const rejected = error instanceof TokenError && error.code !== "INVALID_JWKS";
-                return {
-                    value: rejected ? undefined : {
-                        subject: current.subject, accessToken: "", accessExpiresAt: 0,
-                        refreshToken, pendingAccessToken: pending,
-                    },
-                    result: { error },
-                };
+                return { value: rejected ? undefined : pending, result: { error } };
             }
-            if (verified.body.sub !== current.subject) {
+            if (verified.body.sub !== pending.subject) {
                 return { value: undefined, result: { error: new Error("Session subject changed") } };
             }
-            const value = {
-                subject: current.subject,
-                accessToken: pending,
-                refreshToken,
+            const value: WebSession = {
+                state: "authenticated",
+                subject: pending.subject,
+                accessToken: pending.pendingAccessToken,
+                refreshToken: pending.refreshToken,
                 accessExpiresAt: verified.body.exp * 1000,
             };
             return { value, result: value };

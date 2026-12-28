@@ -24,7 +24,9 @@ import {
 import type {
     ApplicationJwksOptions,
     ApplicationJwksResponse,
+    ClaimRequirementStateView,
     ClaimStateResponse,
+    ClaimsStateView,
     HealthResponse,
     IntrospectRequest,
     IntrospectResponse,
@@ -39,7 +41,21 @@ import type {
     SessionApiErrorBody,
     UserInfoResponse,
 } from "./declare.js";
-import { SessionApiError, SessionConfigError } from "./error.js";
+import { SessionApiError, SessionConfigError, SessionRefreshResponseError } from "./error.js";
+
+const claimKeys: readonly (keyof ClaimsStateView)[] = ["email", "firstName", "lastName", "avatar", "avatarAnimation"];
+const requirements = new Set<ClaimRequirementStateView["requirement"]>([
+    "SYNTHETIC_ONLY", "OFF", "OPTIONAL", "REQUIRED", "SYNTHETIC_FALLBACK",
+]);
+const states = new Set<ClaimRequirementStateView["state"]>(["UNKNOWN", "GRANTED", "DENIED"]);
+
+function hasCompleteClaims(claims: ClaimsStateView): boolean {
+
+    return claimKeys.every((key) => {
+        const claim = claims?.[key];
+        return requirements.has(claim?.requirement) && states.has(claim?.state);
+    });
+}
 
 interface CachedJwks {
     readonly expiresAt: number;
@@ -176,9 +192,10 @@ export class SessionClient {
 
         const pair = await this._post<RefreshRequest, RefreshResponse>("/refresh", request);
         if (typeof pair?.accessToken !== "string" || !pair.accessToken.trim()
-            || typeof pair.refreshToken !== "string" || !pair.refreshToken.trim()) {
+            || typeof pair.refreshToken !== "string" || !pair.refreshToken.trim()
+            || !hasCompleteClaims(pair.claims)) {
 
-            throw new TypeError("Session refresh requires nonblank access and refresh tokens.");
+            throw new SessionRefreshResponseError();
         }
         return pair;
     }
@@ -232,7 +249,14 @@ export class SessionClient {
             },
             body: JSON.stringify(body),
         });
-        return this._handle<TRes>(response);
+        try {
+            return await this._handle<TRes>(response);
+        } catch (error) {
+            if (response.ok && path === "/refresh") {
+                throw new SessionRefreshResponseError();
+            }
+            throw error;
+        }
     }
 
     private async _getWithBearer<TRes>(

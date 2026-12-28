@@ -32,16 +32,27 @@ server use only; never serialize its result into a client component or page.
 When redemption requires Basic Terms or current claim consent, or the
 Inquiry's identity authority is stale, the callback clears the pending cookie
 and redirects to `reauthenticationUrl`. It defaults to `afterLogoutUrl`.
-Serve a sign-in page there with a form that POSTs to `start`. When refresh
-requires Basic Terms, `current` returns `undefined` and marks the saved
-session as requiring reauthentication. Its refresh token stays in the
-server-side store so `logout` can still revoke the session.
+Serve a sign-in page there with a form that POSTs to `start`.
 
-Persist the optional `pendingAccessToken` field in custom session stores.
-If signing keys cannot be fetched after rotation, `current` saves the replacement
-refresh token and the unverified access token separately, leaves `accessToken`
-empty and propagates the error. The next request retries verification before
-returning credentials. A rejected token or changed subject clears the session.
-Logout can revoke the replacement during an outage.
+## Stored sessions
+
+Store the complete `StoredWebSession` returned by `withSession`, including its
+`state`. Replace the record on each transition and preserve its original expiry.
+Only `authenticated` records are eligible for `current` to return as a `WebSession`.
+
+| State | Other stored fields | Behavior on the next read |
+| --- | --- | --- |
+| `authenticated` | `subject`, `accessToken`, `accessExpiresAt`, `refreshToken` | Use the verified token or refresh it near expiry. |
+| `pending-verification` | `subject`, `pendingAccessToken`, `refreshToken` | Verify the replacement and check its subject before returning credentials. |
+| `reauthentication-required` | `refreshToken` | Return `undefined` until a new sign-in. Only logout can use this token. |
+
+If a refresh request fails before a response arrives, another read can retry.
+A Basic Terms refusal or an unusable successful response, including missing
+claim states, requires a new sign-in. The previous token may have been consumed.
+
+If signing keys cannot be fetched after rotation, persist the new pair before
+propagating the error. The next read retries verification. Logout can revoke
+the replacement during the outage. A rejected token or changed subject clears
+the record.
 
 [Package release history](.changeset/history/)

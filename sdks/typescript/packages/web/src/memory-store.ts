@@ -5,12 +5,12 @@
  * @description Memory Store
  */
 
-import type { PendingLogin, WebAuthStore, WebSession } from "./index.js";
+import type { PendingLogin, StoredWebSession, WebAuthStore } from "./index.js";
 
 /** For local development and tests. Use a shared store in production. */
 export class MemoryWebAuthStore implements WebAuthStore {
     private readonly pending = new Map<string, { value: PendingLogin; expiresAt: number }>();
-    private readonly sessions = new Map<string, { value: WebSession; expiresAt: number }>();
+    private readonly sessions = new Map<string, { value: StoredWebSession; expiresAt: number }>();
     private readonly locks = new Map<string, Promise<void>>();
 
     public async putPending(key: string, value: PendingLogin, ttlSeconds: number): Promise<void> {
@@ -24,11 +24,11 @@ export class MemoryWebAuthStore implements WebAuthStore {
         return found.value;
     }
 
-    public async putSession(key: string, value: WebSession, ttlSeconds: number): Promise<void> {
+    public async putSession(key: string, value: StoredWebSession, ttlSeconds: number): Promise<void> {
         this.sessions.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
     }
 
-    public async withSession<T>(key: string, update: (session: WebSession | undefined) => Promise<{ value: WebSession | undefined; result: T }>): Promise<T> {
+    public async withSession<T>(key: string, update: (session: StoredWebSession | undefined) => Promise<{ value: StoredWebSession | undefined; result: T }>): Promise<T> {
         const previous = this.locks.get(key) ?? Promise.resolve();
         let release!: () => void;
         const next = new Promise<void>((resolve) => { release = resolve; });

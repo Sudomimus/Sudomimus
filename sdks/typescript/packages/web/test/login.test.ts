@@ -138,7 +138,7 @@ test.each([
 test("refresh retries a transport failure but clears the session after a 401 with an interrupted body", async () => {
     const store = new MemoryWebAuthStore();
     await store.putSession("key", {
-        subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
+        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
     }, 600);
     const fetch = jest.fn()
         .mockRejectedValueOnce(new TypeError("offline"))
@@ -159,10 +159,52 @@ test("refresh retries a transport failure but clears the session after a 401 wit
     expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+const inactiveClaim = { requirement: "OFF", state: "UNKNOWN" };
+const claims = {
+    email: inactiveClaim, firstName: inactiveClaim, lastName: inactiveClaim,
+    avatar: inactiveClaim, avatarAnimation: inactiveClaim,
+};
+
+test.each([
+    ["a blank refresh token", JSON.stringify({ accessToken: "new", refreshToken: " ", claims })],
+    ["missing claims", JSON.stringify({ accessToken: "new", refreshToken: "r2" })],
+    ["unreadable JSON", "{"],
+])("a successful refresh with %s requires sign-in and retains only logout authority", async (_, body) => {
+    const store = new MemoryWebAuthStore();
+    await store.putSession("key", {
+        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
+    }, 600);
+    const fetch = jest.fn()
+        .mockResolvedValueOnce(new Response(body))
+        .mockResolvedValueOnce(Response.json({ revoked: true }));
+    const web = new ConnectWeb({
+        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home", afterLogoutUrl: "/",
+        connect: {} as ConnectClient, session: new SessionClient({ baseUrl: origin, fetch }), store,
+    });
+    const cookie = "sudomimus_session=key";
+    const current = () => web.current(request("/", "GET", cookie));
+
+    expect(await current()).toBeUndefined();
+    const saved = await store.withSession("key", async (value) => ({ value, result: value }));
+    expect(saved).toEqual({
+        state: "reauthentication-required", refreshToken: "r1",
+    });
+    expect(await current()).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    await web.logout(request("/logout", "POST", cookie));
+    expect(fetch.mock.calls.map(([url, init]) => [url, JSON.parse(init.body)])).toEqual([
+        [origin + "/refresh", { refreshToken: "r1" }],
+        [origin + "/logout", { refreshToken: "r1" }],
+    ]);
+    expect(await store.withSession("key", async (value) => ({ value, result: value }))).toBeUndefined();
+});
+
 async function rotatingWeb() {
     const store = new MemoryWebAuthStore();
     await store.putSession("key", {
-        subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
+        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
     }, 600);
     const verifyAccessToken = jest.fn();
     const refresh = jest.fn().mockResolvedValue({ accessToken: "new", refreshToken: "r2" });
@@ -175,17 +217,21 @@ async function rotatingWeb() {
         store,
     });
     const current = () => web.current(request("/", "GET", "sudomimus_session=key"));
-    return { web, current, verifyAccessToken, refresh, logout };
+    return { web, current, verifyAccessToken, refresh, logout, store };
 }
 
 test("a failed key lookup retries verification without replaying the consumed refresh token", async () => {
-    const { current, verifyAccessToken, refresh } = await rotatingWeb();
+    const { current, verifyAccessToken, refresh, store } = await rotatingWeb();
     verifyAccessToken.mockRejectedValueOnce(new SessionApiError(503))
         .mockResolvedValue({ body: { sub: "subject", exp: Math.floor(Date.now() / 1000) + 3600 } });
     await expect(current()).rejects.toBeInstanceOf(SessionApiError);
+    const saved = await store.withSession("key", async (value) => ({ value, result: value }));
+    expect(saved).toEqual({
+        state: "pending-verification", subject: "subject", pendingAccessToken: "new", refreshToken: "r2",
+    });
     const recovered = await Promise.all([current(), current()]);
     for (const session of recovered) {
-        expect(session).toMatchObject({ subject: "subject", accessToken: "new", refreshToken: "r2" });
+        expect(session).toMatchObject({ state: "authenticated", subject: "subject", accessToken: "new", refreshToken: "r2" });
         expect(session).not.toHaveProperty("pendingAccessToken");
     }
     expect(refresh).toHaveBeenCalledTimes(1);

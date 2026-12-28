@@ -4,9 +4,10 @@ TypeScript SDK for the Sudomimus Session API. Use it after Connect, Device, or
 Native has issued an ordinary application access/refresh token pair.
 
 A successful refresh must include both an access token and a refresh token.
-If either is missing, null or blank, the rotating client rejects the response
-and keeps the previous pair for logout. Do not automatically retry an uncertain
-rotation.
+If the 2xx response is unreadable or either token is missing, null or blank,
+`SessionClient.refresh` throws `SessionRefreshResponseError` (a `TypeError`).
+The rotating client keeps the previous pair for logout. Require a new sign-in
+because the server may already have consumed the old refresh token.
 
 The Session `/refresh` endpoint accepts only `APPLICATION` refresh-token
 families. OIDC refresh tokens must use the OIDC `/token` endpoint; passing one
@@ -82,6 +83,10 @@ public SPKI PEM.
 
 Generated request and response types come from
 [`specs/session.yaml`](../../../../specs/session.yaml).
+
+A successful refresh must contain two nonblank tokens and a valid requirement
+and state for each of the five claims. An unreadable or incomplete success
+response raises `SessionRefreshResponseError` before the client returns credentials.
 
 On one `RotatingSessionClient`, logout waits for an active rotation to finish
 saving, then revokes the stored refresh token and clears the pair. If rotation
