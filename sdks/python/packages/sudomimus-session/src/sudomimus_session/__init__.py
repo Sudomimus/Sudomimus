@@ -40,7 +40,7 @@ from .constants import (
     CLIENT_JWT_MAX_LIFETIME_SECONDS,
     PRODUCTION_BASE_URL,
 )
-from .errors import SessionApiError, SessionConfigError
+from .errors import SessionApiError, SessionConfigError, SessionRefreshResponseError
 from .jwks import ApplicationJwksResponse
 from .rotating_client import AsyncRotatingSessionClient, RotatingSessionClient
 from .token_store import (
@@ -87,6 +87,7 @@ __all__ = [
     "SessionClientAuthWithSigner",
     "SessionConfigError",
     "SessionError",
+    "SessionRefreshResponseError",
     "TokenPair",
     "TokenStore",
     "UserInfoClaimStateView",

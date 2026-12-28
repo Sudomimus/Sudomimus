@@ -49,9 +49,15 @@ the subject matches. A token rejection clears the record and raises
 `TokenError`. A different subject clears the record and returns `None`.
 During a verification outage, `logout` can revoke the new refresh token.
 
-Persist the complete credential returned by the `update` callback, including
-`pending_access` and `refresh`. While verification is pending, `access` is
-empty and `expires` is zero. Preserve the store entry's original lifetime.
+Replace the stored `Credential` with the complete record from the `update`
+callback. Preserve the store entry's original lifetime.
+
+| State | Other stored fields | Behavior on the next read |
+| --- | --- | --- |
+| `authenticated` | `subject`, `access`, `expires`, `refresh` | Use the verified token or refresh it near expiry. |
+| `pending-verification` | `subject`, `pending_access`, `refresh` | Verify the replacement before returning the identity. |
+| `reauthentication-required` | `refresh` | Return `None` until a new sign-in. Only logout can use this token. |
+
 Commit the record or deletion before returning the callback result unchanged.
 An exception returned as a result is for the caller. Do not serialize it or
 raise it inside the transaction. Ensure a later view error cannot roll back
@@ -62,7 +68,8 @@ the credential update.
 When redemption requires Basic Terms or current claim consent, or the
 Inquiry's identity authority is stale, the callback consumes the pending login
 and redirects to `reauthentication_url`. It defaults to `after_logout_url`.
-Serve a sign-in page there with a CSRF-protected POST to `start`. When refresh
-requires Basic Terms, `current` returns `None` and marks the stored session as
-requiring reauthentication. `logout` can still revoke it with the stored
-refresh token.
+Serve a sign-in page there with a CSRF-protected POST to `start`.
+
+If a refresh request fails before a response arrives, another read can retry.
+A Basic Terms refusal or an unusable successful response, including missing
+claim states, requires a new sign-in. The previous token may have been consumed.

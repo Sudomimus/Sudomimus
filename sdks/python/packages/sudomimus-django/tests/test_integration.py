@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import django
+import httpx
 import pytest
 from django.conf import settings
 
@@ -28,7 +30,7 @@ from sudomimus_django import (  # noqa: E402
     DjangoLoginConfig,
     MemoryDjangoCredentialStore,
 )
-from sudomimus_session import SessionApiError  # noqa: E402
+from sudomimus_session import SessionApiError, SessionClient  # noqa: E402
 
 
 def _request(method: str, path: str, session=None):
@@ -145,3 +147,52 @@ def test_new_sign_in_preserves_logout_authority(status: int, reason: str) -> Non
     assert session.logout.call_args.args[0].refreshToken == "refresh-1"
     assert integration.logout(logout).status_code == 302
     session.logout.assert_called_once()
+
+
+@pytest.mark.parametrize("invalid", ["blank token", "invalid JSON", "missing claims"])
+def test_invalid_rotation_requires_sign_in_and_keeps_logout_authority(invalid: str) -> None:
+    store = MemoryDjangoCredentialStore()
+    store.put("id", {
+        "state": "authenticated", "subject": "user",
+        "access": "old", "refresh": "first", "expires": 1,
+    }, 600)
+    calls = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append((request.url.path, json.loads(request.content)))
+        if request.url.path == "/logout":
+            return httpx.Response(200, json={"revoked": True})
+        if invalid == "missing claims":
+            return httpx.Response(200, json={"accessToken": "a", "refreshToken": "second"})
+        if invalid == "invalid JSON":
+            return httpx.Response(200, content=b"{")
+        claims = {
+            name: {"requirement": "OFF", "state": "UNKNOWN"}
+            for name in ("email", "firstName", "lastName", "avatar", "avatarAnimation")
+        }
+        return httpx.Response(200, json={"accessToken": "a", "refreshToken": " ", "claims": claims})
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        integration = ConnectDjango(
+            DjangoLoginConfig("my-app", "https://example.test/auth/callback", "/home", "/"),
+            Mock(),
+            SessionClient(http_client=client),
+            store,
+        )
+        request = _request("GET", "/")
+        request.session["_sudomimus_session"] = "id"
+
+        assert integration.current(request) is None
+        assert store.update("id", lambda value: (value, value)) == {
+            "state": "reauthentication-required", "refresh": "first",
+        }
+        assert integration.current(request) is None
+        assert calls == [("/refresh", {"refreshToken": "first"})]
+
+        logout = _request("POST", "/auth/logout", request.session)
+        assert integration.logout(logout).status_code == 302
+        assert calls == [
+            ("/refresh", {"refreshToken": "first"}),
+            ("/logout", {"refreshToken": "first"}),
+        ]
+        assert store.update("id", lambda value: (value, value)) is None

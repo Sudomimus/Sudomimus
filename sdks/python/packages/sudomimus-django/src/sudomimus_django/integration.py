@@ -29,10 +29,11 @@ from sudomimus_session import (  # type: ignore[import-untyped]
     RefreshRequest,
     SessionApiError,
     SessionClient,
+    SessionRefreshResponseError,
 )
 from sudomimus_token import TokenError  # type: ignore[import-untyped]
 
-from .store import Credential, DjangoCredentialStore
+from .store import Credential, DjangoCredentialStore, PendingVerification
 
 _PENDING = "_sudomimus_pending"
 _SESSION = "_sudomimus_session"
@@ -149,6 +150,7 @@ class ConnectDjango:
         request.session.cycle_key()
         session_id = uuid.uuid4().hex
         self.store.put(session_id, {
+            "state": "authenticated",
             "subject": verified.body.sub,
             "access": issued.accessToken,
             "refresh": issued.refreshToken,
@@ -166,38 +168,49 @@ class ConnectDjango:
         def access(
             value: Credential | None,
         ) -> tuple[Credential | None, dict[str, str] | Exception | None]:
-            if value is None or value.get("reauthentication_required") is True:
+            if value is None or value["state"] == "reauthentication-required":
                 return value, None
-            pending = value.get("pending_access")
-            if pending is None and int(value["expires"]) <= time.time() + 30:
+            pending: PendingVerification
+            if value["state"] == "pending-verification":
+                pending = value
+            else:
+                if value["expires"] > time.time() + 30:
+                    return value, {"subject": value["subject"], "access_token": value["access"]}
                 try:
-                    rotated = self.session.refresh(
-                        RefreshRequest(refreshToken=str(value["refresh"]))
-                    )
-                except SessionApiError as error:
-                    if error.status == 401:
-                        return None, None
-                    if _requires_basic_terms(error):
-                        value.update(access="", reauthentication_required=True)
-                        return value, None
-                    raise
-                pending = rotated.accessToken
-                value.update(
-                    access="", expires=0, pending_access=pending, refresh=rotated.refreshToken
-                )
-            if pending is not None:
-                try:
-                    verified = self.session.verify_access_token(str(pending))
-                except TokenError as error:
-                    return None, error
-                except Exception as error:
-                    # Commit the replacement before propagating a key lookup failure.
-                    return value, error
-                if verified.body.sub != value["subject"]:
-                    return None, None
-                value.update(access=pending, expires=verified.body.exp)
-                del value["pending_access"]
-            return value, {"subject": str(value["subject"]), "access_token": str(value["access"])}
+                    rotated = self.session.refresh(RefreshRequest(refreshToken=value["refresh"]))
+                except (SessionApiError, SessionRefreshResponseError) as error:
+                    if isinstance(error, SessionApiError):
+                        if error.status == 401:
+                            return None, None
+                        if not _requires_basic_terms(error):
+                            raise
+                    return {
+                        "state": "reauthentication-required",
+                        "refresh": value["refresh"],
+                    }, None
+                pending = {
+                    "state": "pending-verification",
+                    "subject": value["subject"],
+                    "pending_access": rotated.accessToken,
+                    "refresh": rotated.refreshToken,
+                }
+
+            try:
+                verified = self.session.verify_access_token(pending["pending_access"])
+            except TokenError as error:
+                return None, error
+            except Exception as error:
+                # Commit the replacement before propagating a key lookup failure.
+                return pending, error
+            if verified.body.sub != pending["subject"]:
+                return None, None
+            return {
+                "state": "authenticated",
+                "subject": pending["subject"],
+                "access": pending["pending_access"],
+                "refresh": pending["refresh"],
+                "expires": verified.body.exp,
+            }, {"subject": pending["subject"], "access_token": pending["pending_access"]}
 
         result = self.store.update(session_id, access)
         if isinstance(result, Exception):
@@ -212,7 +225,7 @@ class ConnectDjango:
 
             def revoke(value: Credential | None) -> tuple[None, None]:
                 if value is not None:
-                    self.session.logout(LogoutRequest(refreshToken=str(value["refresh"])))
+                    self.session.logout(LogoutRequest(refreshToken=value["refresh"]))
                 return None, None
 
             self.store.update(session_id, revoke)

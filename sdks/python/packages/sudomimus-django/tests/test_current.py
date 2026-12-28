@@ -25,7 +25,10 @@ def _integration(session, store):
 @pytest.fixture
 def rotation():
     store = MemoryDjangoCredentialStore()
-    store.put("id", {"subject": "user", "access": "old", "refresh": "first", "expires": 1}, 600)
+    store.put("id", {
+        "state": "authenticated", "subject": "user",
+        "access": "old", "refresh": "first", "expires": 1,
+    }, 600)
     session = Mock()
     session.refresh.return_value = SimpleNamespace(accessToken="new", refreshToken="second")
     request = SimpleNamespace(session={"_sudomimus_session": "id"})
@@ -46,8 +49,10 @@ def test_key_lookup_failure_preserves_rotation_for_another_worker(rotation) -> N
     # Reconstruct another worker from the committed record only.
     record = store.update("id", lambda value: (value, json.dumps(value)))
     saved = json.loads(record)
-    assert saved["access"] == ""
-    assert saved["refresh"] == "second"
+    assert saved == {
+        "state": "pending-verification", "subject": "user",
+        "pending_access": "new", "refresh": "second",
+    }
     recovered = MemoryDjangoCredentialStore()
     recovered.put("id", saved, 600)
     integration = _integration(session, recovered)

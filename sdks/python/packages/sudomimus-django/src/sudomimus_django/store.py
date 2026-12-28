@@ -5,16 +5,38 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from threading import Lock
-from typing import Protocol, TypeVar
+from typing import Literal, Protocol, TypedDict, TypeVar
 
 _T = TypeVar("_T")
-Credential = dict[str, str | int]
+
+
+class AuthenticatedCredential(TypedDict):
+    state: Literal["authenticated"]
+    subject: str
+    access: str
+    refresh: str
+    expires: int
+
+
+class PendingVerification(TypedDict):
+    state: Literal["pending-verification"]
+    subject: str
+    pending_access: str
+    refresh: str
+
+
+class ReauthenticationRequired(TypedDict):
+    state: Literal["reauthentication-required"]
+    refresh: str
+
+
+Credential = AuthenticatedCredential | PendingVerification | ReauthenticationRequired
 
 
 class DjangoCredentialStore(Protocol):
     """Serialize updates per session across workers and commit before returning.
 
-    Persist all credential fields, including pending_access, with the original
+    Persist the complete replacement credential and preserve the original
     expiry of the store entry. A None credential deletes it. Return the action's
     result unchanged, even if it is an exception object.
     """

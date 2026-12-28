@@ -4,9 +4,10 @@ Python SDK for the Sudomimus Session API. Use it after Connect, Device, or
 Native has issued an ordinary access/refresh token pair.
 
 A successful refresh must include both an access token and a refresh token.
-If either is missing, null or blank, the rotating client rejects the response
-and keeps the previous pair for logout. Do not automatically retry an uncertain
-rotation.
+If the 2xx response fails validation or either token is blank, both Session
+clients raise `SessionRefreshResponseError` (a `ValueError`). The rotating
+clients keep the previous pair for logout. Require a new sign-in because
+the server may already have consumed the old refresh token.
 
 The Session `/refresh` endpoint accepts only `APPLICATION` refresh-token
 families. OIDC refresh tokens must use the OIDC `/token` endpoint; passing one
@@ -74,5 +75,9 @@ and `resolve_application_public_key` exports it as PEM.
 
 JWKS responses honor `Cache-Control: max-age` (with a 5-minute fallback). An
 unknown `kid` causes one forced refresh before `UNKNOWN_KEY_ID` is raised.
+
+A successful refresh must contain two nonblank tokens and a valid requirement
+and state for each of the five claims. An unreadable or incomplete success
+response raises `SessionRefreshResponseError` before the client returns credentials.
 
 Pydantic v2 models are generated from [`specs/session.yaml`](../../../../specs/session.yaml).

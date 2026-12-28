@@ -9,7 +9,7 @@ from typing import TypeVar
 from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sudomimus_token import (
     AccessToken,
     ApplicationVerificationKey,
@@ -41,7 +41,7 @@ from .client_auth import (
     sign_session_client_jwt,
 )
 from .constants import CLIENT_JWT_AUTH_SCHEME, DEFAULT_JWKS_CACHE_SECONDS, PRODUCTION_BASE_URL
-from .errors import SessionApiError, SessionConfigError
+from .errors import SessionApiError, SessionConfigError, SessionRefreshResponseError
 from .jwks import ApplicationJwksResponse
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
@@ -223,11 +223,18 @@ class SessionClient:
 
 def _handle(response: httpx.Response, response_model: type[_ResponseT]) -> _ResponseT:
     if response.is_success:
-        result = response_model.model_validate_json(response.content)
+        try:
+            result = response_model.model_validate_json(response.content)
+        except ValidationError:
+            if response_model is RefreshResponse:
+                raise SessionRefreshResponseError("Invalid Session refresh response.") from None
+            raise
         if isinstance(result, RefreshResponse) and (
             not result.accessToken.strip() or not result.refreshToken.strip()
         ):
-            raise ValueError("Session refresh requires nonblank access and refresh tokens.")
+            raise SessionRefreshResponseError(
+                "Session refresh requires nonblank access and refresh tokens."
+            )
         return result
     error = _try_read_error(response)
     reason = error.reason if isinstance(error, Error1) else None

@@ -30,3 +30,7 @@ class SessionApiError(Exception):
 
 class SessionConfigError(Exception):
     """Raised when a Session client is misconfigured for the requested operation."""
+
+
+class SessionRefreshResponseError(ValueError):
+    """Raised when a successful refresh response has no usable replacement pair."""
