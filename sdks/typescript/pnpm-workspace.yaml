@@ -6,19 +6,19 @@ allowBuilds:
   unrs-resolver: true
 
 catalog:
-  "@inquirer/checkbox": 6.0.0
+  "@inquirer/checkbox": 7.0.2
   "@stylistic/eslint-plugin": 6.1.0
   "@sudoo/jwt": 3.6.0
   "@sudoo/token": 1.7.0
   "@types/jest": 30.0.0
-  "@types/node": 26.6.11
-  "@typescript-eslint/eslint-plugin": 8.75.0
-  "@typescript-eslint/parser": 8.75.0
-  eslint: 10.16.0
+  "@types/node": 26.6.12
+  "@typescript-eslint/eslint-plugin": 8.77.0
+  "@typescript-eslint/parser": 8.77.0
+  eslint: 10.17.0
   jest: 30.5.2
   openapi-typescript: 7.13.0
   ts-jest: 29.4.15
-  turbo: 2.11.14
+  turbo: 2.11.17
   typescript: 6.0.3
   yaml: 2.9.1
 
