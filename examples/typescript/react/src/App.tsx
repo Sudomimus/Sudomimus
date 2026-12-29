@@ -10,17 +10,21 @@ export const App = () => {
 
     useEffect(() => {
         const controller = new AbortController();
-        fetch("/auth/me", { credentials: "same-origin", signal: controller.signal })
-            .then(async (response) => {
-                if (!response.ok) throw new Error(`Session check failed (${response.status})`);
-                return response.json() as Promise<User | null>;
-            })
-            .then((result) => {
-                if (!controller.signal.aborted) setUser(result);
-            })
-            .catch((reason: unknown) => {
-                if (!controller.signal.aborted) setError(String(reason));
-            });
+        const { signal } = controller;
+        async function checkSession() {
+            try {
+                const response = await fetch("/auth/me", { credentials: "same-origin", signal });
+                if (!response.ok) {
+                    if (!signal.aborted) setError(`Session check failed (${response.status}).`);
+                    return;
+                }
+                const result: User | null = await response.json();
+                if (!signal.aborted) setUser(result);
+            } catch {
+                if (!signal.aborted) setError("Could not check the session. Check your connection and try again.");
+            }
+        }
+        void checkSession();
         return () => controller.abort();
     }, [attempt]);
 
@@ -46,7 +50,7 @@ export const App = () => {
             )}
             {user && (
                 <>
-                    <p>Logged in as {user.subject}</p>
+                    <p>Logged in as <bdi>{user.subject}</bdi></p>
                     <form action="/auth/logout" method="post">
                         <button type="submit">Log out</button>
                     </form>

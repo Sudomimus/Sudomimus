@@ -8,14 +8,16 @@
 import { JWTToken } from "@sudoo/jwt";
 import { createHash } from "node:crypto";
 import {
-    CLIENT_JWT_AUDIENCE,
     CLIENT_JWT_AUTH_SCHEME,
+    AUTHENTICATION_METHOD,
+    REALIZE_CONSTRAINT_TYPE,
     ConnectApiError,
     ConnectClient,
     ConnectConfigError,
     RETURN_METHOD,
 } from "../../src";
 import type {
+    EstablishRequest,
     EstablishResponse,
     HealthResponse,
     InfoResponse,
@@ -40,6 +42,17 @@ const claims = {
     avatar: { requirement: "OFF", state: "UNKNOWN" },
     avatarAnimation: { requirement: "OFF", state: "UNKNOWN" },
 } as const;
+
+const expectUnsignedPost = (fetchMock: jest.Mock, path: string, body: unknown): void => {
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://connect.example.com/${path}`);
+    expect(init.method).toBe("POST");
+    const headers = new Headers(init.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.has("Authorization")).toBe(false);
+    expect(JSON.parse(init.body)).toEqual(body);
+};
 
 describe("ConnectClient", () => {
 
@@ -111,10 +124,32 @@ describe("ConnectClient", () => {
                 },
             });
 
-            const result = await client.establish({
+            const request: EstablishRequest = {
                 applicationAnchor: APPLICATION_ANCHOR,
-                returnMethods: [{ type: RETURN_METHOD.STATUS_POLL, payload: {} }],
-            });
+                authenticationConstraints: [
+                    { method: AUTHENTICATION_METHOD.PASSKEY_USERNAMELESS, payload: {} },
+                    {
+                        method: AUTHENTICATION_METHOD.GOOGLE_OAUTH,
+                        payload: { allowedHostedDomains: ["example.com"] },
+                    },
+                    {
+                        method: AUTHENTICATION_METHOD.DISCORD_OAUTH,
+                        payload: { allowedDiscordGuilds: ["123456789"] },
+                    },
+                ],
+                realizeConstraints: [
+                    {
+                        constraintType: REALIZE_CONSTRAINT_TYPE.EMAIL,
+                        payload: { allowedEmails: ["*@example.com"] },
+                    },
+                ],
+                returnMethods: [
+                    { type: RETURN_METHOD.CALLBACK, payload: { callbackUrl: "https://example.com/cb" } },
+                    { type: RETURN_METHOD.STATUS_POLL, payload: {} },
+                    { type: RETURN_METHOD.REVEAL, payload: {} },
+                ],
+            };
+            const result = await client.establish(structuredClone(request));
 
             expect(result).toEqual(expected);
             const [url, init] = fetchMock.mock.calls[0];
@@ -124,13 +159,10 @@ describe("ConnectClient", () => {
             const headers = init.headers as Record<string, string>;
             expect(headers["Content-Type"]).toBe("application/json");
             expect(headers["Accept"]).toBe("application/json");
-            expect(headers["Authorization"]).toMatch(new RegExp(`^${CLIENT_JWT_AUTH_SCHEME} `));
+            expect(headers["Authorization"]).toMatch(/^SudomimusClientJWT \S+$/);
 
             const sentBody = init.body as string;
-            expect(JSON.parse(sentBody)).toEqual({
-                applicationAnchor: APPLICATION_ANCHOR,
-                returnMethods: [{ type: "STATUS_POLL", payload: {} }],
-            });
+            expect(JSON.parse(sentBody)).toEqual(request);
 
             const jwt = headers["Authorization"].slice(CLIENT_JWT_AUTH_SCHEME.length + 1);
             const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
@@ -143,7 +175,7 @@ describe("ConnectClient", () => {
             }>(jwt);
             expect(parsed).not.toBeNull();
             expect(parsed!.body.iss).toBe(APPLICATION_ANCHOR);
-            expect(parsed!.body.aud).toBe(CLIENT_JWT_AUDIENCE);
+            expect(parsed!.body.aud).toBe("sudomimus-connect");
             expect(parsed!.body.exp - parsed!.body.iat).toBeLessThanOrEqual(60);
             expect(parsed!.body.body_sha256).toBe(sha256Base64(sentBody));
             expect(parsed!.verifySignature(publicKey)).toBe(true);
@@ -167,7 +199,8 @@ describe("ConnectClient", () => {
                 },
             });
 
-            await client.establish({ applicationAnchor: APPLICATION_ANCHOR });
+            const request: EstablishRequest = { applicationAnchor: APPLICATION_ANCHOR };
+            await client.establish(request);
 
             expect(signer).toHaveBeenCalledTimes(1);
             const [rawBody] = signer.mock.calls[0];
@@ -195,11 +228,7 @@ describe("ConnectClient", () => {
             const result = await client.statusPoll({ exposureKey: "exp", hiddenKey: "hid" });
 
             expect(result.status).toBe("PENDING");
-
-            if (result.status === "REALIZED") {
-
-                throw new Error("expected PENDING, got REALIZED");
-            }
+            expectUnsignedPost(fetchMock, "status-poll", { exposureKey: "exp", hiddenKey: "hid" });
         });
 
         it("returns a REALIZED response with a confirmationKey", async () => {
@@ -216,12 +245,8 @@ describe("ConnectClient", () => {
 
             const result = await client.statusPoll({ exposureKey: "exp", hiddenKey: "hid" });
 
-            expect(result.status).toBe("REALIZED");
-
-            if (result.status === "REALIZED") {
-
-                expect(result.confirmationKey).toBe("conf-1");
-            }
+            expect(result).toEqual(expected);
+            expectUnsignedPost(fetchMock, "status-poll", { exposureKey: "exp", hiddenKey: "hid" });
         });
     });
 
@@ -248,7 +273,9 @@ describe("ConnectClient", () => {
             });
 
             expect(result).toEqual(expected);
-            expect(fetchMock.mock.calls[0][0]).toBe("https://connect.example.com/redeem");
+            expectUnsignedPost(fetchMock, "redeem", {
+                exposureKey: "exp", hiddenKey: "hid", confirmationKey: "conf",
+            });
         });
     });
 
@@ -269,7 +296,7 @@ describe("ConnectClient", () => {
             const result = await client.info({ applicationAnchor: "anchor-1", locale: "en-US" });
 
             expect(result).toEqual(expected);
-            expect(fetchMock.mock.calls[0][0]).toBe("https://connect.example.com/info");
+            expectUnsignedPost(fetchMock, "info", { applicationAnchor: "anchor-1", locale: "en-US" });
         });
     });
 

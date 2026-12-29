@@ -100,7 +100,12 @@ describe("DeviceClient", () => {
 
         expect(result).toEqual(expected);
         expect(fetchMock.mock.calls[0][0]).toBe("https://device.example.com/device-authorize");
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
+        const init = fetchMock.mock.calls[0][1];
+        expect(init.method).toBe("POST");
+        const headers = new Headers(init.headers);
+        expect(headers.get("Content-Type")).toBe("application/json");
+        expect(headers.has("Authorization")).toBe(false);
+        expect(JSON.parse(init.body)).toEqual({
             applicationAnchor: "my-app",
         });
     });
@@ -158,7 +163,12 @@ describe("DeviceClient", () => {
 
         expect(result).toEqual(expected);
         expect(fetchMock.mock.calls[0][0]).toBe("https://device.example.com/device-token");
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
+        const init = fetchMock.mock.calls[0][1];
+        expect(init.method).toBe("POST");
+        const headers = new Headers(init.headers);
+        expect(headers.get("Content-Type")).toBe("application/json");
+        expect(headers.has("Authorization")).toBe(false);
+        expect(JSON.parse(init.body)).toEqual({
             deviceCode: "dvc_abc",
         });
     });

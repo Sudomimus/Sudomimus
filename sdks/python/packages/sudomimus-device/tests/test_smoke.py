@@ -400,6 +400,7 @@ def test_store_accessors() -> None:
 
 
 def test_async_client_and_authenticator() -> None:
+    opened: list[str] = []
     responses = [
         httpx.Response(200, json=_auth_json()),
         httpx.Response(400, json={"error": "authorization_pending"}),
@@ -411,7 +412,6 @@ def test_async_client_and_authenticator() -> None:
 
     async def run() -> tuple[str, str | None]:
         store = AsyncInMemoryTokenStore()
-        opened: list[str] = []
         sleeps: list[float] = []
 
         async def sleep(seconds: float) -> None:
@@ -433,6 +433,7 @@ def test_async_client_and_authenticator() -> None:
             return result.tokens.accessToken, pair.refresh_token if pair else None
 
     access_token, refresh_token = asyncio.run(run())
+    assert opened == ["https://sudomimus.com/device?user_code=ABCD-1234"]
     assert access_token == "access.jwt"
     assert refresh_token == "refresh.jwt"
 

@@ -190,8 +190,10 @@ def test_health() -> None:
 
 def test_async_refresh_introspect_logout_and_revoke_all() -> None:
     private_pem, _ = _keypair()
+    requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
         if request.url.path == "/refresh":
             return httpx.Response(
                 200,
@@ -199,10 +201,6 @@ def test_async_refresh_introspect_logout_and_revoke_all() -> None:
             )
         if request.url.path == "/introspect":
             return httpx.Response(200, json={"status": "active", "recommendedRecheckSeconds": 30})
-        if request.url.path == "/logout":
-            return httpx.Response(200, json={"revoked": True})
-        assert request.url.path == "/revoke-all"
-        assert request.headers["Authorization"].startswith("SudomimusClientJWT ")
         return httpx.Response(200, json={"revoked": True})
 
     auth = SessionClientAuthWithKey(application_anchor="my-app", private_key_pem=private_pem)
@@ -228,6 +226,17 @@ def test_async_refresh_introspect_logout_and_revoke_all() -> None:
     assert status == "active"
     assert revoked is True
     assert count is True
+    assert [(req.method, req.url.path, json.loads(req.content)) for req in requests] == [
+        ("POST", "/refresh", {"refreshToken": "r1"}),
+        ("POST", "/introspect", {"accessToken": "a2"}),
+        ("POST", "/logout", {"refreshToken": "r2"}),
+        ("POST", "/revoke-all", {"subject": "subject-1"}),
+    ]
+    assert all("Authorization" not in req.headers for req in requests[:3])
+    scheme, _, jwt = requests[3].headers["Authorization"].partition(" ")
+    assert scheme == "SudomimusClientJWT"
+    claims = json.loads(decode_base64url(jwt.split(".")[1]))
+    assert claims["body_sha256"] == sha256_base64(requests[3].content.decode())
 
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")

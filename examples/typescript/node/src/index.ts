@@ -24,6 +24,7 @@ import {
     InMemoryTokenStore,
     RotatingSessionClient,
     SessionClient,
+    SessionRefreshResponseError,
 } from "@sudomimus/session";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
@@ -111,15 +112,18 @@ await rotating.seed({
 });
 
 console.log("\nCalling /refresh ...");
-const rotatedAccessToken: string = await rotating.refresh();
-console.log(
-    `✓ Rotated. accessToken changed=${rotatedAccessToken !== redeemed.accessToken}`,
-);
+try {
+    const rotatedAccessToken: string = await rotating.refresh();
+    console.log(
+        `✓ Rotated. accessToken changed=${rotatedAccessToken !== redeemed.accessToken}`,
+    );
+} catch (error) {
+    if (!(error instanceof SessionRefreshResponseError)) throw error;
+    console.error("Invalid refresh response. Sign in again.");
+    process.exitCode = 1;
+}
 
-// Tear the session back down. Possession of the (current, just-rotated)
-// refresh token authorizes the revocation, so no client-auth JWT is
-// needed. RotatingSessionClient.logout pulls the refresh token out of
-// the store and clears the store afterwards.
+// After an uncertain rotation, only use the saved pair for logout.
 console.log("\nCalling /logout ...");
 await rotating.logout();
 console.log("✓ Signed out locally. Revocation requested.");

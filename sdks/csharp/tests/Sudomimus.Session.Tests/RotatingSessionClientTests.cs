@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace Sudomimus.Session.Tests;
@@ -54,10 +55,37 @@ public class RotatingSessionClientTests
     [InlineData("refreshToken", null)]
     public async Task RefreshAsync_PreservesPairForLogoutOnInvalidSuccess(string field, string? value)
     {
+        var body = JsonNode.Parse(RefreshJson("a2", "r2"))!;
+        body[field] = value;
+        await AssertInvalidRefreshAsync(body.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{")]
+    public Task RefreshAsync_RejectsUnusableJson(string body) => AssertInvalidRefreshAsync(body);
+
+    [Theory]
+    [InlineData("email", "state")]
+    [InlineData("firstName", "requirement")]
+    [InlineData("lastName", "state")]
+    [InlineData("avatar", "requirement")]
+    [InlineData("avatarAnimation", null)]
+    public async Task RefreshAsync_RejectsInvalidClaim(string claim, string? field)
+    {
+        var body = JsonNode.Parse(RefreshJson("a2", "r2"))!;
+        var claims = body["claims"]!;
+        if (field is null)
+            claims[claim] = null;
+        else
+            claims[claim]![field] = "INVALID";
+        await AssertInvalidRefreshAsync(body.ToJsonString());
+    }
+
+    private static async Task AssertInvalidRefreshAsync(string body)
+    {
         var handler = new FakeHttpMessageHandler();
-        var body = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(RefreshJson("a2", "r2"))!;
-        body[field] = JsonSerializer.SerializeToElement(value);
-        handler.Enqueue(HttpStatusCode.OK, JsonSerializer.Serialize(body));
+        handler.Enqueue(HttpStatusCode.OK, body);
         handler.Enqueue(HttpStatusCode.OK, """{ "revoked": true }""");
         var store = new CountingStore();
         var wrapper = new RotatingSessionClient(NewClient(handler), store);

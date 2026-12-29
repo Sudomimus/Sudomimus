@@ -2,100 +2,99 @@
 
 [ext_resource type="Script" path="res://LoginNode.cs" id="1_login"]
 
-[node name="LoginScene" type="Control"]
+[node name="LoginScene" type="ScrollContainer"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+follow_focus = true
 script = ExtResource("1_login")
 
-[node name="VBox" type="VBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -260.0
-offset_top = -240.0
-offset_right = 260.0
-offset_bottom = 240.0
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
-[node name="AnchorLabel" type="Label" parent="VBox"]
+[node name="VBox" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+
+[node name="AnchorLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
 text = "Application anchor:"
 
-[node name="AnchorInput" type="LineEdit" parent="VBox"]
+[node name="AnchorInput" type="LineEdit" parent="Center/VBox"]
 layout_mode = 2
 placeholder_text = "anchor-..."
 
-[node name="Tabs" type="TabContainer" parent="VBox"]
+[node name="Tabs" type="TabContainer" parent="Center/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 260)
 
-[node name="Steam" type="VBoxContainer" parent="VBox/Tabs"]
+[node name="Steam" type="VBoxContainer" parent="Center/VBox/Tabs"]
 layout_mode = 2
 
-[node name="SteamInfo" type="Label" parent="VBox/Tabs/Steam"]
+[node name="SteamInfo" type="Label" parent="Center/VBox/Tabs/Steam"]
 layout_mode = 2
 text = "Acquires a Steam Web API ticket via GodotSteam (identity \"sudomimus\") and exchanges it for tokens."
-autowrap_mode = 2
+autowrap_mode = 3
 
-[node name="SteamLoginButton" type="Button" parent="VBox/Tabs/Steam"]
+[node name="SteamLoginButton" type="Button" parent="Center/VBox/Tabs/Steam"]
 layout_mode = 2
 text = "Login with Steam"
 
-[node name="AccessKey" type="VBoxContainer" parent="VBox/Tabs"]
+[node name="AccessKey" type="VBoxContainer" parent="Center/VBox/Tabs"]
 visible = false
 layout_mode = 2
 
-[node name="AccessKeyWarning" type="Label" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeyWarning" type="Label" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
 text = "Demo only. Real Godot games should never hold a long-lived access-key secret in the client — this tab is here so SDK consumers can exercise the access-key path end-to-end."
-autowrap_mode = 2
+autowrap_mode = 3
 
-[node name="AccessKeyIdLabel" type="Label" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeyIdLabel" type="Label" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
+autowrap_mode = 3
 text = "accessKeyIdentifier (acs_k_<UUID>):"
 
-[node name="AccessKeyIdInput" type="LineEdit" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeyIdInput" type="LineEdit" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
 placeholder_text = "acs_k_01890c5e-1234-4abc-9def-0123456789ab"
 
-[node name="AccessKeySecretLabel" type="Label" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeySecretLabel" type="Label" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
+autowrap_mode = 3
 text = "accessKeySecret (acs_t_<64 hex chars>):"
 
-[node name="AccessKeySecretInput" type="LineEdit" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeySecretInput" type="LineEdit" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
 placeholder_text = "acs_t_ + 64 lowercase hex chars"
 secret = true
 
-[node name="AccessKeyLoginButton" type="Button" parent="VBox/Tabs/AccessKey"]
+[node name="AccessKeyLoginButton" type="Button" parent="Center/VBox/Tabs/AccessKey"]
 layout_mode = 2
 text = "Login with Access Key"
 
-[node name="StatusLabel" type="Label" parent="VBox"]
+[node name="StatusLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
-autowrap_mode = 2
+autowrap_mode = 3
 
-[node name="ResultLabel" type="Label" parent="VBox"]
+[node name="ResultLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
 text = ""
-autowrap_mode = 2
+autowrap_mode = 3
 
-[node name="SessionButtons" type="HBoxContainer" parent="VBox"]
+[node name="SessionButtons" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2
 
-[node name="RefreshButton" type="Button" parent="VBox/SessionButtons"]
+[node name="RefreshButton" type="Button" parent="Center/VBox/SessionButtons"]
 layout_mode = 2
 disabled = true
 text = "Refresh token"
 
-[node name="LogoutButton" type="Button" parent="VBox/SessionButtons"]
+[node name="LogoutButton" type="Button" parent="Center/VBox/SessionButtons"]
 layout_mode = 2
 disabled = true
 text = "Logout"

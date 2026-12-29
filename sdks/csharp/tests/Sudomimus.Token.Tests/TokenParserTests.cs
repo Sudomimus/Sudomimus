@@ -62,24 +62,19 @@ public class TokenParserTests
         Assert.Equal(jwt, token.Raw);
     }
 
-    [Fact]
-    public void ParseAccessToken_ThrowsInvalidJwt_WhenBodyIsNotJson()
+    [Theory]
+    [InlineData("not-json", "Failed to deserialize JWT claims")]
+    [InlineData("null", "JWT header or body deserialized to null")]
+    public void ParseAccessToken_RejectsInvalidBodyWithValidHeader(string body, string reason)
     {
         var jwt = TestHelpers.MintRaw(
-            """{"alg":"RS256","typ":"JWT","kty":"Access"}""",
-            "not-json");
+            $$"""{"alg":"RS256","typ":"{{TokenVerifier.AccessTokenType}}","kid":"key-1"}""",
+            body);
 
+        Assert.Equal(TokenVerifier.AccessTokenType, TokenParser.PeekHeader(jwt).Type);
         var ex = Assert.Throws<TokenException>(() => TokenParser.ParseAccessToken(jwt));
         Assert.Equal(TokenErrorCode.InvalidJwt, ex.Code);
-    }
-
-    [Fact]
-    public void ParseAccessToken_ThrowsInvalidJwt_WhenBodyIsJsonNull()
-    {
-        var jwt = TestHelpers.MintRaw("""{"alg":"RS256","typ":"JWT","kty":"Access"}""", "null");
-
-        var ex = Assert.Throws<TokenException>(() => TokenParser.ParseAccessToken(jwt));
-        Assert.Equal(TokenErrorCode.InvalidJwt, ex.Code);
+        Assert.StartsWith(reason, ex.Message);
     }
 
     [Fact]

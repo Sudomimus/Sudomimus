@@ -13,3 +13,11 @@ Each directory's README lists its setup and the application rules it needs.
 
 The C# examples reference projects in this checkout. For a standalone app,
 install the corresponding NuGet packages and select compatible versions.
+
+If a successful refresh returns an unusable token pair, the CLI examples report
+the failure, request logout with the last saved credentials and exit unsuccessfully.
+Godot asks the player to sign in again and keeps Logout available. It disables
+Refresh until the next sign-in. A logout attempt cannot guarantee revocation
+after an uncertain rotation. The C# examples also treat an interrupted refresh
+or a timeout as uncertain. If logout fails, they report local sign-out without
+claiming remote revocation.

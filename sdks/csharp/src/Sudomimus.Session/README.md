@@ -8,10 +8,11 @@ gateway path prefix. A trailing slash is optional. For example, the base URL
 `https://example.com/team/session` sends refresh requests to
 `https://example.com/team/session/refresh`.
 
-A successful refresh must include both an access token and a refresh token.
-If either is missing, null or blank, the rotating client rejects the response
-and keeps the previous pair for logout. Do not automatically retry an uncertain
-rotation.
+A successful refresh requires two nonblank tokens and a recognized requirement
+and grant state for each of the five claims. A malformed success response throws
+`JsonException`. An HTTP rejection throws `SessionApiException`. The rotating
+client saves a pair only after validation. After an uncertain rotation, use the
+previous pair only for logout and sign in again.
 
 The Session `/refresh` endpoint accepts only `APPLICATION` refresh-token
 families. OIDC refresh tokens must use the OIDC `/token` endpoint; passing one

@@ -46,6 +46,7 @@ public partial class LoginNode : Control
     private Node _steam = null!;
 
     private bool _busy;
+    private bool _refreshUncertain;
     private uint _pendingTicketHandle;
     private string _pendingSteamAnchor = "";
     private SteamAgreementAcceptance? _pendingSteamAcceptance;
@@ -56,15 +57,20 @@ public partial class LoginNode : Control
 
     public override void _Ready()
     {
-        _anchorInput = GetNode<LineEdit>("VBox/AnchorInput");
-        _steamLoginButton = GetNode<Button>("VBox/Tabs/Steam/SteamLoginButton");
-        _accessKeyIdInput = GetNode<LineEdit>("VBox/Tabs/AccessKey/AccessKeyIdInput");
-        _accessKeySecretInput = GetNode<LineEdit>("VBox/Tabs/AccessKey/AccessKeySecretInput");
-        _accessKeyLoginButton = GetNode<Button>("VBox/Tabs/AccessKey/AccessKeyLoginButton");
-        _statusLabel = GetNode<Label>("VBox/StatusLabel");
-        _resultLabel = GetNode<Label>("VBox/ResultLabel");
-        _refreshButton = GetNode<Button>("VBox/SessionButtons/RefreshButton");
-        _logoutButton = GetNode<Button>("VBox/SessionButtons/LogoutButton");
+        var form = GetNode<VBoxContainer>("Center/VBox");
+        void FitForm() => form.CustomMinimumSize = new Vector2(Math.Clamp(Size.X - 32, 0, 520), 0);
+        Resized += FitForm;
+        FitForm();
+
+        _anchorInput = form.GetNode<LineEdit>("AnchorInput");
+        _steamLoginButton = form.GetNode<Button>("Tabs/Steam/SteamLoginButton");
+        _accessKeyIdInput = form.GetNode<LineEdit>("Tabs/AccessKey/AccessKeyIdInput");
+        _accessKeySecretInput = form.GetNode<LineEdit>("Tabs/AccessKey/AccessKeySecretInput");
+        _accessKeyLoginButton = form.GetNode<Button>("Tabs/AccessKey/AccessKeyLoginButton");
+        _statusLabel = form.GetNode<Label>("StatusLabel");
+        _resultLabel = form.GetNode<Label>("ResultLabel");
+        _refreshButton = form.GetNode<Button>("SessionButtons/RefreshButton");
+        _logoutButton = form.GetNode<Button>("SessionButtons/LogoutButton");
 
         _steam = GetNode("/root/Steam");
 
@@ -100,7 +106,7 @@ public partial class LoginNode : Control
         _busy = busy;
         _steamLoginButton.Disabled = busy;
         _accessKeyLoginButton.Disabled = busy;
-        _refreshButton.Disabled = busy || _rotating is null;
+        _refreshButton.Disabled = busy || _refreshUncertain || _rotating is null;
         _logoutButton.Disabled = busy || _rotating is null;
     }
 
@@ -114,7 +120,8 @@ public partial class LoginNode : Control
         var anchor = _anchorInput.Text.Trim();
         if (string.IsNullOrEmpty(anchor))
         {
-            _statusLabel.Text = "applicationAnchor is required.";
+            _statusLabel.Text = "Application anchor is required.";
+            _anchorInput.GrabFocus();
             return;
         }
 
@@ -219,8 +226,8 @@ public partial class LoginNode : Control
         var dialog = new ConfirmationDialog
         {
             Title = snapshot.Document.Title,
-            OkButtonText = "Accept and continue",
-            CancelButtonText = "Cancel",
+            OkButtonText = locale == "zh-CN" ? "同意并继续" : "Accept and continue",
+            CancelButtonText = locale == "zh-CN" ? "取消" : "Cancel",
             Exclusive = true,
         };
         dialog.AddChild(new TextEdit
@@ -228,7 +235,6 @@ public partial class LoginNode : Control
             Text = SteamTermsText.Render(snapshot),
             Editable = false,
             WrapMode = TextEdit.LineWrappingMode.Boundary,
-            CustomMinimumSize = new Vector2(560, 320),
         });
         AddChild(dialog);
         dialog.Confirmed += () =>
@@ -247,9 +253,10 @@ public partial class LoginNode : Control
             dialog.QueueFree();
             SetBusy(false);
             _statusLabel.Text = "Steam login canceled.";
+            _steamLoginButton.GrabFocus();
         };
         _statusLabel.Text = "Review the current Basic Terms.";
-        dialog.PopupCentered();
+        dialog.PopupCenteredClamped(new Vector2I(600, 400), 0.9f);
     }
 
     private async void OnAccessKeyLoginPressed()
@@ -263,9 +270,13 @@ public partial class LoginNode : Control
         var keyId = _accessKeyIdInput.Text.Trim();
         var keySecret = _accessKeySecretInput.Text.Trim();
 
-        if (string.IsNullOrEmpty(anchor) || string.IsNullOrEmpty(keyId) || string.IsNullOrEmpty(keySecret))
+        var missing = anchor.Length == 0 ? _anchorInput
+            : keyId.Length == 0 ? _accessKeyIdInput
+            : keySecret.Length == 0 ? _accessKeySecretInput : null;
+        if (missing is not null)
         {
-            _statusLabel.Text = "applicationAnchor, accessKeyIdentifier, and accessKeySecret are all required.";
+            _statusLabel.Text = "Enter the application anchor, key identifier and secret.";
+            missing.GrabFocus();
             return;
         }
 
@@ -306,7 +317,7 @@ public partial class LoginNode : Control
 
     private async void OnRefreshPressed()
     {
-        if (_busy || _rotating is null)
+        if (_busy || _refreshUncertain || _rotating is null)
         {
             return;
         }
@@ -326,6 +337,12 @@ public partial class LoginNode : Control
             _statusLabel.Text = $"Refresh rejected: {(int)ex.StatusCode} {ex.Reason ?? "(no reason)"} — please log in again.";
             _resultLabel.Text = "";
             _rotating = null;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or HttpRequestException or OperationCanceledException)
+        {
+            _refreshUncertain = true;
+            _resultLabel.Text = "";
+            _statusLabel.Text = "Refresh could not be confirmed. Log out or sign in again.";
         }
         finally
         {
@@ -352,6 +369,10 @@ public partial class LoginNode : Control
         {
             _statusLabel.Text = $"Logout server-side failed ({(int)ex.StatusCode} {ex.Reason ?? "(no reason)"}); store cleared locally.";
         }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or HttpRequestException or OperationCanceledException)
+        {
+            _statusLabel.Text = "Signed out locally. Remote revocation could not be confirmed.";
+        }
         finally
         {
             _resultLabel.Text = "";
@@ -370,6 +391,7 @@ public partial class LoginNode : Control
         var session = new SessionClient(SessionBaseUrl);
         _rotating = new RotatingSessionClient(session, new InMemoryTokenStore());
         await _rotating.SeedAsync(new TokenPair { AccessToken = login.AccessToken, RefreshToken = login.RefreshToken });
+        _refreshUncertain = false;
     }
 
     private void DisplayLoggedInUser(string accessToken, Sudomimus.Native.ClaimsStateView? claims = null)
@@ -381,14 +403,14 @@ public partial class LoginNode : Control
             // verify them with Sudomimus.Token's TokenVerifier.
             var parsed = TokenParser.ParseAccessToken(accessToken);
             _statusLabel.Text = "✓ Login successful.";
-            var text = $"subject:           {parsed.Body.Subject}";
+            var text = $"subject: {parsed.Body.Subject}";
             if (claims is not null)
             {
                 text +=
-                    $"\nclaims.email:      {claims.Email.Requirement}/{claims.Email.State}" +
-                    $"\nclaims.firstName:  {claims.FirstName.Requirement}/{claims.FirstName.State}" +
-                    $"\nclaims.lastName:   {claims.LastName.Requirement}/{claims.LastName.State}" +
-                    $"\nclaims.avatar:   {claims.Avatar.Requirement}/{claims.Avatar.State}" +
+                    $"\nclaims.email: {claims.Email.Requirement}/{claims.Email.State}" +
+                    $"\nclaims.firstName: {claims.FirstName.Requirement}/{claims.FirstName.State}" +
+                    $"\nclaims.lastName: {claims.LastName.Requirement}/{claims.LastName.State}" +
+                    $"\nclaims.avatar: {claims.Avatar.Requirement}/{claims.Avatar.State}" +
                     $"\nclaims.avatarAnimation: {claims.AvatarAnimation.Requirement}/{claims.AvatarAnimation.State}";
             }
             _resultLabel.Text = text;

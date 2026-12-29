@@ -164,11 +164,8 @@ func TestMLDSA44SPKIRejectsAlgorithmParameters(t *testing.T) {
 
 func TestApplicationJWKSRejectsInvalidKeysAndAmbiguousSelection(t *testing.T) {
 	fixtures := loadSigningFixtures(t)
-	if _, err := fixtures.JWKS.PublicKeyPEM("missing"); err == nil {
-		t.Fatal("unknown kid accepted")
-	} else {
-		assertCode(t, err, ErrUnknownKeyID)
-	}
+	_, err := fixtures.JWKS.PublicKeyPEM("missing")
+	assertCode(t, err, ErrUnknownKeyID)
 	set := ApplicationJWKS{Keys: []ApplicationJSONWebKey{fixtures.JWKS.Keys[0], fixtures.JWKS.Keys[0]}}
 	wire, err := json.Marshal(set)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"math/big"
+	"strings"
 	"testing"
 )
 
@@ -36,8 +37,8 @@ func TestApplicationJSONWebKey_PublicKeyPEM(t *testing.T) {
 }
 
 func TestApplicationJSONWebKey_PublicKeyPEMRejectsUnsupportedKeyType(t *testing.T) {
-	_, err := (ApplicationJSONWebKey{KeyType: "EC"}).PublicKeyPEM()
-	if err == nil {
-		t.Fatal("expected unsupported key type error")
+	_, err := (ApplicationJSONWebKey{KeyType: "EC", Use: "sig", KeyID: "key-1"}).PublicKeyPEM()
+	if err == nil || !strings.Contains(err.Error(), `unsupported JWK key type "EC"`) {
+		t.Fatalf("expected unsupported key type error, got %v", err)
 	}
 }

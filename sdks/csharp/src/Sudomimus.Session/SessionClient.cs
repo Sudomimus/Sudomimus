@@ -248,18 +248,33 @@ public sealed class SessionClient
         var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         var parsed = JsonSerializer.Deserialize<TResponse>(text, options ?? s_jsonOptions);
 
-        if (parsed is null)
+        if (typeof(TResponse) == typeof(RefreshResponse))
         {
-            throw new SessionApiException(response.StatusCode, "EmptyResponseBody", null);
+            ValidateRefresh(parsed as RefreshResponse);
         }
+        return parsed ?? throw new SessionApiException(response.StatusCode, "EmptyResponseBody", null);
+    }
 
-        if (parsed is RefreshResponse pair
-            && (string.IsNullOrWhiteSpace(pair.AccessToken) || string.IsNullOrWhiteSpace(pair.RefreshToken)))
+    private static void ValidateRefresh(RefreshResponse? pair)
+    {
+        if (pair is null || string.IsNullOrWhiteSpace(pair.AccessToken) || string.IsNullOrWhiteSpace(pair.RefreshToken))
         {
             throw new JsonException("Session refresh requires nonblank access and refresh tokens.");
         }
 
-        return parsed;
+        static bool ValidClaim(ClaimRequirementStateView? claim) => claim is
+        {
+            Requirement: ClaimRequirement.Off or ClaimRequirement.Optional or ClaimRequirement.Required
+                or ClaimRequirement.SyntheticOnly or ClaimRequirement.SyntheticFallback,
+            State: ClaimGrantState.Unknown or ClaimGrantState.Granted or ClaimGrantState.Denied
+        };
+
+        var claims = pair.Claims;
+        if (claims is null || !ValidClaim(claims.Email) || !ValidClaim(claims.FirstName)
+            || !ValidClaim(claims.LastName) || !ValidClaim(claims.Avatar) || !ValidClaim(claims.AvatarAnimation))
+        {
+            throw new JsonException("Session refresh requires a valid requirement and state for every claim.");
+        }
     }
 
     private static async Task<SessionErrorBody?> TryReadErrorBodyAsync(

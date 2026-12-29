@@ -34,6 +34,7 @@ from sudomimus_session import (
     InMemoryTokenStore,
     RotatingSessionClient,
     SessionClient,
+    SessionRefreshResponseError,
     TokenPair,
 )
 
@@ -108,16 +109,18 @@ def main() -> int:
         rotating.seed(TokenPair(access_token=redeemed.accessToken, refresh_token=redeemed.refreshToken))
 
         print("\nCalling /refresh ...")
-        rotated_access = rotating.refresh()
-        print(f"✓ Rotated. accessToken changed={rotated_access != redeemed.accessToken}")
-
-        # Tear the session back down. Possession of the (current,
-        # just-rotated) refresh token authorizes the revocation, so no
-        # client-auth JWT is needed. RotatingSessionClient.logout pulls
-        # the refresh token out of the store and clears the store after.
-        print("\nCalling /logout ...")
-        rotating.logout()
-        print("✓ Signed out locally. Revocation requested.")
+        try:
+            rotated_access = rotating.refresh()
+        except SessionRefreshResponseError:
+            print("Invalid refresh response. Sign in again.", file=sys.stderr)
+            return 1
+        else:
+            print(f"✓ Rotated. accessToken changed={rotated_access != redeemed.accessToken}")
+        finally:
+            # After an uncertain rotation, only use the saved pair for logout.
+            print("\nCalling /logout ...")
+            rotating.logout()
+            print("✓ Signed out locally. Revocation requested.")
 
     return 0
 

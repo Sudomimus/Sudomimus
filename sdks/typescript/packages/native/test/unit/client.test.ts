@@ -144,8 +144,10 @@ describe("NativeClient", () => {
             reason: "LegalAgreementRevisionMismatch",
             body: terms.steamConflict,
         });
-        expect(JSON.parse(fetchMock.mock.calls[1][1].body as string).agreementAcceptance)
-            .toEqual(agreementAcceptance);
+        expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body))).toEqual([
+            request,
+            { ...request, steamTicketHex: "ef01", agreementAcceptance },
+        ]);
     });
 
     describe("directIssueAccessKey", () => {
@@ -296,6 +298,8 @@ describe("NativeClient", () => {
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe("https://native.example.com/errand/ernd_courier-route-abcdef012345-seal/status");
             expect(init.method).toBe("GET");
+            expect(new Headers(init.headers).has("Authorization")).toBe(false);
+            expect(init.body).toBeUndefined();
         });
 
         it("exposes the claims view and errand handoff on a claim-gate 403", async () => {

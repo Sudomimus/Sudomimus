@@ -188,6 +188,7 @@ var sessionClient = new SessionClient(SessionBaseUrl);
 var rotating = new RotatingSessionClient(sessionClient, new InMemoryTokenStore());
 await rotating.SeedAsync(new TokenPair { AccessToken = accessToken, RefreshToken = refreshToken });
 
+var exitCode = 0;
 try
 {
     var rotatedAccessToken = await rotating.RefreshAsync();
@@ -198,13 +199,31 @@ catch (SessionApiException ex)
     Console.Error.WriteLine($"Refresh failed: {(int)ex.StatusCode} {ex.Reason ?? "(no reason)"}");
     return 4;
 }
+catch (System.Text.Json.JsonException)
+{
+    Console.Error.WriteLine("Invalid refresh response. Sign in again.");
+    exitCode = 4;
+}
+catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+{
+    Console.Error.WriteLine("Refresh could not be confirmed. Sign in again.");
+    exitCode = 4;
+}
 
 Console.WriteLine();
 Console.WriteLine("Calling /logout ...");
-await rotating.LogoutAsync();
-Console.WriteLine("✓ Signed out locally. Revocation requested.");
+try
+{
+    await rotating.LogoutAsync();
+    Console.WriteLine("✓ Signed out locally. Revocation requested.");
+}
+catch (Exception ex) when (ex is SessionApiException or System.Text.Json.JsonException or HttpRequestException or OperationCanceledException)
+{
+    Console.Error.WriteLine("Signed out locally. Remote revocation could not be confirmed.");
+    return exitCode == 0 ? 5 : exitCode;
+}
 
-return 0;
+return exitCode;
 
 static void PrintClaims(Sudomimus.Native.ClaimsStateView claims)
 {

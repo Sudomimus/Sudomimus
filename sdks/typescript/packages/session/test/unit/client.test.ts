@@ -5,9 +5,9 @@
  * @description Client.test
  */
 
+import { createHash } from "node:crypto";
 import { JWTToken } from "@sudoo/jwt";
 import {
-    CLIENT_JWT_AUDIENCE,
     CLIENT_JWT_AUTH_SCHEME,
     PRODUCTION_BASE_URL,
     SessionApiError,
@@ -35,6 +35,25 @@ const claims = {
     avatarAnimation: { requirement: "OFF", state: "UNKNOWN" },
 } as const;
 
+const expectUnsignedPost = (fetchMock: jest.Mock, path: string, body: unknown): void => {
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://session.example.com/${path}`);
+    expect(init.method).toBe("POST");
+    const headers = new Headers(init.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.has("Authorization")).toBe(false);
+    expect(JSON.parse(init.body)).toEqual(body);
+};
+
+const expectGet = (fetchMock: jest.Mock, path: string, authorization: string | null): void => {
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://session.example.com/${path}`);
+    expect(init.method).toBe("GET");
+    expect(new Headers(init.headers).get("Authorization")).toBe(authorization);
+    expect(init.body).toBeUndefined();
+};
+
 describe("SessionClient", () => {
 
     it("uses and normalizes the production base URL by default", () => {
@@ -54,7 +73,7 @@ describe("SessionClient", () => {
         });
 
         await expect(client.health()).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/health");
+        expectGet(fetchMock, "health", null);
     });
 
     it.each([
@@ -73,12 +92,12 @@ describe("SessionClient", () => {
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
+            clientAuth: { applicationAnchor: APPLICATION_ANCHOR, signer: async () => "unused.jwt" },
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
         await expect(client.refresh({ refreshToken: "r1" })).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/refresh");
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ refreshToken: "r1" });
+        expectUnsignedPost(fetchMock, "refresh", { refreshToken: "r1" });
     });
 
     it("POSTs /introspect without client auth", async () => {
@@ -90,13 +109,12 @@ describe("SessionClient", () => {
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
+            clientAuth: { applicationAnchor: APPLICATION_ANCHOR, signer: async () => "unused.jwt" },
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
         await expect(client.introspect({ accessToken: "a1" })).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/introspect");
-        expect((fetchMock.mock.calls[0][1].headers as Record<string, string>)["Authorization"])
-            .toBeUndefined();
+        expectUnsignedPost(fetchMock, "introspect", { accessToken: "a1" });
     });
 
     it("GETs /userinfo with the access token as a Bearer credential", async () => {
@@ -109,9 +127,7 @@ describe("SessionClient", () => {
         });
 
         await expect(client.userinfo("a1")).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/userinfo");
-        expect((fetchMock.mock.calls[0][1].headers as Record<string, string>)["Authorization"])
-            .toBe("Bearer a1");
+        expectGet(fetchMock, "userinfo", "Bearer a1");
     });
 
     it("GETs /claim-state with the access token as a Bearer credential", async () => {
@@ -132,8 +148,8 @@ describe("SessionClient", () => {
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
-        await expect(client.claimState("a1")).resolves.toEqual(expected);
-        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/claim-state");
+        await expect(client.claimState("a3")).resolves.toEqual(expected);
+        expectGet(fetchMock, "claim-state", "Bearer a3");
     });
 
     it.each([true, false])("POSTs /logout and preserves revoked=%s on HTTP 200", async (revoked) => {
@@ -142,15 +158,12 @@ describe("SessionClient", () => {
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
+            clientAuth: { applicationAnchor: APPLICATION_ANCHOR, signer: async () => "unused.jwt" },
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
         await expect(client.logout({ refreshToken: "r1" })).resolves.toEqual(expected);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-        const [url, init] = fetchMock.mock.calls[0];
-        expect(url).toBe("https://session.example.com/logout");
-        expect(init.method).toBe("POST");
-        expect(JSON.parse(init.body as string)).toEqual({ refreshToken: "r1" });
+        expectUnsignedPost(fetchMock, "logout", { refreshToken: "r1" });
     });
 
     it("requires clientAuth for /revoke-all", async () => {
@@ -181,16 +194,21 @@ describe("SessionClient", () => {
         await expect(client.revokeAll({ subject: "subject-1" })).resolves.toEqual(expected);
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe("https://session.example.com/revoke-all");
+        expect(init.method).toBe("POST");
+        expect(JSON.parse(init.body)).toEqual({ subject: "subject-1" });
         const headers = init.headers as Record<string, string>;
+        expect(headers["Content-Type"]).toBe("application/json");
         const jwt = headers["Authorization"].slice(CLIENT_JWT_AUTH_SCHEME.length + 1);
         const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
             iss: string;
             aud: string;
+            body_sha256: string;
         }>(jwt);
-        expect(headers["Authorization"]).toMatch(new RegExp(`^${CLIENT_JWT_AUTH_SCHEME} `));
+        expect(headers["Authorization"]).toMatch(/^SudomimusClientJWT \S+$/);
         expect(parsed).not.toBeNull();
         expect(parsed!.body.iss).toBe(APPLICATION_ANCHOR);
-        expect(parsed!.body.aud).toBe(CLIENT_JWT_AUDIENCE);
+        expect(parsed!.body.aud).toBe("sudomimus-session");
+        expect(parsed!.body.body_sha256).toBe(createHash("sha256").update(init.body).digest("base64"));
         expect(parsed!.verifySignature(publicKey)).toBe(true);
     });
 
