@@ -8,9 +8,7 @@
 import { INTROSPECT_STATUS, type RefreshResponse } from "../../src";
 
 describe("Session schema-derived types", () => {
-
     it("accepts refresh responses with claims", () => {
-
         const response: RefreshResponse = {
             accessToken: "a",
             refreshToken: "r",
@@ -27,7 +25,6 @@ describe("Session schema-derived types", () => {
     });
 
     it("exposes introspect status constants", () => {
-
         expect(INTROSPECT_STATUS.ACTIVE).toBe("active");
         expect(INTROSPECT_STATUS.NOT_FOUND).toBe("not_found");
     });

@@ -25,9 +25,7 @@ const SAMPLE_CLAIMS: ClaimsStateView = {
 };
 
 describe("Native schema-derived types", () => {
-
     it("exposes DirectIssueSteamTicketRequest with the expected fields", () => {
-
         const request: DirectIssueSteamTicketRequest = {
             applicationAnchor: "anchor-1",
             steamTicketHex: "deadbeef",
@@ -40,7 +38,6 @@ describe("Native schema-derived types", () => {
     });
 
     it("exposes DirectIssueSteamTicketResponse with token fields and claims", () => {
-
         const response: DirectIssueSteamTicketResponse = {
             applicationAnchor: "anchor-1",
             accessToken: "a-jwt",
@@ -55,12 +52,10 @@ describe("Native schema-derived types", () => {
     });
 
     it("exports the Steam ticket identity string the client SDK must use", () => {
-
         expect(STEAM_TICKET_IDENTITY).toBe("sudomimus");
     });
 
     it("exposes DirectIssueAccessKeyRequest with the expected fields", () => {
-
         const request: DirectIssueAccessKeyRequest = {
             applicationAnchor: "anchor-1",
             accessKeyIdentifier: "acs_k_01890c5e-1234-4abc-9def-0123456789ab",
@@ -73,7 +68,6 @@ describe("Native schema-derived types", () => {
     });
 
     it("exposes DirectIssueAccessKeyResponse with token fields and claims", () => {
-
         const response: DirectIssueAccessKeyResponse = {
             applicationAnchor: "anchor-1",
             accessToken: "a-jwt",
@@ -86,7 +80,6 @@ describe("Native schema-derived types", () => {
     });
 
     it("exposes the claim-gate 403 body with claims and errand handoff", () => {
-
         const denied: DirectIssueDeniedError = {
             reason: "ClaimConsentRequired",
             claims: SAMPLE_CLAIMS,
@@ -103,7 +96,6 @@ describe("Native schema-derived types", () => {
     });
 
     it("exposes ErrandStatusResponse with the polling status values", () => {
-
         const pending: ErrandStatusResponse = { status: "PENDING" };
         const completed: ErrandStatusResponse = { status: "COMPLETED" };
         const expired: ErrandStatusResponse = { status: "EXPIRED" };

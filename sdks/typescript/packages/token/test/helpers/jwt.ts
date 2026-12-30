@@ -6,33 +6,22 @@
  */
 
 import { createSign, generateKeyPairSync } from "node:crypto";
-import type {
-    AccessTokenBody,
-    PublicKeyResolver,
-    RefreshTokenBody,
-} from "../../src";
+import type { AccessTokenBody, PublicKeyResolver, RefreshTokenBody } from "../../src";
 
 export const APPLICATION_ANCHOR = "anchor-1";
 export const KEY_ID = "key-1";
 
 const base64url = (input: Buffer | string): string => {
-
     return Buffer.from(input).toString("base64url");
 };
 
-const mintToken = (
-    privateKey: string,
-    header: Record<string, unknown>,
-    body: Record<string, unknown>,
-): string => {
-
+const mintToken = (privateKey: string, header: Record<string, unknown>, body: Record<string, unknown>): string => {
     const signingInput = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(body))}`;
     const signature = createSign("RSA-SHA256").update(signingInput).sign(privateKey);
     return `${signingInput}.${base64url(signature)}`;
 };
 
 export const generateRsaKeyPair = (): { privateKey: string; publicKey: string } => {
-
     const pair = generateKeyPairSync("rsa", {
         modulusLength: 2048,
         publicKeyEncoding: { type: "spki", format: "pem" },
@@ -52,10 +41,8 @@ export const mintAccessToken = (
         body?: Partial<AccessTokenBody>;
     } = {},
 ): string => {
-
     const issuedAt = new Date();
-    const expirationAt = overrides.expirationAt
-        ?? new Date(issuedAt.getTime() + 3 * 60 * 60 * 1000);
+    const expirationAt = overrides.expirationAt ?? new Date(issuedAt.getTime() + 3 * 60 * 60 * 1000);
 
     const header = {
         alg: overrides.algorithm ?? "RS256",
@@ -78,7 +65,6 @@ export const mintRefreshToken = (
     privateKey: string,
     overrides: { tokenType?: string; audience?: string; keyId?: string } = {},
 ): string => {
-
     const issuedAt = new Date();
     const expirationAt = new Date(issuedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -100,6 +86,5 @@ export const mintRefreshToken = (
 };
 
 export const staticResolver = (publicKey: string): PublicKeyResolver => {
-
     return async () => publicKey;
 };

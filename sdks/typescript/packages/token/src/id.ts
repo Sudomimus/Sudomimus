@@ -10,7 +10,6 @@ import { createHash } from "node:crypto";
 import { TokenError } from "./error.js";
 
 export type IdTokenHeader = {
-
     readonly alg?: string;
     readonly typ?: string;
 
@@ -26,7 +25,6 @@ export type IdTokenHeader = {
  * the header `kid`), not by the application's signing key.
  */
 export type IdTokenBody = {
-
     readonly iss: string;
 
     /**
@@ -60,7 +58,6 @@ export type IdToken = JWTToken<IdTokenHeader, IdTokenBody>;
  * access token presented to `/userinfo`.
  */
 export type UserInfoResponse = {
-
     readonly sub: string;
     readonly email?: string;
     readonly email_verified?: boolean;
@@ -72,7 +69,6 @@ export type UserInfoResponse = {
 };
 
 export type VerifyIdTokenExpectations = {
-
     /** When set, the id_token `aud` must equal this client id. */
     readonly audience?: string;
 
@@ -93,7 +89,6 @@ export type VerifyIdTokenExpectations = {
 };
 
 export const parseIdToken = (jwt: string): IdToken | null => {
-
     return JWTToken.fromTokenOrNull<IdTokenHeader, IdTokenBody>(jwt);
 };
 
@@ -108,53 +103,46 @@ export const verifyIdToken = (
     platformPublicKeyPem: string,
     expectations: VerifyIdTokenExpectations = {},
 ): IdToken => {
-
     const parsed: IdToken | null = parseIdToken(jwt);
 
     if (parsed === null) {
-
         throw new TokenError("INVALID_JWT", "id_token is not a parseable JWT.");
     }
 
     const now: Date = expectations.now ?? new Date();
 
     if (typeof parsed.body.exp !== "number" || parsed.body.exp * 1000 <= now.getTime()) {
-
         throw new TokenError("EXPIRED", "id_token has expired.");
     }
 
-    if (parsed.header.alg !== "RS256" || !parsed.verifySignature(platformPublicKeyPem)) {
-
-        throw new TokenError(
-            "INVALID_SIGNATURE",
-            "id_token signature does not match the platform public key.",
-        );
+    const header: IdTokenHeader = parsed.header;
+    if (header.alg !== "RS256" || !parsed.verifySignature(platformPublicKeyPem)) {
+        throw new TokenError("INVALID_SIGNATURE", "id_token signature does not match the platform public key.");
     }
 
     if (typeof expectations.audience === "string" && parsed.body.aud !== expectations.audience) {
-
         throw new TokenError("WRONG_AUDIENCE", "id_token `aud` does not match the expected client id.");
     }
 
     if (typeof expectations.issuer === "string" && parsed.body.iss !== expectations.issuer) {
-
         throw new TokenError("WRONG_ISSUER", "id_token `iss` does not match the expected issuer.");
     }
 
     if (typeof expectations.nonce === "string" && parsed.body.nonce !== expectations.nonce) {
-
         throw new TokenError("WRONG_NONCE", "id_token `nonce` does not match the value sent at /authorize.");
     }
 
-    if (expectations.authorizationCode !== undefined
-        && !matchesCompanionHash(expectations.authorizationCode, parsed.body.c_hash)) {
-
+    if (
+        expectations.authorizationCode !== undefined &&
+        !matchesCompanionHash(expectations.authorizationCode, parsed.body.c_hash)
+    ) {
         throw new TokenError("WRONG_CODE_HASH", "id_token c_hash does not match the authorization code.");
     }
 
-    if (expectations.accessToken !== undefined
-        && !matchesCompanionHash(expectations.accessToken, parsed.body.at_hash)) {
-
+    if (
+        expectations.accessToken !== undefined &&
+        !matchesCompanionHash(expectations.accessToken, parsed.body.at_hash)
+    ) {
         throw new TokenError("WRONG_ACCESS_TOKEN_HASH", "id_token at_hash does not match the access token.");
     }
 
@@ -162,9 +150,7 @@ export const verifyIdToken = (
 };
 
 function matchesCompanionHash(value: string, claim: string | undefined): boolean {
-
     if (value.length === 0 || Buffer.byteLength(value, "utf8") !== value.length) {
-
         return false;
     }
 

@@ -27,7 +27,7 @@
     },
     "scripts": {
         "compile": "tsc --project typescript/tsconfig.compile.json",
-        "lint": "eslint src",
+        "lint": "oxlint -c ../../.oxlintrc.json .",
         "test": "jest",
         "release": "pnpm lint && pnpm test && pnpm compile",
         "release:dry-run": "SUDOMIMUS_TS_PUBLISH_TARGET=@sudomimus/web pnpm -C ../.. release:dry-run",
@@ -41,7 +41,6 @@
     "devDependencies": {
         "@types/jest": "catalog:",
         "@types/node": "catalog:",
-        "eslint": "catalog:",
         "jest": "catalog:",
         "ts-jest": "catalog:",
         "typescript": "catalog:"

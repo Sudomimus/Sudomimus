@@ -13,11 +13,7 @@ import { fileURLToPath } from "node:url";
 export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 export const run = (command: string, args: string[], options: SpawnSyncOptions = {}) => {
-    const result = spawnSync(command, args, {
-        cwd: repositoryRoot,
-        stdio: "inherit",
-        ...options,
-    });
+    const result = spawnSync(command, args, { cwd: repositoryRoot, stdio: "inherit", ...options });
     if (result.error) {
         throw result.error;
     }

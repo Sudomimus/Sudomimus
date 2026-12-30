@@ -6,16 +6,8 @@
  */
 
 import { InMemoryTokenStore } from "@sudomimus/session";
-import {
-    DeviceAuthenticator,
-    DeviceClient,
-    DevicePollTimeoutError,
-    DeviceTokenApiError,
-} from "../../src";
-import type {
-    DeviceAuthorizeResponse,
-    DeviceTokenResponse,
-} from "../../src";
+import { DeviceAuthenticator, DeviceClient, DevicePollTimeoutError, DeviceTokenApiError } from "../../src";
+import type { DeviceAuthorizeResponse, DeviceTokenResponse } from "../../src";
 import { makeFetch } from "../helpers/fetch";
 
 const authorizationResponse = (overrides: Partial<DeviceAuthorizeResponse> = {}): DeviceAuthorizeResponse => ({
@@ -43,15 +35,10 @@ const tokenResponse = (): DeviceTokenResponse => ({
 });
 
 const newClient = (fetch: jest.Mock): DeviceClient =>
-    new DeviceClient({
-        baseUrl: "https://device.example.com",
-        fetch: fetch as unknown as typeof globalThis.fetch,
-    });
+    new DeviceClient({ baseUrl: "https://device.example.com", fetch: fetch as unknown as typeof globalThis.fetch });
 
 describe("DeviceAuthenticator", () => {
-
     it("authorizes, opens the verification URL, polls, and persists tokens", async () => {
-
         const authorization = authorizationResponse();
         const tokens = tokenResponse();
         const fetchMock = makeFetch([
@@ -62,19 +49,13 @@ describe("DeviceAuthenticator", () => {
         const store = new InMemoryTokenStore();
         const openUrl = jest.fn();
         let now = 0;
-        const sleep = jest.fn(async (ms: number) => { now += ms; });
-        const progress = jest.fn();
-        const authenticator = new DeviceAuthenticator(newClient(fetchMock), {
-            store,
-            openUrl,
-            sleep,
-            now: () => now,
+        const sleep = jest.fn(async (ms: number) => {
+            now += ms;
         });
+        const progress = jest.fn();
+        const authenticator = new DeviceAuthenticator(newClient(fetchMock), { store, openUrl, sleep, now: () => now });
 
-        const result = await authenticator.authorizeAndPoll(
-            { applicationAnchor: "my-app" },
-            { onPoll: progress },
-        );
+        const result = await authenticator.authorizeAndPoll({ applicationAnchor: "my-app" }, { onPoll: progress });
 
         expect(result).toEqual({ authorization, tokens });
         expect(openUrl).toHaveBeenCalledWith(authorization.verificationUriComplete, authorization);
@@ -84,12 +65,12 @@ describe("DeviceAuthenticator", () => {
             error: "authorization_pending",
             nextIntervalSeconds: 5,
         });
-        expect(sleep.mock.calls).toEqual([[5000, undefined], [5000, undefined]]);
+        expect(sleep.mock.calls).toEqual([
+            [5000, undefined],
+            [5000, undefined],
+        ]);
         expect(sleep.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[1]);
-        expect(await store.load()).toEqual({
-            accessToken: "access.jwt",
-            refreshToken: "refresh.jwt",
-        });
+        expect(await store.load()).toEqual({ accessToken: "access.jwt", refreshToken: "refresh.jwt" });
     });
 
     it.each([
@@ -98,7 +79,6 @@ describe("DeviceAuthenticator", () => {
         { seconds: 599, offset: 1000000 },
         { seconds: 601, offset: 1000000 },
     ])("uses the original receipt after $seconds seconds with clock offset $offset", async ({ seconds, offset }) => {
-
         const fetchMock = makeFetch([
             { ok: true, status: 200, body: authorizationResponse() },
             { ok: true, status: 200, body: tokenResponse() },
@@ -125,7 +105,6 @@ describe("DeviceAuthenticator", () => {
     });
 
     it.each([NaN, Infinity, -Infinity])("rejects a non-finite receipt %s before polling", async (receivedAt) => {
-
         const fetchMock = makeFetch([]);
         const sleep = jest.fn();
         const authenticator = new DeviceAuthenticator(newClient(fetchMock), { sleep });
@@ -135,16 +114,13 @@ describe("DeviceAuthenticator", () => {
     });
 
     it("supports automatic polling without a store", async () => {
-
         const authorization = authorizationResponse();
         const tokens = tokenResponse();
         const fetchMock = makeFetch([
             { ok: false, status: 400, body: { error: "authorization_pending" } },
             { ok: true, status: 200, body: tokens },
         ]);
-        const authenticator = new DeviceAuthenticator(newClient(fetchMock), {
-            sleep: async () => undefined,
-        });
+        const authenticator = new DeviceAuthenticator(newClient(fetchMock), { sleep: async () => undefined });
 
         const result = await authenticator.pollForToken(authorization);
 
@@ -152,7 +128,6 @@ describe("DeviceAuthenticator", () => {
     });
 
     it("honors slow_down interval updates", async () => {
-
         const authorization = authorizationResponse({ interval: 2 });
         const tokens = tokenResponse();
         const fetchMock = makeFetch([
@@ -160,36 +135,31 @@ describe("DeviceAuthenticator", () => {
             { ok: true, status: 200, body: tokens },
         ]);
         let now = 0;
-        const sleep = jest.fn(async (ms: number) => { now += ms; });
+        const sleep = jest.fn(async (ms: number) => {
+            now += ms;
+        });
         const authenticator = new DeviceAuthenticator(newClient(fetchMock), { sleep, now: () => now });
 
         await authenticator.pollForToken(authorization);
 
-        expect(sleep.mock.calls).toEqual([[2000, undefined], [9000, undefined]]);
+        expect(sleep.mock.calls).toEqual([
+            [2000, undefined],
+            [9000, undefined],
+        ]);
     });
 
     it("surfaces terminal token errors", async () => {
-
         const authorization = authorizationResponse();
-        const fetchMock = makeFetch([
-            { ok: false, status: 400, body: { error: "access_denied" } },
-        ]);
-        const authenticator = new DeviceAuthenticator(newClient(fetchMock), {
-            sleep: async () => undefined,
-        });
+        const fetchMock = makeFetch([{ ok: false, status: 400, body: { error: "access_denied" } }]);
+        const authenticator = new DeviceAuthenticator(newClient(fetchMock), { sleep: async () => undefined });
 
-        await expect(authenticator.pollForToken(authorization))
-            .rejects
-            .toBeInstanceOf(DeviceTokenApiError);
+        await expect(authenticator.pollForToken(authorization)).rejects.toBeInstanceOf(DeviceTokenApiError);
     });
 
     it("times out before polling beyond the deadline", async () => {
-
         let now = 1000;
         const authorization = authorizationResponse({ expiresIn: 1 });
-        const fetchMock = makeFetch([
-            { ok: false, status: 400, body: { error: "authorization_pending" } },
-        ]);
+        const fetchMock = makeFetch([{ ok: false, status: 400, body: { error: "authorization_pending" } }]);
         const authenticator = new DeviceAuthenticator(newClient(fetchMock), {
             now: () => now,
             sleep: async () => {
@@ -197,45 +167,45 @@ describe("DeviceAuthenticator", () => {
             },
         });
 
-        await expect(authenticator.pollForToken(authorization))
-            .rejects
-            .toBeInstanceOf(DevicePollTimeoutError);
+        await expect(authenticator.pollForToken(authorization)).rejects.toBeInstanceOf(DevicePollTimeoutError);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("counts time spent displaying the user code against authorization expiry", async () => {
-
         let now = 0;
-        const fetchMock = makeFetch([
-            { ok: true, status: 200, body: authorizationResponse({ expiresIn: 2 }) },
-        ]);
+        const fetchMock = makeFetch([{ ok: true, status: 200, body: authorizationResponse({ expiresIn: 2 }) }]);
         const authenticator = new DeviceAuthenticator(newClient(fetchMock), { now: () => now });
 
-        await expect(authenticator.authorizeAndPoll({ applicationAnchor: "my-app" }, {
-            onAuthorize: () => { now = 2000; },
-        })).rejects.toBeInstanceOf(DevicePollTimeoutError);
+        await expect(
+            authenticator.authorizeAndPoll(
+                { applicationAnchor: "my-app" },
+                {
+                    onAuthorize: () => {
+                        now = 2000;
+                    },
+                },
+            ),
+        ).rejects.toBeInstanceOf(DevicePollTimeoutError);
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it("passes cancellation to fetch and discards an exchange that finishes after cancellation", async () => {
-
         const controller = new AbortController();
         const store = new InMemoryTokenStore();
         const fetchMock = jest.fn(async (_url: string, options: RequestInit) => {
-
             expect(options.signal).toBe(controller.signal);
             controller.abort();
             return Response.json(tokenResponse());
         });
         const authenticator = new DeviceAuthenticator(newClient(fetchMock), { store, sleep: async () => undefined });
 
-        await expect(authenticator.pollForToken(authorizationResponse(), { signal: controller.signal }))
-            .rejects.toThrow("was aborted");
+        await expect(
+            authenticator.pollForToken(authorizationResponse(), { signal: controller.signal }),
+        ).rejects.toThrow("was aborted");
         expect(await store.load()).toBeNull();
     });
 
     it("reads tokens from its configured store", async () => {
-
         const store = new InMemoryTokenStore();
         const authenticator = new DeviceAuthenticator(newClient(makeFetch([])), { store });
 

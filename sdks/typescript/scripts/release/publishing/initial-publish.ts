@@ -14,37 +14,28 @@ import { fileURLToPath } from "node:url";
 
 const trustDelayMinutes = 3;
 
-type InitialPublishOptions = {
-    readonly dryRun?: boolean;
-    readonly trustOnly?: boolean;
-};
+type InitialPublishOptions = { readonly dryRun?: boolean; readonly trustOnly?: boolean };
 
 type InitialPublishRuntime = {
     readonly interactive: boolean;
-    readonly run: (command: string, args: readonly string[], options: {
-        cwd: string;
-        stdio: "inherit" | "pipe";
-        encoding: "utf8";
-    }) => {
-        status: number | null;
-        stdout?: string | null;
-        signal?: NodeJS.Signals | null;
-        error?: Error;
-    };
+    readonly run: (
+        command: string,
+        args: readonly string[],
+        options: { cwd: string; stdio: "inherit" | "pipe"; encoding: "utf8" },
+    ) => { status: number | null; stdout?: string | null; signal?: NodeJS.Signals | null; error?: Error };
     readonly wait: (milliseconds: number) => Promise<unknown>;
     readonly log: (message: string) => void;
 };
 
 export const initialPublishOptions = (args: readonly string[]): InitialPublishOptions => {
-    if (args.some(argument => {
-        return argument !== "--dry-run" && argument !== "--trust-only";
-    })) {
+    if (
+        args.some((argument) => {
+            return argument !== "--dry-run" && argument !== "--trust-only";
+        })
+    ) {
         throw new Error("Only --dry-run and --trust-only are supported.");
     }
-    return {
-        dryRun: args.includes("--dry-run"),
-        trustOnly: args.includes("--trust-only"),
-    };
+    return { dryRun: args.includes("--dry-run"), trustOnly: args.includes("--trust-only") };
 };
 
 export const initialPublish = async (
@@ -58,7 +49,7 @@ export const initialPublish = async (
         log: console.log,
     },
 ): Promise<void> => {
-    const packages = publicationTargets(root, target).filter(entry => {
+    const packages = publicationTargets(root, target).filter((entry) => {
         return target?.trim() ? true : entry.version === "0.0.0";
     });
     if (!packages.length) {
@@ -69,7 +60,9 @@ export const initialPublish = async (
         throw new Error("The trusted publishing workflow .github/workflows/publish-typescript.yml is missing.");
     }
     if (!options.dryRun && !runtime.interactive) {
-        throw new Error("Run make publish-initial from an interactive terminal to complete npm authentication and OTP prompts.");
+        throw new Error(
+            "Run make publish-initial from an interactive terminal to complete npm authentication and OTP prompts.",
+        );
     }
     const registry = "--registry=https://registry.npmjs.org/";
     const run = (command: string, args: readonly string[], capture = false): string => {
@@ -77,41 +70,35 @@ export const initialPublish = async (
         if (options.dryRun) {
             return "";
         }
-        const result = runtime.run(command, args, {
-            cwd: root,
-            stdio: capture ? "pipe" : "inherit",
-            encoding: "utf8",
-        });
+        const result = runtime.run(command, args, { cwd: root, stdio: capture ? "pipe" : "inherit", encoding: "utf8" });
         if (result.error) {
             throw result.error;
         }
         if (result.status !== 0) {
-            throw new Error(`${command} ${args[0]} failed (${result.signal ?? result.status ?? "unknown exit"}). No further steps were run.`);
+            throw new Error(
+                `${command} ${args[0]} failed (${result.signal ?? result.status ?? "unknown exit"}). No further steps were run.`,
+            );
         }
         return result.stdout ?? "";
     };
-    runtime.log(`Selected packages: ${packages.map(entry => {
-        return `${entry.name}@${entry.version}`;
-    }).join(", ")}`);
+    runtime.log(
+        `Selected packages: ${packages
+            .map((entry) => {
+                return `${entry.name}@${entry.version}`;
+            })
+            .join(", ")}`,
+    );
     runtime.log("Trusted publisher: Sudomimus/Sudomimus, publish-typescript.yml, direct publishing, no environment.");
-    const trustHelp = run("npm", [
-        "trust",
-        "github",
-        "--help",
-    ], true);
+    const trustHelp = run("npm", ["trust", "github", "--help"], true);
     if (!options.dryRun && !trustHelp.includes("--allow-publish")) {
-        throw new Error("The active npm does not support npm trust github --allow-publish. Run nvm use in sdks/typescript and check npm trust github --help before retrying. If the package is already published, retry with ARGS=--trust-only.");
+        throw new Error(
+            "The active npm does not support npm trust github --allow-publish. Run nvm use in sdks/typescript and check npm trust github --help before retrying. If the package is already published, retry with ARGS=--trust-only.",
+        );
     }
     if (!options.trustOnly) {
-        run("pnpm", [
-            "whoami",
-            registry,
-        ]);
+        run("pnpm", ["whoami", registry]);
     }
-    run("npm", [
-        "whoami",
-        registry,
-    ]);
+    run("npm", ["whoami", registry]);
     if (!options.trustOnly) {
         run("pnpm", ["release:prepare"]);
         for (const entry of packages) {
@@ -125,10 +112,7 @@ export const initialPublish = async (
             }
         }
     }
-    for (const [
-        index,
-        entry,
-    ] of packages.entries()) {
+    for (const [index, entry] of packages.entries()) {
         try {
             run("npm", [
                 "trust",
@@ -143,10 +127,14 @@ export const initialPublish = async (
                 registry,
             ]);
         } catch (error) {
-            runtime.log(`Retry remaining trust setup: make publish-initial TARGET=${packages.slice(index).map(value => {
-                return value.name;
-            })
-                .join(",")} ARGS=--trust-only`);
+            runtime.log(
+                `Retry remaining trust setup: make publish-initial TARGET=${packages
+                    .slice(index)
+                    .map((value) => {
+                        return value.name;
+                    })
+                    .join(",")} ARGS=--trust-only`,
+            );
             throw error;
         }
         if (index < packages.length - 1 && !options.dryRun) {
@@ -156,7 +144,11 @@ export const initialPublish = async (
     if (options.dryRun) {
         runtime.log("Dry run complete: no commands, registry writes, authentication, or waits were performed.");
     } else {
-        runtime.log(options.trustOnly ? "Trusted publisher setup complete." : "Initial publication and trusted publisher setup complete.");
+        runtime.log(
+            options.trustOnly
+                ? "Trusted publisher setup complete."
+                : "Initial publication and trusted publisher setup complete.",
+        );
     }
 };
 

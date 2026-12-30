@@ -11,8 +11,8 @@ import { join, resolve } from "node:path";
 export function workspaceDirectories(root: string) {
     const packages = join(root, "packages");
     return readdirSync(packages, { withFileTypes: true })
-        .filter(entry => entry.isDirectory())
-        .map(entry => ({ directory: join(packages, entry.name) }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => ({ directory: join(packages, entry.name) }))
         .filter(({ directory }) => existsSync(join(directory, "package.json")))
         .sort((a, b) => a.directory.localeCompare(b.directory, "en"));
 }
@@ -41,9 +41,7 @@ export const maintainedFiles = (directory: string): string[] => {
     const files: string[] = [];
     const walk = (path: string): void => {
         for (const entry of readdirSync(path, { withFileTypes: true })) {
-            if (entry.isSymbolicLink()
-                || generatedDirectories.has(entry.name)
-                || environmentFile.test(entry.name)) {
+            if (entry.isSymbolicLink() || generatedDirectories.has(entry.name) || environmentFile.test(entry.name)) {
                 continue;
             }
             const target = join(path, entry.name);

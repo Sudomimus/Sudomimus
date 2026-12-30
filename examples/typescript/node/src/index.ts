@@ -16,10 +16,7 @@
  *      current refresh token server-side and clears the store.
  */
 
-import {
-    ConnectClient,
-    RETURN_METHOD,
-} from "@sudomimus/connect";
+import { ConnectClient, RETURN_METHOD } from "@sudomimus/connect";
 import {
     InMemoryTokenStore,
     RotatingSessionClient,
@@ -40,37 +37,30 @@ const rl = readline.createInterface({ input, output });
 const lines = rl[Symbol.asyncIterator]();
 const readLine = async (): Promise<string> => {
     const line = await lines.next();
-    if (line.done) throw new Error("Input ended before the anchor and complete PEM block were supplied.");
+    if (line.done) {
+        throw new Error("Input ended before the anchor and complete PEM block were supplied.");
+    }
     return line.value;
 };
 
 output.write("applicationAnchor: ");
 const applicationAnchor = (await readLine()).trim();
 
-console.log(
-    "\nPaste the application's client-auth private key PEM below.",
-);
-console.log(
-    `(Input ends automatically when a line equal to "${PEM_END_LINE}" is read.)\n`,
-);
+console.log("\nPaste the application's client-auth private key PEM below.");
+console.log(`(Input ends automatically when a line equal to "${PEM_END_LINE}" is read.)\n`);
 
 const pemLines: string[] = [];
 for (;;) {
-
     const line = await readLine();
     pemLines.push(line);
-    if (line.trim() === PEM_END_LINE) break;
+    if (line.trim() === PEM_END_LINE) {
+        break;
+    }
 }
 const privateKeyPem: string = pemLines.join("\n") + "\n";
 rl.close();
 
-const client = new ConnectClient({
-    baseUrl: CONNECT_BASE_URL,
-    clientAuth: {
-        applicationAnchor,
-        privateKeyPem,
-    },
-});
+const client = new ConnectClient({ baseUrl: CONNECT_BASE_URL, clientAuth: { applicationAnchor, privateKeyPem } });
 
 console.log("\nCalling /establish ...");
 const { exposureKey, hiddenKey } = await client.establish({
@@ -86,11 +76,9 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 let confirmationKey: string | undefined;
 while (confirmationKey === undefined) {
-
     await wait(POLL_INTERVAL_MS);
     const status = await client.statusPoll({ exposureKey, hiddenKey });
     if (status.status === "REALIZED") {
-
         confirmationKey = status.confirmationKey;
     }
 }
@@ -106,19 +94,16 @@ console.log(`\n✓ Login successful. subject=${verified.body.sub}`);
 // InMemoryTokenStore is fine for a short-lived CLI.
 const sessionClient = new SessionClient({ baseUrl: SESSION_BASE_URL });
 const rotating = new RotatingSessionClient(sessionClient, new InMemoryTokenStore());
-await rotating.seed({
-    accessToken: redeemed.accessToken,
-    refreshToken: redeemed.refreshToken,
-});
+await rotating.seed({ accessToken: redeemed.accessToken, refreshToken: redeemed.refreshToken });
 
 console.log("\nCalling /refresh ...");
 try {
     const rotatedAccessToken: string = await rotating.refresh();
-    console.log(
-        `✓ Rotated. accessToken changed=${rotatedAccessToken !== redeemed.accessToken}`,
-    );
+    console.log(`✓ Rotated. accessToken changed=${rotatedAccessToken !== redeemed.accessToken}`);
 } catch (error) {
-    if (!(error instanceof SessionRefreshResponseError)) throw error;
+    if (!(error instanceof SessionRefreshResponseError)) {
+        throw error;
+    }
     console.error("Invalid refresh response. Sign in again.");
     process.exitCode = 1;
 }

@@ -24,23 +24,19 @@ import { NativeApiError } from "./error.js";
 import { signPublicKeyRequest } from "./public-key-assertion.js";
 
 export class NativeClient {
-
     private readonly _baseUrl: string;
     private readonly _fetch: typeof globalThis.fetch;
 
     public constructor(options: NativeClientOptions = {}) {
-
         this._baseUrl = (options.baseUrl ?? PRODUCTION_BASE_URL).replace(/\/+$/, "");
         this._fetch = (options.fetch ?? globalThis.fetch).bind(globalThis);
     }
 
     public get baseUrl(): string {
-
         return this._baseUrl;
     }
 
     public get fetch(): typeof globalThis.fetch {
-
         return this._fetch;
     }
 
@@ -54,7 +50,6 @@ export class NativeClient {
     public async directIssueSteamTicket(
         request: DirectIssueSteamTicketRequest,
     ): Promise<DirectIssueSteamTicketResponse> {
-
         return this._post<DirectIssueSteamTicketRequest, DirectIssueSteamTicketResponse>(
             "/direct-issue/steam-ticket",
             request,
@@ -66,10 +61,7 @@ export class NativeClient {
      * The credential determines whether the access token represents an Account
      * or a Workload (Agent or Automation).
      */
-    public async directIssueAccessKey(
-        request: DirectIssueAccessKeyRequest,
-    ): Promise<DirectIssueAccessKeyResponse> {
-
+    public async directIssueAccessKey(request: DirectIssueAccessKeyRequest): Promise<DirectIssueAccessKeyResponse> {
         return this._post<DirectIssueAccessKeyRequest, DirectIssueAccessKeyResponse>(
             "/direct-issue/access-key",
             request,
@@ -85,34 +77,24 @@ export class NativeClient {
         request: DirectIssuePublicKeyRequest,
         credential: PublicKeyCredential,
     ): Promise<DirectIssuePublicKeyResponse> {
-
         const signed = await signPublicKeyRequest(request, credential);
-        const response: Response = await this._fetch(
-            `${this._baseUrl}/direct-issue/public-key`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                    "Authorization": signed.authorization,
-                },
-                body: signed.body,
+        const response: Response = await this._fetch(`${this._baseUrl}/direct-issue/public-key`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                Authorization: signed.authorization,
             },
-        );
+            body: signed.body,
+        });
         return this._handle<DirectIssuePublicKeyResponse>(response);
     }
 
     /**
      * Proactively mint an errand for a user you already authenticated.
      */
-    public async createErrand(
-        request: CreateErrandRequest,
-    ): Promise<CreateErrandResponse> {
-
-        return this._post<CreateErrandRequest, CreateErrandResponse>(
-            "/errand",
-            request,
-        );
+    public async createErrand(request: CreateErrandRequest): Promise<CreateErrandResponse> {
+        return this._post<CreateErrandRequest, CreateErrandResponse>("/errand", request);
     }
 
     /**
@@ -123,65 +105,43 @@ export class NativeClient {
      * (the endpoint is not a key-validity oracle). On `COMPLETED`, retry the
      * original direct-issue request once.
      */
-    public async errandStatus(
-        errandKey: string,
-    ): Promise<ErrandStatusResponse> {
-
+    public async errandStatus(errandKey: string): Promise<ErrandStatusResponse> {
         const path: string = `/errand/${encodeURIComponent(errandKey)}/status`;
         const response: Response = await this._fetch(`${this._baseUrl}${path}`, {
             method: "GET",
-            headers: {
-                "Accept": "application/json",
-            },
+            headers: { Accept: "application/json" },
         });
         return this._handle<ErrandStatusResponse>(response);
     }
 
-    private async _post<TReq, TRes>(
-        path: string,
-        body: TReq,
-    ): Promise<TRes> {
-
+    private async _post<TReq, TRes>(path: string, body: TReq): Promise<TRes> {
         const response: Response = await this._fetch(`${this._baseUrl}${path}`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify(body),
         });
         return this._handle<TRes>(response);
     }
 
     private async _handle<TRes>(response: Response): Promise<TRes> {
-
         if (response.ok) {
-
-            return await response.json() as TRes;
+            return (await response.json()) as TRes;
         }
 
         const errorBody: NativeErrorBody | undefined = await this._tryReadErrorBody(response);
-        throw new NativeApiError(
-            response.status,
-            errorBody?.reason,
-            errorBody,
-        );
+        throw new NativeApiError(response.status, errorBody?.reason, errorBody);
     }
 
     private async _tryReadErrorBody(response: Response): Promise<NativeErrorBody | undefined> {
-
         const text: string = await response.text();
 
         if (text.length === 0) {
-
             return undefined;
         }
 
         try {
-
             return JSON.parse(text) as NativeErrorBody;
         } catch {
-
             return undefined;
         }
     }

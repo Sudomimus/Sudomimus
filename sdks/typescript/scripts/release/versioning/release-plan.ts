@@ -15,24 +15,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parse } from "yaml";
 
-export type Note = {
-    id: string;
-    releases: Record<string, Bump>;
-    summary: string;
-    digest: string;
-    file: string;
-};
+export type Note = { id: string; releases: Record<string, Bump>; summary: string; digest: string; file: string };
 export type ReleasePlan = {
     notes: Note[];
     packages: {
         current: string;
         next: string;
         bump: Bump;
-        dependencyUpdates: {
-            name: string;
-            current: string;
-            next: string;
-        }[];
+        dependencyUpdates: { name: string; current: string; next: string }[];
         path: string;
         file: string;
         manifest: PackageManifest;
@@ -44,41 +34,26 @@ export const parseNote = (source: string, file: string): Note => {
     if (!match) {
         throw new Error(`Invalid changeset: ${file}`);
     }
-    const metadata: unknown = parse(match[1]!);
-    const summary = match[2]!.trim();
+    const metadata: unknown = parse(match[1]);
+    const summary = match[2].trim();
     const id = basename(file, ".md");
-    if (!isRecord(metadata) || !Object.keys(metadata).length || !summary
-        || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) {
+    if (!isRecord(metadata) || !Object.keys(metadata).length || !summary || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) {
         throw new Error(`Changeset needs package targets, bumps, and a summary: ${file}`);
     }
     const releases: Record<string, Bump> = {};
-    for (const [
-        target,
-        bump,
-    ] of Object.entries(metadata)) {
+    for (const [target, bump] of Object.entries(metadata)) {
         if (!/^packages\/[a-z0-9][a-z0-9-]*$/.test(target) || !isBump(bump)) {
             throw new Error(`Invalid changeset target or bump: ${file}/${target}`);
         }
         releases[target] = bump;
     }
-    return {
-        id,
-        releases,
-        summary,
-        digest: createHash("sha256").update(source)
-            .digest("hex"),
-        file,
-    };
+    return { id, releases, summary, digest: createHash("sha256").update(source).digest("hex"), file };
 };
 export const nextVersion = (version: string, bump: Bump): string => {
     if (!isVersion(version)) {
         throw new Error(`Expected a stable semantic version: ${version}`);
     }
-    const [
-        major = 0,
-        minor = 0,
-        patch = 0,
-    ] = version.split(".").map(Number);
+    const [major = 0, minor = 0, patch = 0] = version.split(".").map(Number);
     const nextMajor = bump === "major" ? major + 1 : major;
     const nextMinor = bump === "major" ? 0 : bump === "minor" ? minor + 1 : minor;
     let nextPatch = bump === "patch" ? patch + 1 : 0;
@@ -93,25 +68,25 @@ export const publicPackages = (root: string) => {
         .map(({ directory }) => {
             const file = join(directory, "package.json");
             return {
-                path: relative(root, directory).split("\\")
-                    .join("/"),
+                path: relative(root, directory).split("\\").join("/"),
                 file,
                 manifest: JSON.parse(readFileSync(file, "utf8")) as PackageManifest,
             };
-        }).filter(({ manifest }) => !manifest.private);
-    if (!packages.length || packages.some(({ manifest }) => {
-        return !/^@sudomimus\/[a-z0-9][a-z0-9-]*$/.test(manifest.name);
-    })) {
+        })
+        .filter(({ manifest }) => !manifest.private);
+    if (
+        !packages.length ||
+        packages.some(({ manifest }) => {
+            return !/^@sudomimus\/[a-z0-9][a-z0-9-]*$/.test(manifest.name);
+        })
+    ) {
         throw new Error("Expected publishable @sudomimus packages");
     }
     return packages;
 };
 export const planRelease = (root: string): ReleasePlan => {
     const packages = publicPackages(root).map((entry) => {
-        return {
-            ...entry,
-            history: readHistory(join(root, entry.path)),
-        };
+        return { ...entry, history: readHistory(join(root, entry.path)) };
     });
     for (const { manifest } of packages) {
         if (!isVersion(manifest.version)) {
@@ -124,11 +99,13 @@ export const planRelease = (root: string): ReleasePlan => {
         ...packages.map((entry) => {
             return entry.history;
         }),
-        ...(existsSync(retired) ? readdirSync(retired, { withFileTypes: true }) : []).filter((entry) => {
-            return entry.isDirectory();
-        }).map((entry) => {
-            return readHistory(join(retired, entry.name));
-        }),
+        ...(existsSync(retired) ? readdirSync(retired, { withFileTypes: true }) : [])
+            .filter((entry) => {
+                return entry.isDirectory();
+            })
+            .map((entry) => {
+                return readHistory(join(retired, entry.name));
+            }),
     ];
     for (const archive of histories) {
         for (const history of Object.values(archive)) {
@@ -144,16 +121,20 @@ export const planRelease = (root: string): ReleasePlan => {
         }
     }
     const pending = join(root, ".changeset");
-    const notes = (existsSync(pending) ? readdirSync(pending) : []).filter((name) => {
-        return name.endsWith(".md") && name !== "README.md";
-    }).sort()
+    const notes = (existsSync(pending) ? readdirSync(pending) : [])
+        .filter((name) => {
+            return name.endsWith(".md") && name !== "README.md";
+        })
+        .sort()
         .map((name) => {
             const file = join(pending, name);
             const note = parseNote(readFileSync(file, "utf8"), file);
             for (const target of Object.keys(note.releases)) {
-                if (!packages.some((entry) => {
-                    return entry.path === target;
-                })) {
+                if (
+                    !packages.some((entry) => {
+                        return entry.path === target;
+                    })
+                ) {
                     throw new Error(`Unknown changeset target: ${target}`);
                 }
             }
@@ -162,62 +143,45 @@ export const planRelease = (root: string): ReleasePlan => {
             }
             return note;
         });
-    const rank: Record<Bump, number> = {
-        patch: 0,
-        minor: 1,
-        major: 2,
-    };
+    const rank: Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
     const bumps = new Map<string, Bump>();
     for (const note of notes) {
-        for (const [
-            path,
-            requested,
-        ] of Object.entries(note.releases)) {
+        for (const [path, requested] of Object.entries(note.releases)) {
             const previous = bumps.get(path);
             if (!previous || rank[requested] > rank[previous]) {
                 bumps.set(path, requested);
             }
         }
     }
-    const byName = new Map(packages.map((entry) => {
-        return [
-            entry.manifest.name,
-            entry,
-        ];
-    }));
-    const dependencies = new Map(packages.map((entry) => {
-        const names = new Map<string, "workspace:*" | "workspace:^">();
-        for (const field of [
-            "dependencies",
-            "optionalDependencies",
-            "peerDependencies",
-        ] as const) {
-            for (const [
-                name,
-                range,
-            ] of Object.entries(entry.manifest[field] ?? {})) {
-                if (!range.startsWith("workspace:")) {
-                    continue;
+    const byName = new Map(
+        packages.map((entry) => {
+            return [entry.manifest.name, entry];
+        }),
+    );
+    const dependencies = new Map(
+        packages.map((entry) => {
+            const names = new Map<string, "workspace:*" | "workspace:^">();
+            for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
+                for (const [name, range] of Object.entries(entry.manifest[field] ?? {})) {
+                    if (!range.startsWith("workspace:")) {
+                        continue;
+                    }
+                    if ((range !== "workspace:*" && range !== "workspace:^") || !byName.has(name)) {
+                        throw new Error(
+                            `Expected a public workspace:* or workspace:^ release dependency: ${entry.path}/${name}`,
+                        );
+                    }
+                    names.set(name, names.get(name) === "workspace:*" ? "workspace:*" : range);
                 }
-                if ((range !== "workspace:*" && range !== "workspace:^") || !byName.has(name)) {
-                    throw new Error(`Expected a public workspace:* or workspace:^ release dependency: ${entry.path}/${name}`);
-                }
-                names.set(name, names.get(name) === "workspace:*" ? "workspace:*" : range);
             }
-        }
-        return [
-            entry.path,
-            [...names].map(([
-                name,
-                range,
-            ]) => {
-                return {
-                    name,
-                    range,
-                };
-            }),
-        ];
-    }));
+            return [
+                entry.path,
+                [...names].map(([name, range]) => {
+                    return { name, range };
+                }),
+            ];
+        }),
+    );
     const requiresDependencyRelease = (name: string, range: "workspace:*" | "workspace:^"): boolean => {
         const dependency = byName.get(name)!;
         const bump = bumps.get(dependency.path);
@@ -228,8 +192,7 @@ export const planRelease = (root: string): ReleasePlan => {
             return true;
         }
         const current = dependency.manifest.version!.split(".").map(Number);
-        const next = nextVersion(dependency.manifest.version!, bump).split(".")
-            .map(Number);
+        const next = nextVersion(dependency.manifest.version!, bump).split(".").map(Number);
         if (current[0] !== 0) {
             return current[0] !== next[0];
         }
@@ -244,9 +207,12 @@ export const planRelease = (root: string): ReleasePlan => {
     while (expanded) {
         expanded = false;
         for (const entry of packages) {
-            if (!bumps.has(entry.path) && dependencies.get(entry.path)!.some(({ name, range }) => {
-                return requiresDependencyRelease(name, range);
-            })) {
+            if (
+                !bumps.has(entry.path) &&
+                dependencies.get(entry.path)!.some(({ name, range }) => {
+                    return requiresDependencyRelease(name, range);
+                })
+            ) {
                 bumps.set(entry.path, "patch");
                 expanded = true;
             }
@@ -260,9 +226,11 @@ export const planRelease = (root: string): ReleasePlan => {
         }
         const current = entry.manifest.version!;
         const next = nextVersion(current, bump);
-        if (Object.values(entry.history).some((history) => {
-            return Object.hasOwn(history.entries, next);
-        })) {
+        if (
+            Object.values(entry.history).some((history) => {
+                return Object.hasOwn(history.entries, next);
+            })
+        ) {
             throw new Error(`Release version is already recorded: ${entry.path}@${next}`);
         }
         releases.push({
@@ -273,18 +241,17 @@ export const planRelease = (root: string): ReleasePlan => {
             dependencyUpdates: dependencies.get(entry.path)!.flatMap(({ name }) => {
                 const dependency = byName.get(name)!;
                 const dependencyBump = bumps.get(dependency.path);
-                return dependencyBump ? [
-                    {
-                        name,
-                        current: dependency.manifest.version!,
-                        next: nextVersion(dependency.manifest.version!, dependencyBump),
-                    },
-                ] : [];
+                return dependencyBump
+                    ? [
+                          {
+                              name,
+                              current: dependency.manifest.version!,
+                              next: nextVersion(dependency.manifest.version!, dependencyBump),
+                          },
+                      ]
+                    : [];
             }),
         });
     }
-    return {
-        packages: releases,
-        notes,
-    };
+    return { packages: releases, notes };
 };

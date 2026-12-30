@@ -8,5 +8,5 @@
 export * from "./authenticator.js";
 export * from "./client.js";
 export * from "./constants.js";
-export * from "./declare.js";
+export type * from "./declare.js";
 export * from "./error.js";

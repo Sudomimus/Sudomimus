@@ -30,49 +30,48 @@ const fixture: {
 } = JSON.parse(readFileSync(resolve(__dirname, "../../../../../fixtures/application-token-signatures.json"), "utf8"));
 
 describe("Core application signing vectors", () => {
-
     beforeAll(() => {
-
         jest.useFakeTimers({ now: new Date(fixture.verificationTime) });
     });
     afterAll(() => {
-
         jest.useRealTimers();
     });
 
-    it.each(fixture.cases)("verifies $algorithm access, refresh and workload tokens with mixed JWKS", async (vector) => {
-
-        const fetch = makeFetch([{ ok: true, status: 200, body: fixture.jwks }]);
-        const client = new SessionClient({ fetch });
-        for (const token of [
-            await client.verifyAccessToken(vector.accessToken),
-            await client.verifyRefreshToken(vector.refreshToken),
-            await client.verifyWorkloadAccessToken(vector.workloadAccessToken),
-        ]) {
-
-            expect(token.header).toMatchObject({ alg: vector.algorithm, kid: vector.kid });
-            expect(token.body.aud).toBe(fixture.audience);
-        }
-        const publicKey = await client.resolveApplicationPublicKey(fixture.audience, vector.kid);
-        const access = parseAccessToken(vector.accessToken)!;
-        expect(access.verifySignature(publicKey)).toBe(true);
-        const jwk = await client.resolveApplicationSigningJwk(fixture.audience, vector.kid);
-        expect(access.verifySignature(jwk)).toBe(true);
-        expect(access.verifySignature({ ...jwk, kid: "another-key" })).toBe(false);
-        for (const other of fixture.jwks.keys.filter((key) => key.kid !== vector.kid)) {
-
-            expect(access.verifySignature(await client.resolveApplicationPublicKey(fixture.audience, other.kid))).toBe(false);
-        }
-        const [header, body, signature] = vector.accessToken.split(".");
-        const bytes = Buffer.from(signature, "base64url");
-        bytes[0] ^= 1;
-        await expect(client.verifyAccessToken(`${header}.${body}.${bytes.toString("base64url")}`))
-            .rejects.toMatchObject({ code: "INVALID_SIGNATURE" });
-        expect(fetch).toHaveBeenCalledTimes(1);
-    });
+    it.each(fixture.cases)(
+        "verifies $algorithm access, refresh and workload tokens with mixed JWKS",
+        async (vector) => {
+            const fetch = makeFetch([{ ok: true, status: 200, body: fixture.jwks }]);
+            const client = new SessionClient({ fetch });
+            for (const token of [
+                await client.verifyAccessToken(vector.accessToken),
+                await client.verifyRefreshToken(vector.refreshToken),
+                await client.verifyWorkloadAccessToken(vector.workloadAccessToken),
+            ]) {
+                expect(token.header).toMatchObject({ alg: vector.algorithm, kid: vector.kid });
+                expect(token.body.aud).toBe(fixture.audience);
+            }
+            const publicKey = await client.resolveApplicationPublicKey(fixture.audience, vector.kid);
+            const access = parseAccessToken(vector.accessToken)!;
+            expect(access.verifySignature(publicKey)).toBe(true);
+            const jwk = await client.resolveApplicationSigningJwk(fixture.audience, vector.kid);
+            expect(access.verifySignature(jwk)).toBe(true);
+            expect(access.verifySignature({ ...jwk, kid: "another-key" })).toBe(false);
+            for (const other of fixture.jwks.keys.filter((key) => key.kid !== vector.kid)) {
+                expect(
+                    access.verifySignature(await client.resolveApplicationPublicKey(fixture.audience, other.kid)),
+                ).toBe(false);
+            }
+            const [header, body, signature] = vector.accessToken.split(".");
+            const bytes = Buffer.from(signature, "base64url");
+            bytes[0] ^= 1;
+            await expect(
+                client.verifyAccessToken(`${header}.${body}.${bytes.toString("base64url")}`),
+            ).rejects.toMatchObject({ code: "INVALID_SIGNATURE" });
+            expect(fetch).toHaveBeenCalledTimes(1);
+        },
+    );
 
     it("refreshes once when a rotating key first appears", async () => {
-
         const next = fixture.cases.find((entry) => entry.algorithm === "ML-DSA-44")!;
         const previous = { keys: fixture.jwks.keys.filter((key) => key.kid !== next.kid) };
         const fetch = makeFetch([
@@ -85,7 +84,6 @@ describe("Core application signing vectors", () => {
     });
 
     it("validates the whole JWKS before caching it", async () => {
-
         const [first, second] = fixture.jwks.keys;
         const fetch = makeFetch([
             { ok: true, status: 200, body: { keys: [first, { ...second, kid: first.kid }] } },
@@ -97,7 +95,6 @@ describe("Core application signing vectors", () => {
     });
 
     it("enforces public key shape, encoding and the rotation limit", () => {
-
         const rsa = fixture.jwks.keys.find((key) => key.kty === "RSA")!;
         const ml = fixture.jwks.keys.find((key) => key.kty === "AKP")!;
         const keys = Array.from({ length: 32 }, (_, i) => ({ ...rsa, kid: String(i) }));
@@ -111,7 +108,6 @@ describe("Core application signing vectors", () => {
             { keys: [{ ...rsa, n: "AQ" }] },
         ];
         for (const jwks of invalidSets) {
-
             expect(() => indexApplicationJwks(jwks)).toThrow(expect.objectContaining({ code: "INVALID_JWKS" }));
         }
     });

@@ -7,16 +7,15 @@ allowBuilds:
 
 catalog:
   "@inquirer/checkbox": 7.0.2
-  "@stylistic/eslint-plugin": 6.1.0
   "@sudoo/jwt": 3.6.0
   "@sudoo/token": 1.7.0
   "@types/jest": 30.0.0
   "@types/node": 26.6.12
-  "@typescript-eslint/eslint-plugin": 8.77.0
-  "@typescript-eslint/parser": 8.77.0
-  eslint: 10.17.0
   jest: 30.5.2
   openapi-typescript: 7.13.0
+  oxfmt: 0.84.0
+  oxlint: 1.99.0
+  oxlint-tsgolint: 7.1.2000
   ts-jest: 29.4.15
   turbo: 2.11.17
   typescript: 6.0.3

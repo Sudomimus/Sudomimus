@@ -25,15 +25,9 @@ import type {
     StatusPollResponse,
 } from "../../src";
 import { buildJwksResponse, makeFetch } from "../helpers/fetch";
-import {
-    APPLICATION_ANCHOR,
-    generateRsaKeyPair,
-    mintAccessToken,
-    mintRefreshToken,
-} from "../helpers/jwt";
+import { APPLICATION_ANCHOR, generateRsaKeyPair, mintAccessToken, mintRefreshToken } from "../helpers/jwt";
 
-const sha256Base64 = (input: string): string =>
-    createHash("sha256").update(input, "utf8").digest("base64");
+const sha256Base64 = (input: string): string => createHash("sha256").update(input, "utf8").digest("base64");
 
 const claims = {
     email: { requirement: "OFF", state: "UNKNOWN" },
@@ -55,25 +49,15 @@ const expectUnsignedPost = (fetchMock: jest.Mock, path: string, body: unknown): 
 };
 
 describe("ConnectClient", () => {
-
     it("normalizes the base URL", () => {
-
-        const client = new ConnectClient({
-            baseUrl: "https://connect.example.com/",
-        });
+        const client = new ConnectClient({ baseUrl: "https://connect.example.com/" });
 
         expect(client.baseUrl).toBe("https://connect.example.com");
     });
 
     describe("health", () => {
-
         it("GETs /health and returns the parsed body", async () => {
-
-            const expected: HealthResponse = {
-                status: "ok",
-                service: "connect",
-                version: "1.2.3",
-            };
+            const expected: HealthResponse = { status: "ok", service: "connect", version: "1.2.3" };
             const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
@@ -87,27 +71,24 @@ describe("ConnectClient", () => {
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe("https://connect.example.com/health");
             expect(init.method).toBe("GET");
-            expect(init.headers).toEqual({ "Accept": "application/json" });
+            expect(init.headers).toEqual({ Accept: "application/json" });
             expect(init.body).toBeUndefined();
         });
     });
 
     describe("establish", () => {
-
         it("throws ConnectConfigError when clientAuth is not configured", async () => {
-
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: makeFetch([]) as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.establish({
-                applicationAnchor: APPLICATION_ANCHOR,
-            })).rejects.toBeInstanceOf(ConnectConfigError);
+            await expect(client.establish({ applicationAnchor: APPLICATION_ANCHOR })).rejects.toBeInstanceOf(
+                ConnectConfigError,
+            );
         });
 
         it("POSTs /establish with a signed client-auth JWT and the JSON body", async () => {
-
             const { privateKey, publicKey } = generateRsaKeyPair();
             const expected: EstablishResponse = {
                 applicationAnchor: APPLICATION_ANCHOR,
@@ -118,30 +99,18 @@ describe("ConnectClient", () => {
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
-                clientAuth: {
-                    applicationAnchor: APPLICATION_ANCHOR,
-                    privateKeyPem: privateKey,
-                },
+                clientAuth: { applicationAnchor: APPLICATION_ANCHOR, privateKeyPem: privateKey },
             });
 
             const request: EstablishRequest = {
                 applicationAnchor: APPLICATION_ANCHOR,
                 authenticationConstraints: [
                     { method: AUTHENTICATION_METHOD.PASSKEY_USERNAMELESS, payload: {} },
-                    {
-                        method: AUTHENTICATION_METHOD.GOOGLE_OAUTH,
-                        payload: { allowedHostedDomains: ["example.com"] },
-                    },
-                    {
-                        method: AUTHENTICATION_METHOD.DISCORD_OAUTH,
-                        payload: { allowedDiscordGuilds: ["123456789"] },
-                    },
+                    { method: AUTHENTICATION_METHOD.GOOGLE_OAUTH, payload: { allowedHostedDomains: ["example.com"] } },
+                    { method: AUTHENTICATION_METHOD.DISCORD_OAUTH, payload: { allowedDiscordGuilds: ["123456789"] } },
                 ],
                 realizeConstraints: [
-                    {
-                        constraintType: REALIZE_CONSTRAINT_TYPE.EMAIL,
-                        payload: { allowedEmails: ["*@example.com"] },
-                    },
+                    { constraintType: REALIZE_CONSTRAINT_TYPE.EMAIL, payload: { allowedEmails: ["*@example.com"] } },
                 ],
                 returnMethods: [
                     { type: RETURN_METHOD.CALLBACK, payload: { callbackUrl: "https://example.com/cb" } },
@@ -165,14 +134,10 @@ describe("ConnectClient", () => {
             expect(JSON.parse(sentBody)).toEqual(request);
 
             const jwt = headers["Authorization"].slice(CLIENT_JWT_AUTH_SCHEME.length + 1);
-            const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
-                iss: string;
-                aud: string;
-                iat: number;
-                exp: number;
-                jti: string;
-                body_sha256: string;
-            }>(jwt);
+            const parsed = JWTToken.fromTokenOrNull<
+                Record<string, unknown>,
+                { iss: string; aud: string; iat: number; exp: number; jti: string; body_sha256: string }
+            >(jwt);
             expect(parsed).not.toBeNull();
             expect(parsed!.body.iss).toBe(APPLICATION_ANCHOR);
             expect(parsed!.body.aud).toBe("sudomimus-connect");
@@ -182,7 +147,6 @@ describe("ConnectClient", () => {
         });
 
         it("delegates to a BYO signer when one is configured", async () => {
-
             const expected: EstablishResponse = {
                 applicationAnchor: APPLICATION_ANCHOR,
                 exposureKey: "exp",
@@ -193,10 +157,7 @@ describe("ConnectClient", () => {
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
-                clientAuth: {
-                    applicationAnchor: APPLICATION_ANCHOR,
-                    signer,
-                },
+                clientAuth: { applicationAnchor: APPLICATION_ANCHOR, signer },
             });
 
             const request: EstablishRequest = { applicationAnchor: APPLICATION_ANCHOR };
@@ -215,9 +176,7 @@ describe("ConnectClient", () => {
     });
 
     describe("statusPoll", () => {
-
         it("returns a PENDING response", async () => {
-
             const expected: StatusPollResponse = { status: "PENDING" };
             const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
             const client = new ConnectClient({
@@ -232,11 +191,7 @@ describe("ConnectClient", () => {
         });
 
         it("returns a REALIZED response with a confirmationKey", async () => {
-
-            const expected: StatusPollResponse = {
-                status: "REALIZED",
-                confirmationKey: "conf-1",
-            };
+            const expected: StatusPollResponse = { status: "REALIZED", confirmationKey: "conf-1" };
             const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
@@ -251,9 +206,7 @@ describe("ConnectClient", () => {
     });
 
     describe("redeem", () => {
-
         it("returns the application token pair", async () => {
-
             const expected: RedeemResponse = {
                 applicationAnchor: "anchor-1",
                 refreshToken: "r-jwt",
@@ -266,27 +219,16 @@ describe("ConnectClient", () => {
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            const result = await client.redeem({
-                exposureKey: "exp",
-                hiddenKey: "hid",
-                confirmationKey: "conf",
-            });
+            const result = await client.redeem({ exposureKey: "exp", hiddenKey: "hid", confirmationKey: "conf" });
 
             expect(result).toEqual(expected);
-            expectUnsignedPost(fetchMock, "redeem", {
-                exposureKey: "exp", hiddenKey: "hid", confirmationKey: "conf",
-            });
+            expectUnsignedPost(fetchMock, "redeem", { exposureKey: "exp", hiddenKey: "hid", confirmationKey: "conf" });
         });
     });
 
     describe("info", () => {
-
         it("returns localized application metadata", async () => {
-
-            const expected: InfoResponse = {
-                applicationAnchor: "anchor-1",
-                applicationName: "Demo App",
-            };
+            const expected: InfoResponse = { applicationAnchor: "anchor-1", applicationName: "Demo App" };
             const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
@@ -301,27 +243,16 @@ describe("ConnectClient", () => {
     });
 
     describe("error handling", () => {
-
         it("throws ConnectApiError with the parsed reason on a JSON error body", async () => {
-
             const { privateKey } = generateRsaKeyPair();
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 400,
-                body: { reason: "ApplicationNotFound" },
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 400, body: { reason: "ApplicationNotFound" } }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
-                clientAuth: {
-                    applicationAnchor: "missing",
-                    privateKeyPem: privateKey,
-                },
+                clientAuth: { applicationAnchor: "missing", privateKeyPem: privateKey },
             });
 
-            await expect(client.establish({
-                applicationAnchor: "missing",
-            })).rejects.toMatchObject({
+            await expect(client.establish({ applicationAnchor: "missing" })).rejects.toMatchObject({
                 name: "ConnectApiError",
                 status: 400,
                 reason: "ApplicationNotFound",
@@ -329,7 +260,6 @@ describe("ConnectClient", () => {
         });
 
         it("throws ConnectApiError with undefined reason on an empty error body", async () => {
-
             const fetchMock = makeFetch([{ ok: false, status: 401, rawBody: "" }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
@@ -339,10 +269,8 @@ describe("ConnectClient", () => {
             let caught: unknown;
 
             try {
-
                 await client.health();
             } catch (err) {
-
                 caught = err;
             }
 
@@ -354,12 +282,7 @@ describe("ConnectClient", () => {
         });
 
         it("throws ConnectApiError with undefined reason on a non-JSON error body", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 500,
-                rawBody: "<html>upstream error</html>",
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 500, rawBody: "<html>upstream error</html>" }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
@@ -374,17 +297,17 @@ describe("ConnectClient", () => {
     });
 
     describe("verifyAccessToken / verifyRefreshToken", () => {
-
         it("verifies a valid access token and caches the public key", async () => {
-
             const { privateKey, publicKey } = generateRsaKeyPair();
             const jwt: string = mintAccessToken(privateKey);
-            const fetchMock = makeFetch([{
-                ok: true,
-                status: 200,
-                body: buildJwksResponse(publicKey),
-                headers: { "Cache-Control": "public, max-age=300" },
-            }]);
+            const fetchMock = makeFetch([
+                {
+                    ok: true,
+                    status: 200,
+                    body: buildJwksResponse(publicKey),
+                    headers: { "Cache-Control": "public, max-age=300" },
+                },
+            ]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 sessionBaseUrl: "https://session.example.com",
@@ -398,20 +321,13 @@ describe("ConnectClient", () => {
             expect(second.body.sub).toBe("subject-1");
 
             expect(fetchMock).toHaveBeenCalledTimes(1);
-            expect(fetchMock.mock.calls[0][0]).toBe(
-                "https://session.example.com/applications/anchor-1/jwks.json",
-            );
+            expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/applications/anchor-1/jwks.json");
         });
 
         it("verifies a valid refresh token", async () => {
-
             const { privateKey, publicKey } = generateRsaKeyPair();
             const jwt: string = mintRefreshToken(privateKey);
-            const fetchMock = makeFetch([{
-                ok: true,
-                status: 200,
-                body: buildJwksResponse(publicKey),
-            }]);
+            const fetchMock = makeFetch([{ ok: true, status: 200, body: buildJwksResponse(publicKey) }]);
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 sessionBaseUrl: "https://session.example.com",
@@ -424,7 +340,6 @@ describe("ConnectClient", () => {
         });
 
         it("surfaces TokenError from the underlying verifier", async () => {
-
             const client = new ConnectClient({
                 baseUrl: "https://connect.example.com",
                 fetch: makeFetch([]) as unknown as typeof globalThis.fetch,
@@ -436,5 +351,4 @@ describe("ConnectClient", () => {
             });
         });
     });
-
 });

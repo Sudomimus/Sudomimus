@@ -8,22 +8,12 @@
 import type { TokenPair, TokenStore } from "@sudomimus/session";
 import { authorizationReceipts } from "./receipts.js";
 import type { DeviceClient } from "./client.js";
-import type {
-    DeviceAuthorizeRequest,
-    DeviceAuthorizeResponse,
-    DeviceTokenResponse,
-} from "./declare.js";
+import type { DeviceAuthorizeRequest, DeviceAuthorizeResponse, DeviceTokenResponse } from "./declare.js";
 import { DevicePollTimeoutError, DeviceTokenApiError } from "./error.js";
 
-export type DeviceOpenUrl = (
-    url: string,
-    authorization: DeviceAuthorizeResponse,
-) => void | Promise<void>;
+export type DeviceOpenUrl = (url: string, authorization: DeviceAuthorizeResponse) => void | Promise<void>;
 
-export type DeviceSleep = (
-    milliseconds: number,
-    signal?: AbortSignal,
-) => Promise<void>;
+export type DeviceSleep = (milliseconds: number, signal?: AbortSignal) => Promise<void>;
 
 export type DevicePollProgress = {
     readonly authorization: DeviceAuthorizeResponse;
@@ -60,7 +50,6 @@ export interface DevicePollOptions {
 }
 
 export class DeviceAuthenticator {
-
     private readonly _client: DeviceClient;
     private readonly _store: TokenStore | undefined;
     private readonly _openUrl: DeviceOpenUrl | undefined;
@@ -68,7 +57,6 @@ export class DeviceAuthenticator {
     private readonly _now: () => number;
 
     public constructor(client: DeviceClient, options: DeviceAuthenticatorOptions = {}) {
-
         this._client = client;
         this._store = options.store;
         this._openUrl = options.openUrl;
@@ -77,12 +65,10 @@ export class DeviceAuthenticator {
     }
 
     public get client(): DeviceClient {
-
         return this._client;
     }
 
     public get store(): TokenStore | undefined {
-
         return this._store;
     }
 
@@ -95,14 +81,12 @@ export class DeviceAuthenticator {
         request: DeviceAuthorizeRequest,
         options: DevicePollOptions = {},
     ): Promise<DeviceAuthorizationResult> {
-
         this._throwIfAborted(options.signal);
         const authorization = await this._client.deviceAuthorize(request, options.signal);
         const startedAt = this._now();
         this._throwIfAborted(options.signal);
 
         if (typeof options.onAuthorize === "function") {
-
             await options.onAuthorize(authorization);
         }
 
@@ -110,7 +94,6 @@ export class DeviceAuthenticator {
 
         this._throwIfAborted(options.signal);
         if (typeof openUrl === "function") {
-
             await openUrl(authorization.verificationUriComplete, authorization);
         }
 
@@ -129,17 +112,13 @@ export class DeviceAuthenticator {
         authorization: DeviceAuthorizeResponse,
         options: DevicePollOptions & { receivedAt?: number } = {},
     ): Promise<DeviceTokenResponse> {
-
         let receivedAt = options.receivedAt;
         if (receivedAt !== undefined && !Number.isFinite(receivedAt)) {
-
             throw new RangeError("receivedAt must be finite");
         }
         if (receivedAt === undefined) {
-
             receivedAt = authorizationReceipts.get(authorization);
             if (receivedAt !== undefined && this._now !== Date.now) {
-
                 // Transfer the elapsed time, since the two clocks can have different origins.
                 receivedAt = this._now() - Math.max(0, Date.now() - receivedAt);
             }
@@ -152,59 +131,46 @@ export class DeviceAuthenticator {
         options: DevicePollOptions,
         startedAt: number,
     ): Promise<DeviceTokenResponse> {
-
-        const lifetime = Math.min(
-            authorization.expiresIn,
-            options.pollTimeoutSeconds ?? authorization.expiresIn,
-        );
+        const lifetime = Math.min(authorization.expiresIn, options.pollTimeoutSeconds ?? authorization.expiresIn);
         const deadline = startedAt + lifetime * 1000;
         let intervalSeconds = authorization.interval;
         let nextPollAt = startedAt + intervalSeconds * 1000;
         let attempt = 0;
 
         while (true) {
-
             this._throwIfAborted(options.signal);
             const waitMilliseconds = Math.min(nextPollAt, deadline) - this._now();
             if (waitMilliseconds > 0) {
-
                 await this._sleep(waitMilliseconds, options.signal);
             }
 
             this._throwIfAborted(options.signal);
             if (this._now() >= deadline) {
-
                 throw new DevicePollTimeoutError(authorization);
             }
 
             attempt += 1;
             let tokens: DeviceTokenResponse;
             try {
-
-                tokens = await this._client.deviceToken({
-                    deviceCode: authorization.deviceCode,
-                }, options.signal);
+                tokens = await this._client.deviceToken({ deviceCode: authorization.deviceCode }, options.signal);
             } catch (error) {
-
                 this._throwIfAborted(options.signal);
-                if (!(error instanceof DeviceTokenApiError)
-                    || (error.error !== "authorization_pending" && error.error !== "slow_down")) {
-
+                if (
+                    !(error instanceof DeviceTokenApiError) ||
+                    (error.error !== "authorization_pending" && error.error !== "slow_down")
+                ) {
                     throw error;
                 }
 
                 if (error.error === "slow_down") {
-
-                    intervalSeconds = typeof error.interval === "number"
-                        && Number.isInteger(error.interval)
-                        && error.interval > 0
-                        ? error.interval
-                        : intervalSeconds + 5;
+                    intervalSeconds =
+                        typeof error.interval === "number" && Number.isInteger(error.interval) && error.interval > 0
+                            ? error.interval
+                            : intervalSeconds + 5;
                 }
 
                 nextPollAt = this._now() + intervalSeconds * 1000;
                 if (typeof options.onPoll === "function") {
-
                     await options.onPoll({
                         authorization,
                         attempt,
@@ -223,43 +189,30 @@ export class DeviceAuthenticator {
     }
 
     public async seed(tokens: TokenPair): Promise<void> {
-
-        await this._requireStore("seed").save({
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-        });
+        await this._requireStore("seed").save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
     }
 
     public async getAccessToken(): Promise<string | null> {
-
         const pair: TokenPair | null = await this._requireStore("getAccessToken").load();
         return pair?.accessToken ?? null;
     }
 
     public async getTokens(): Promise<TokenPair | null> {
-
         return this._requireStore("getTokens").load();
     }
 
     private async _persist(tokens: DeviceTokenResponse, storeOverride?: TokenStore): Promise<void> {
-
         const store: TokenStore | undefined = storeOverride ?? this._store;
 
         if (typeof store === "undefined") {
-
             return;
         }
 
-        await store.save({
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-        });
+        await store.save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
     }
 
     private _requireStore(method: string): TokenStore {
-
         if (typeof this._store === "undefined") {
-
             throw new Error(`DeviceAuthenticator.${method}() requires a TokenStore.`);
         }
 
@@ -267,33 +220,24 @@ export class DeviceAuthenticator {
     }
 
     private _throwIfAborted(signal: AbortSignal | undefined): void {
-
         if (signal?.aborted === true) {
-
             throw new Error("Device authorization polling was aborted.");
         }
     }
 }
 
-const defaultSleep: DeviceSleep = async (
-    milliseconds: number,
-    signal?: AbortSignal,
-): Promise<void> =>
+const defaultSleep: DeviceSleep = async (milliseconds: number, signal?: AbortSignal): Promise<void> =>
     new Promise((resolve, reject) => {
-
         if (signal?.aborted === true) {
-
             reject(new Error("Device authorization polling was aborted."));
             return;
         }
 
         const timeout = setTimeout(() => {
-
             signal?.removeEventListener("abort", abort);
             resolve();
         }, milliseconds);
         const abort = (): void => {
-
             clearTimeout(timeout);
             reject(new Error("Device authorization polling was aborted."));
         };

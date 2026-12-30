@@ -23,19 +23,11 @@ const claims = {
 } as const;
 
 const newClient = (fetch: jest.Mock): SessionClient =>
-    new SessionClient({
-        baseUrl: "https://session.example.com",
-        fetch: fetch as unknown as typeof globalThis.fetch,
-    });
+    new SessionClient({ baseUrl: "https://session.example.com", fetch: fetch as unknown as typeof globalThis.fetch });
 
 describe("RotatingSessionClient", () => {
-
     it("starts empty and seed persists the initial pair", async () => {
-
-        const wrapper = new RotatingSessionClient(
-            newClient(makeFetch([])),
-            new InMemoryTokenStore(),
-        );
+        const wrapper = new RotatingSessionClient(newClient(makeFetch([])), new InMemoryTokenStore());
 
         expect(await wrapper.getAccessToken()).toBeNull();
         await wrapper.seed({ accessToken: "a1", refreshToken: "r1" });
@@ -44,7 +36,6 @@ describe("RotatingSessionClient", () => {
     });
 
     it("refresh rotates the pair and persists it", async () => {
-
         const fetchMock = makeFetch([
             { ok: true, status: 200, body: { accessToken: "a2", refreshToken: "r2", claims } },
         ]);
@@ -63,7 +54,6 @@ describe("RotatingSessionClient", () => {
         { accessToken: "   ", refreshToken: "r2" },
         { accessToken: 123, refreshToken: "r2" },
     ])("keeps the previous pair for logout after an invalid 200 response %#", async (pair) => {
-
         const fetchMock = makeFetch([
             { ok: true, status: 200, body: { ...pair, claims } },
             { ok: true, status: 200, body: { revoked: true } },
@@ -79,7 +69,6 @@ describe("RotatingSessionClient", () => {
     });
 
     it("throws SessionConfigError when the store is empty", async () => {
-
         const fetchMock = makeFetch([]);
         const wrapper = new RotatingSessionClient(newClient(fetchMock), new InMemoryTokenStore());
 
@@ -88,7 +77,6 @@ describe("RotatingSessionClient", () => {
     });
 
     it("coalesces concurrent refresh calls", async () => {
-
         const fetchMock = makeFetch([
             { ok: true, status: 200, body: { accessToken: "a2", refreshToken: "r2", claims } },
         ]);
@@ -97,11 +85,7 @@ describe("RotatingSessionClient", () => {
             new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" }),
         );
 
-        const [first, second, third] = await Promise.all([
-            wrapper.refresh(),
-            wrapper.refresh(),
-            wrapper.refresh(),
-        ]);
+        const [first, second, third] = await Promise.all([wrapper.refresh(), wrapper.refresh(), wrapper.refresh()]);
 
         expect([first, second, third]).toEqual(["a2", "a2", "a2"]);
         expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -111,7 +95,6 @@ describe("RotatingSessionClient", () => {
         { status: 401, reason: "RefreshTokenExpired" },
         { status: 503, reason: "InternalServerError" },
     ])("does not persist when refresh fails with $status", async ({ status, reason }) => {
-
         const fetchMock = makeFetch([{ ok: false, status, body: { reason } }]);
         const store = new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" });
         const wrapper = new RotatingSessionClient(newClient(fetchMock), store);
@@ -126,12 +109,18 @@ describe("RotatingSessionClient", () => {
         const wrapper = new RotatingSessionClient(client, store);
         let start!: () => void;
         let release!: () => void;
-        const started = new Promise<void>((resolve) => { start = resolve; });
-        const gate = new Promise<void>((resolve) => { release = resolve; });
+        const started = new Promise<void>((resolve) => {
+            start = resolve;
+        });
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
         jest.spyOn(client, "refresh").mockImplementation(async () => {
             start();
             await gate;
-            if (!success) throw new Error("rotation failed");
+            if (!success) {
+                throw new Error("rotation failed");
+            }
             return { accessToken: "a2", refreshToken: "r2", claims };
         });
         const logout = jest.spyOn(client, "logout");
@@ -152,7 +141,6 @@ describe("RotatingSessionClient", () => {
     });
 
     it("logout calls /logout and clears the store", async () => {
-
         const fetchMock = makeFetch([{ ok: true, status: 200, body: { revoked: true } }]);
         const store = new InMemoryTokenStore({ accessToken: "a1", refreshToken: "r1" });
         const wrapper = new RotatingSessionClient(newClient(fetchMock), store);

@@ -16,9 +16,7 @@ const web = new ConnectWeb({
     callbackUrl: `${origin}/auth/callback`,
     afterLoginUrl: "/",
     afterLogoutUrl: "/",
-    connect: new ConnectClient({
-        clientAuth: { applicationAnchor, privateKeyPem },
-    }),
+    connect: new ConnectClient({ clientAuth: { applicationAnchor, privateKeyPem } }),
     session: new SessionClient(),
     store: new MemoryWebAuthStore(),
 });
@@ -58,7 +56,9 @@ createServer(async (incoming, outgoing) => {
 
         const headers = Object.fromEntries(response.headers);
         const cookies = response.headers.getSetCookie();
-        if (cookies.length) headers["set-cookie"] = cookies;
+        if (cookies.length) {
+            headers["set-cookie"] = cookies;
+        }
         outgoing.writeHead(response.status, headers);
         outgoing.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) {

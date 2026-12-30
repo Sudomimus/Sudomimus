@@ -1,6 +1,8 @@
 # Root
 .changeset
 .nvmrc
+.oxfmtrc.json
+.oxlintrc.json
 README.md
 package.json
 pnpm-workspace.yaml

@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "tabWidth": 4,
+  "printWidth": 120,
+  "objectWrap": "collapse",
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/.turbo/**",
+    "**/.astro/**",
+    "**/.wrangler/**",
+    "**/.cloudflare/**",
+    "**/build/**",
+    "**/build-dev/**",
+    "/artifacts/**",
+    "/working/**",
+    "/specs/**",
+    "**/src/_generated/**"
+  ]
+}

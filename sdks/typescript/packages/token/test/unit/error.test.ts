@@ -8,9 +8,7 @@
 import { TokenError } from "../../src/error";
 
 describe("TokenError", () => {
-
     it("carries a stable code", () => {
-
         const err = new TokenError("EXPIRED", "x");
         expect(err.code).toBe("EXPIRED");
         expect(err.name).toBe("TokenError");
@@ -18,7 +16,6 @@ describe("TokenError", () => {
     });
 
     it("uses the provided message", () => {
-
         const err = new TokenError("INVALID_JWT", "bad token");
         expect(err.message).toBe("bad token");
     });

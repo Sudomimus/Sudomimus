@@ -8,9 +8,7 @@
 import { InMemoryTokenStore } from "../../src";
 
 describe("InMemoryTokenStore", () => {
-
     it("loads, saves, overwrites, and clears a token pair", async () => {
-
         const store = new InMemoryTokenStore();
 
         expect(await store.load()).toBeNull();

@@ -21,7 +21,9 @@ export const main = async (mode: string | undefined, dryRun: boolean) => {
         case "depcheck": {
             const dependencies = await updateDependencies(true);
             const actions = await updateActions(true);
-            if (dependencies || actions) process.exitCode = 1;
+            if (dependencies || actions) {
+                process.exitCode = 1;
+            }
             break;
         }
         case "update-dependencies":
@@ -40,15 +42,16 @@ export const main = async (mode: string | undefined, dryRun: boolean) => {
         case "iud":
         case "ud":
             if (dryRun) {
-                console.log(mode === "iud" ? "Would run: pnpm install; pnpm update -r; pnpm dedupe; update-self" : "Would run: pnpm update -r; pnpm dedupe");
+                console.log(
+                    mode === "iud"
+                        ? "Would run: pnpm install; pnpm update -r; pnpm dedupe; update-self"
+                        : "Would run: pnpm update -r; pnpm dedupe",
+                );
             } else {
                 if (mode === "iud") {
                     run("pnpm", ["install"]);
                 }
-                run("pnpm", [
-                    "update",
-                    "-r",
-                ]);
+                run("pnpm", ["update", "-r"]);
                 run("pnpm", ["dedupe"]);
             }
             if (mode === "iud") {
@@ -72,13 +75,12 @@ export const main = async (mode: string | undefined, dryRun: boolean) => {
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const [
-        mode,
-        ...options
-    ] = process.argv.slice(2);
-    if (options.some((option) => {
-        return option !== "--dry-run";
-    })) {
+    const [mode, ...options] = process.argv.slice(2);
+    if (
+        options.some((option) => {
+            return option !== "--dry-run";
+        })
+    ) {
         throw new Error("Only --dry-run is supported");
     }
     await main(mode, options.includes("--dry-run"));

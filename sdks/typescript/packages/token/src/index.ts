@@ -6,7 +6,7 @@
  */
 
 export * from "./constants.js";
-export * from "./declare.js";
+export type * from "./declare.js";
 export * from "./error.js";
 export * from "./id.js";
 export * from "./jwks.js";

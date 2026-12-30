@@ -19,7 +19,9 @@ export class MemoryWebAuthStore implements WebAuthStore {
 
     public async takePending(key: string, exposureKey: string): Promise<PendingLogin | undefined> {
         const found = this.pending.get(key);
-        if (!found || found.expiresAt <= Date.now() || found.value.exposureKey !== exposureKey) return undefined;
+        if (!found || found.expiresAt <= Date.now() || found.value.exposureKey !== exposureKey) {
+            return undefined;
+        }
         this.pending.delete(key);
         return found.value;
     }
@@ -28,22 +30,32 @@ export class MemoryWebAuthStore implements WebAuthStore {
         this.sessions.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
     }
 
-    public async withSession<T>(key: string, update: (session: StoredWebSession | undefined) => Promise<{ value: StoredWebSession | undefined; result: T }>): Promise<T> {
+    public async withSession<T>(
+        key: string,
+        update: (session: StoredWebSession | undefined) => Promise<{ value: StoredWebSession | undefined; result: T }>,
+    ): Promise<T> {
         const previous = this.locks.get(key) ?? Promise.resolve();
         let release!: () => void;
-        const next = new Promise<void>((resolve) => { release = resolve; });
+        const next = new Promise<void>((resolve) => {
+            release = resolve;
+        });
         this.locks.set(key, next);
         await previous;
         try {
             const found = this.sessions.get(key);
             const current = found && found.expiresAt > Date.now() ? found.value : undefined;
             const { value, result } = await update(current);
-            if (value && found) this.sessions.set(key, { value, expiresAt: found.expiresAt });
-            else this.sessions.delete(key);
+            if (value && found) {
+                this.sessions.set(key, { value, expiresAt: found.expiresAt });
+            } else {
+                this.sessions.delete(key);
+            }
             return result;
         } finally {
             release();
-            if (this.locks.get(key) === next) this.locks.delete(key);
+            if (this.locks.get(key) === next) {
+                this.locks.delete(key);
+            }
         }
     }
 }

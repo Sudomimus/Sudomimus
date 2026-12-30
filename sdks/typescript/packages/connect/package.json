@@ -28,7 +28,7 @@
     "scripts": {
         "generate": "openapi-typescript ../../../../specs/connect.yaml -o src/_generated/schema.ts",
         "compile": "tsc --project typescript/tsconfig.compile.json",
-        "lint": "eslint src",
+        "lint": "oxlint -c ../../.oxlintrc.json .",
         "test": "jest",
         "coverage": "jest --coverage",
         "release": "pnpm generate && pnpm lint && pnpm test && pnpm compile",

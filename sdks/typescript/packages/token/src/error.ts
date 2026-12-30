@@ -21,14 +21,9 @@ export type TokenErrorCode =
     | "WRONG_ACCESS_TOKEN_HASH";
 
 export class TokenError extends Error {
-
     public readonly code: TokenErrorCode;
 
-    public constructor(
-        code: TokenErrorCode,
-        message: string,
-    ) {
-
+    public constructor(code: TokenErrorCode, message: string) {
         super(message);
         this.name = "TokenError";
         this.code = code;

@@ -11,20 +11,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument, Scalar } from "yaml";
 
-const dependencyFields = [
-    "dependencies",
-    "devDependencies",
-    "optionalDependencies",
-    "peerDependencies",
-];
+const dependencyFields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
 
 export const sortManifest = (raw: string) => {
     const manifest = JSON.parse(raw);
     for (const field of dependencyFields) {
         if (manifest[field]) {
-            manifest[field] = Object.fromEntries(Object.entries(manifest[field]).sort(([a], [b]) => {
-                return a.localeCompare(b, "en");
-            }));
+            manifest[field] = Object.fromEntries(
+                Object.entries(manifest[field]).sort(([a], [b]) => {
+                    return a.localeCompare(b, "en");
+                }),
+            );
         }
     }
     return `${JSON.stringify(manifest, null, 4)}\n`;
@@ -33,13 +30,9 @@ export const sortManifest = (raw: string) => {
 export const sortWorkspace = (raw: string) => {
     const document = parseDocument(raw);
     if (document.errors.length) {
-        throw document.errors[0]!;
+        throw document.errors[0];
     }
-    for (const key of [
-        "catalog",
-        "allowBuilds",
-        "packages",
-    ]) {
+    for (const key of ["catalog", "allowBuilds", "packages"]) {
         const node = document.get(key, true);
         if (isMap(node)) {
             for (const item of node.items) {
@@ -48,7 +41,10 @@ export const sortWorkspace = (raw: string) => {
                 }
             }
             node.items.sort((a, b) => {
-                return String(isScalar(a.key) ? a.key.value : a.key).localeCompare(String(isScalar(b.key) ? b.key.value : b.key), "en");
+                return String(isScalar(a.key) ? a.key.value : a.key).localeCompare(
+                    String(isScalar(b.key) ? b.key.value : b.key),
+                    "en",
+                );
             });
         }
         if (isSeq(node)) {
@@ -64,9 +60,11 @@ export const sortFiles = (mode: string, dryRun: boolean) => {
     let files = [join(repositoryRoot, "pnpm-workspace.yaml")];
     if (mode === "sort-dependencies") {
         files = [join(repositoryRoot, "package.json")];
-        files.push(...workspaceDirectories(repositoryRoot).map((workspace) => {
-            return join(workspace.directory, "package.json");
-        }));
+        files.push(
+            ...workspaceDirectories(repositoryRoot).map((workspace) => {
+                return join(workspace.directory, "package.json");
+            }),
+        );
     }
     for (const file of files) {
         const raw = readFileSync(file, "utf8");

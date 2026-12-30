@@ -5,31 +5,24 @@
  * @description Fetch
  */
 
-export type FakeResponseSpec = {
-    ok: boolean;
-    status: number;
-    body?: unknown;
-    rawBody?: string;
-};
+export type FakeResponseSpec = { ok: boolean; status: number; body?: unknown; rawBody?: string };
 
 export const makeFetch = (specs: FakeResponseSpec[]): jest.Mock => {
-
     const queue: FakeResponseSpec[] = [...specs];
 
     return jest.fn(async (): Promise<Response> => {
-
         const next: FakeResponseSpec | undefined = queue.shift();
 
         if (typeof next === "undefined") {
-
             throw new Error("makeFetch: no more responses queued");
         }
 
-        const text: string = typeof next.rawBody === "string"
-            ? next.rawBody
-            : typeof next.body === "undefined"
-                ? ""
-                : JSON.stringify(next.body);
+        const text: string =
+            typeof next.rawBody === "string"
+                ? next.rawBody
+                : typeof next.body === "undefined"
+                  ? ""
+                  : JSON.stringify(next.body);
 
         return {
             ok: next.ok,

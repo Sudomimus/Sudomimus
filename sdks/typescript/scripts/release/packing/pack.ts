@@ -16,7 +16,5 @@ const packages = publicationTargets(root, process.env.SUDOMIMUS_TS_PUBLISH_TARGE
 execFileSync("pnpm", ["release:prepare"], { cwd: root, stdio: "inherit" });
 mkdirSync(output, { recursive: true });
 for (const pkg of packages) {
-    execFileSync("pnpm", ["pack", "--pack-destination", output], {
-        cwd: resolve(root, pkg.path), stdio: "inherit",
-    });
+    execFileSync("pnpm", ["pack", "--pack-destination", output], { cwd: resolve(root, pkg.path), stdio: "inherit" });
 }

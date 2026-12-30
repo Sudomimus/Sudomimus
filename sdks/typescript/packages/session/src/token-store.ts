@@ -11,7 +11,6 @@
  * shape; Session `/refresh` returns the same shape after rotation.
  */
 export interface TokenPair {
-
     readonly accessToken: string;
 
     readonly refreshToken: string;
@@ -23,7 +22,6 @@ export interface TokenPair {
  * access tokens. Persist the exact pair returned by the server.
  */
 export interface TokenStore {
-
     load(): Promise<TokenPair | null>;
 
     save(tokens: TokenPair): Promise<void>;
@@ -32,26 +30,21 @@ export interface TokenStore {
 }
 
 export class InMemoryTokenStore implements TokenStore {
-
     private _pair: TokenPair | null;
 
     public constructor(initial?: TokenPair) {
-
         this._pair = initial ?? null;
     }
 
     public async load(): Promise<TokenPair | null> {
-
         return this._pair;
     }
 
     public async save(tokens: TokenPair): Promise<void> {
-
         this._pair = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
     }
 
     public async clear(): Promise<void> {
-
         this._pair = null;
     }
 }

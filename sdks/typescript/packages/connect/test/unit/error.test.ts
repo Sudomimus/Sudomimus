@@ -8,12 +8,8 @@
 import { ConnectApiError } from "../../src/error";
 
 describe("ConnectApiError", () => {
-
     it("formats message with reason when provided", () => {
-
-        const err = new ConnectApiError(400, "ApplicationNotFound", {
-            reason: "ApplicationNotFound",
-        });
+        const err = new ConnectApiError(400, "ApplicationNotFound", { reason: "ApplicationNotFound" });
 
         expect(err.name).toBe("ConnectApiError");
         expect(err.status).toBe(400);
@@ -23,7 +19,6 @@ describe("ConnectApiError", () => {
     });
 
     it("formats message without reason when undefined", () => {
-
         const err = new ConnectApiError(500, undefined, undefined);
 
         expect(err.status).toBe(500);

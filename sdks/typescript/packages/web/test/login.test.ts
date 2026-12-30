@@ -5,7 +5,8 @@
  * @description Login.test
  */
 
-import { ConnectApiError, ConnectClient } from "@sudomimus/connect";
+import type { ConnectClient } from "@sudomimus/connect";
+import { ConnectApiError } from "@sudomimus/connect";
 import { SessionApiError, SessionClient } from "@sudomimus/session";
 import { TokenError } from "@sudomimus/token";
 import { ConnectWeb, MemoryWebAuthStore } from "../src/index.js";
@@ -13,10 +14,7 @@ import { ConnectWeb, MemoryWebAuthStore } from "../src/index.js";
 const origin = "https://example.test";
 
 function request(path: string, method: string, cookie?: string): Request {
-    return new Request(`${origin}${path}`, {
-        method,
-        headers: { origin, ...(cookie ? { cookie } : {}) },
-    });
+    return new Request(`${origin}${path}`, { method, headers: { origin, ...(cookie ? { cookie } : {}) } });
 }
 
 test("callback redeems once, refreshes atomically, and logs out", async () => {
@@ -25,7 +23,8 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
         redeem: jest.fn().mockResolvedValue({ accessToken: "access-1", refreshToken: "refresh-1" }),
     } as unknown as ConnectClient;
     const session = {
-        verifyAccessToken: jest.fn()
+        verifyAccessToken: jest
+            .fn()
             .mockResolvedValueOnce({ body: { sub: "subject", exp: Math.floor(Date.now() / 1000) + 1 } })
             .mockResolvedValue({ body: { sub: "subject", exp: Math.floor(Date.now() / 1000) + 3600 } }),
         refresh: jest.fn().mockResolvedValue({ accessToken: "access-2", refreshToken: "refresh-2" }),
@@ -47,7 +46,11 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
     expect(started.headers.get("set-cookie")).not.toContain("hid_secret");
     const pendingCookie = started.headers.get("set-cookie")!.split(";")[0];
 
-    const callbackRequest = request("/auth/callback?exposure-key=exp_one&confirmation-key=cnf_one", "GET", pendingCookie);
+    const callbackRequest = request(
+        "/auth/callback?exposure-key=exp_one&confirmation-key=cnf_one",
+        "GET",
+        pendingCookie,
+    );
     const completed = await web.callback(callbackRequest);
     expect(completed.status).toBe(303);
     expect(await web.callback(callbackRequest).then((response) => response.status)).toBe(400);
@@ -67,11 +70,17 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
 test("cross-origin login is rejected before establish", async () => {
     const connect = { establish: jest.fn() } as unknown as ConnectClient;
     const web = new ConnectWeb({
-        applicationAnchor: "my-app", callbackUrl: `${origin}/callback`,
-        afterLoginUrl: "/", afterLogoutUrl: "/", connect,
-        session: {} as SessionClient, store: new MemoryWebAuthStore(),
+        applicationAnchor: "my-app",
+        callbackUrl: `${origin}/callback`,
+        afterLoginUrl: "/",
+        afterLogoutUrl: "/",
+        connect,
+        session: {} as SessionClient,
+        store: new MemoryWebAuthStore(),
     });
-    const response = await web.start(new Request(`${origin}/login`, { method: "POST", headers: { origin: "https://other.test" } }));
+    const response = await web.start(
+        new Request(`${origin}/login`, { method: "POST", headers: { origin: "https://other.test" } }),
+    );
     expect(response.status).toBe(403);
     expect(connect.establish).not.toHaveBeenCalled();
 });
@@ -81,16 +90,19 @@ test.each([
     [403, "ClaimConsentRequired"],
     [409, "AuthorizationArtifactStale"],
 ] as const)("recovers a %i %s callback and retains logout authority on a terms refusal", async (status, reason) => {
-    const redeem = jest.fn()
+    const redeem = jest
+        .fn()
         .mockRejectedValueOnce(new ConnectApiError(status, reason, undefined))
         .mockResolvedValueOnce({ accessToken: "access-1", refreshToken: "refresh-1" });
     const connect = {
-        establish: jest.fn()
+        establish: jest
+            .fn()
             .mockResolvedValueOnce({ exposureKey: "exp_one", hiddenKey: "hid_one" })
             .mockResolvedValueOnce({ exposureKey: "exp_two", hiddenKey: "hid_two" }),
         redeem,
     } as unknown as ConnectClient;
-    const refresh = jest.fn()
+    const refresh = jest
+        .fn()
         .mockRejectedValueOnce(new SessionApiError(403, "Layer2Denied"))
         .mockRejectedValueOnce(new SessionApiError(403, "LegalAgreementRequired"));
     const session = {
@@ -120,7 +132,9 @@ test.each([
 
     const second = await web.start(request("/login", "POST"));
     const secondCookie = second.headers.get("set-cookie")!.split(";")[0];
-    const result = await web.callback(request("/callback?exposure-key=exp_two&confirmation-key=cnf_two", "GET", secondCookie));
+    const result = await web.callback(
+        request("/callback?exposure-key=exp_two&confirmation-key=cnf_two", "GET", secondCookie),
+    );
     const sessionCookie = result.headers.get("set-cookie")!.match(/sudomimus_session=[^;]+/)![0];
     const current = request("/account", "GET", sessionCookie);
     await expect(web.current(current)).rejects.toMatchObject({ reason: "Layer2Denied" });
@@ -137,20 +151,33 @@ test.each([
 
 test("refresh retries a transport failure but clears the session after a 401 with an interrupted body", async () => {
     const store = new MemoryWebAuthStore();
-    await store.putSession("key", {
-        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
-    }, 600);
-    const fetch = jest.fn()
+    await store.putSession(
+        "key",
+        { state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1" },
+        600,
+    );
+    const fetch = jest
+        .fn()
         .mockRejectedValueOnce(new TypeError("offline"))
-        .mockImplementationOnce(() => new Response(new ReadableStream({
-            start(controller) {
-                controller.error(new TypeError("body interrupted"));
-            },
-        }), { status: 401 }));
+        .mockImplementationOnce(
+            () =>
+                new Response(
+                    new ReadableStream({
+                        start(controller) {
+                            controller.error(new TypeError("body interrupted"));
+                        },
+                    }),
+                    { status: 401 },
+                ),
+        );
     const web = new ConnectWeb({
-        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
-        afterLoginUrl: "/home", afterLogoutUrl: "/",
-        connect: {} as ConnectClient, session: new SessionClient({ fetch }), store,
+        applicationAnchor: "my-app",
+        callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home",
+        afterLogoutUrl: "/",
+        connect: {} as ConnectClient,
+        session: new SessionClient({ fetch }),
+        store,
     });
     const current = () => web.current(request("/", "GET", "sudomimus_session=key"));
     await expect(current()).rejects.toThrow("offline");
@@ -161,8 +188,11 @@ test("refresh retries a transport failure but clears the session after a 401 wit
 
 const inactiveClaim = { requirement: "OFF", state: "UNKNOWN" };
 const claims = {
-    email: inactiveClaim, firstName: inactiveClaim, lastName: inactiveClaim,
-    avatar: inactiveClaim, avatarAnimation: inactiveClaim,
+    email: inactiveClaim,
+    firstName: inactiveClaim,
+    lastName: inactiveClaim,
+    avatar: inactiveClaim,
+    avatarAnimation: inactiveClaim,
 };
 
 test.each([
@@ -171,25 +201,30 @@ test.each([
     ["unreadable JSON", "{"],
 ])("a successful refresh with %s requires sign-in and retains only logout authority", async (_, body) => {
     const store = new MemoryWebAuthStore();
-    await store.putSession("key", {
-        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
-    }, 600);
-    const fetch = jest.fn()
+    await store.putSession(
+        "key",
+        { state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1" },
+        600,
+    );
+    const fetch = jest
+        .fn()
         .mockResolvedValueOnce(new Response(body))
         .mockResolvedValueOnce(Response.json({ revoked: true }));
     const web = new ConnectWeb({
-        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
-        afterLoginUrl: "/home", afterLogoutUrl: "/",
-        connect: {} as ConnectClient, session: new SessionClient({ baseUrl: origin, fetch }), store,
+        applicationAnchor: "my-app",
+        callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home",
+        afterLogoutUrl: "/",
+        connect: {} as ConnectClient,
+        session: new SessionClient({ baseUrl: origin, fetch }),
+        store,
     });
     const cookie = "sudomimus_session=key";
     const current = () => web.current(request("/", "GET", cookie));
 
     expect(await current()).toBeUndefined();
     const saved = await store.withSession("key", async (value) => ({ value, result: value }));
-    expect(saved).toEqual({
-        state: "reauthentication-required", refreshToken: "r1",
-    });
+    expect(saved).toEqual({ state: "reauthentication-required", refreshToken: "r1" });
     expect(await current()).toBeUndefined();
     expect(fetch).toHaveBeenCalledTimes(1);
 
@@ -203,15 +238,19 @@ test.each([
 
 async function rotatingWeb() {
     const store = new MemoryWebAuthStore();
-    await store.putSession("key", {
-        state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1",
-    }, 600);
+    await store.putSession(
+        "key",
+        { state: "authenticated", subject: "subject", accessToken: "old", accessExpiresAt: 1, refreshToken: "r1" },
+        600,
+    );
     const verifyAccessToken = jest.fn();
     const refresh = jest.fn().mockResolvedValue({ accessToken: "new", refreshToken: "r2" });
     const logout = jest.fn().mockResolvedValue({ revoked: true });
     const web = new ConnectWeb({
-        applicationAnchor: "my-app", callbackUrl: origin + "/callback",
-        afterLoginUrl: "/home", afterLogoutUrl: "/",
+        applicationAnchor: "my-app",
+        callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home",
+        afterLogoutUrl: "/",
         connect: {} as ConnectClient,
         session: { refresh, verifyAccessToken, logout } as unknown as SessionClient,
         store,
@@ -222,16 +261,25 @@ async function rotatingWeb() {
 
 test("a failed key lookup retries verification without replaying the consumed refresh token", async () => {
     const { current, verifyAccessToken, refresh, store } = await rotatingWeb();
-    verifyAccessToken.mockRejectedValueOnce(new SessionApiError(503))
+    verifyAccessToken
+        .mockRejectedValueOnce(new SessionApiError(503))
         .mockResolvedValue({ body: { sub: "subject", exp: Math.floor(Date.now() / 1000) + 3600 } });
     await expect(current()).rejects.toBeInstanceOf(SessionApiError);
     const saved = await store.withSession("key", async (value) => ({ value, result: value }));
     expect(saved).toEqual({
-        state: "pending-verification", subject: "subject", pendingAccessToken: "new", refreshToken: "r2",
+        state: "pending-verification",
+        subject: "subject",
+        pendingAccessToken: "new",
+        refreshToken: "r2",
     });
     const recovered = await Promise.all([current(), current()]);
     for (const session of recovered) {
-        expect(session).toMatchObject({ state: "authenticated", subject: "subject", accessToken: "new", refreshToken: "r2" });
+        expect(session).toMatchObject({
+            state: "authenticated",
+            subject: "subject",
+            accessToken: "new",
+            refreshToken: "r2",
+        });
         expect(session).not.toHaveProperty("pendingAccessToken");
     }
     expect(refresh).toHaveBeenCalledTimes(1);

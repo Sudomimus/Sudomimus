@@ -7,17 +7,10 @@
 
 import { ApplicationToken } from "../../src/token";
 import { TokenVerifier } from "../../src/verifier";
-import {
-    generateRsaKeyPair,
-    mintAccessToken,
-    mintRefreshToken,
-    staticResolver,
-} from "../helpers/jwt";
+import { generateRsaKeyPair, mintAccessToken, mintRefreshToken, staticResolver } from "../helpers/jwt";
 
 describe("TokenVerifier", () => {
-
     it("verifies a valid access token", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const jwt: string = mintAccessToken(privateKey);
         const verifier = new TokenVerifier({ resolver: staticResolver(publicKey) });
@@ -28,7 +21,6 @@ describe("TokenVerifier", () => {
     });
 
     it("verifies a valid refresh token", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const jwt: string = mintRefreshToken(privateKey);
         const verifier = new TokenVerifier({ resolver: staticResolver(publicKey) });
@@ -39,7 +31,6 @@ describe("TokenVerifier", () => {
     });
 
     it("passes the audience and kid to the resolver", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const jwt: string = mintAccessToken(privateKey, { audience: "other-anchor" });
         const resolver = jest.fn(async () => publicKey);
@@ -50,7 +41,6 @@ describe("TokenVerifier", () => {
     });
 
     it("throws INVALID_JWT on unparseable input", async () => {
-
         const verifier = new TokenVerifier({ resolver: staticResolver("unused") });
 
         await expect(verifier.verifyAccessToken("garbage")).rejects.toMatchObject({
@@ -60,7 +50,6 @@ describe("TokenVerifier", () => {
     });
 
     it("throws WRONG_TOKEN_TYPE when an access token is verified as a refresh token", async () => {
-
         const { privateKey } = generateRsaKeyPair();
         const accessJwt: string = mintAccessToken(privateKey);
         const verifier = new TokenVerifier({ resolver: staticResolver("unused") });
@@ -72,7 +61,6 @@ describe("TokenVerifier", () => {
     });
 
     it("throws MISSING_AUDIENCE when aud is absent", async () => {
-
         const { privateKey } = generateRsaKeyPair();
         const jwt: string = mintAccessToken(privateKey, { audience: "" });
         const verifier = new TokenVerifier({ resolver: staticResolver("unused") });
@@ -84,21 +72,14 @@ describe("TokenVerifier", () => {
     });
 
     it("throws EXPIRED when expiration is in the past", async () => {
-
         const { privateKey } = generateRsaKeyPair();
-        const jwt: string = mintAccessToken(privateKey, {
-            expirationAt: new Date(Date.now() - 60_000),
-        });
+        const jwt: string = mintAccessToken(privateKey, { expirationAt: new Date(Date.now() - 60_000) });
         const verifier = new TokenVerifier({ resolver: staticResolver("unused") });
 
-        await expect(verifier.verifyAccessToken(jwt)).rejects.toMatchObject({
-            name: "TokenError",
-            code: "EXPIRED",
-        });
+        await expect(verifier.verifyAccessToken(jwt)).rejects.toMatchObject({ name: "TokenError", code: "EXPIRED" });
     });
 
     it("throws MISSING_KEY_ID when kid is absent", async () => {
-
         const { privateKey } = generateRsaKeyPair();
         const jwt = mintAccessToken(privateKey, { keyId: "" });
         const verifier = new TokenVerifier({ resolver: staticResolver("unused") });
@@ -110,7 +91,6 @@ describe("TokenVerifier", () => {
     });
 
     it("throws INVALID_SIGNATURE when the resolver returns the wrong key", async () => {
-
         const minted = generateRsaKeyPair();
         const other = generateRsaKeyPair();
         const jwt: string = mintAccessToken(minted.privateKey);
@@ -123,7 +103,6 @@ describe("TokenVerifier", () => {
     });
 
     it("requires a PEM key compatible with the protected algorithm", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const mismatched = mintAccessToken(privateKey, { algorithm: "ML-DSA-44" });
         const verifier = new TokenVerifier({ resolver: staticResolver(publicKey) });
@@ -131,7 +110,6 @@ describe("TokenVerifier", () => {
     });
 
     it("binds direct PEM verification to the kid and algorithm in the signed bytes", () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const access = ApplicationToken.parse(mintAccessToken(privateKey))!;
         expect(access.verifySignature(publicKey)).toBe(true);

@@ -10,20 +10,12 @@ module.exports = {
     preset: "ts-jest",
     testEnvironment: "node",
     verbose: true,
-    testMatch: [
-        "<rootDir>/test/**/*.test.ts",
-    ],
+    testMatch: ["<rootDir>/test/**/*.test.ts"],
     moduleNameMapper: {
         "^@sudomimus/session$": "<rootDir>/../session/src/index.ts",
         "^@sudomimus/token$": "<rootDir>/../token/src/index.ts",
         "^(\\.{1,2}/.*)\\.js$": "$1",
     },
-    collectCoverageFrom: [
-        "src/**/*.ts",
-        "!src/_generated/**",
-    ],
-    coverageReporters: [
-        "json",
-        "text-summary",
-    ],
+    collectCoverageFrom: ["src/**/*.ts", "!src/_generated/**"],
+    coverageReporters: ["json", "text-summary"],
 };

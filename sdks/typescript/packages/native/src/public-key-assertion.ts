@@ -14,7 +14,6 @@ export const PUBLIC_KEY_AUTHORIZATION_SCHEME = "SudomimusPublicKeyJWT";
 const encoder = new TextEncoder();
 
 const base64Url = (value: Uint8Array): string => {
-
     const base64 = globalThis.btoa(String.fromCharCode(...value));
     return base64.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 };
@@ -37,23 +36,17 @@ export const signPublicKeyRequest = async (
     now: Date = new Date(),
     jtiBytes?: Uint8Array,
 ): Promise<SignedPublicKeyRequest> => {
-
     const body = JSON.stringify(request);
     const bodyBytes = encoder.encode(body);
     const requestDigest = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bodyBytes));
     const nonce = jtiBytes ?? globalThis.crypto.getRandomValues(new Uint8Array(16));
 
     if (nonce.byteLength !== 16) {
-
         throw new TypeError("jtiBytes must contain exactly 16 random bytes.");
     }
 
     const issuedAt = Math.floor(now.getTime() / 1000);
-    const header = {
-        alg: "EdDSA",
-        typ: PUBLIC_KEY_ASSERTION_TYPE,
-        kid: credential.keyId,
-    } as const;
+    const header = { alg: "EdDSA", typ: PUBLIC_KEY_ASSERTION_TYPE, kid: credential.keyId } as const;
     const claims = {
         iss: credential.keyId,
         aud: PUBLIC_KEY_ASSERTION_AUDIENCE,
@@ -68,13 +61,9 @@ export const signPublicKeyRequest = async (
     const signature = await credential.sign(signingInput);
 
     if (signature.byteLength !== 64) {
-
         throw new TypeError("Ed25519 signatures must contain exactly 64 bytes.");
     }
 
     const assertion = `${headerSegment}.${claimsSegment}.${base64Url(signature)}`;
-    return {
-        body,
-        authorization: `${PUBLIC_KEY_AUTHORIZATION_SCHEME} ${assertion}`,
-    };
+    return { body, authorization: `${PUBLIC_KEY_AUTHORIZATION_SCHEME} ${assertion}` };
 };

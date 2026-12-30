@@ -6,28 +6,19 @@
  */
 
 import { parseAccessToken, parseRefreshToken, parseWorkloadAccessToken } from "../../src/parse";
-import {
-    APPLICATION_ANCHOR,
-    generateRsaKeyPair,
-    mintAccessToken,
-    mintRefreshToken,
-} from "../helpers/jwt";
+import { APPLICATION_ANCHOR, generateRsaKeyPair, mintAccessToken, mintRefreshToken } from "../helpers/jwt";
 
 describe("parseAccessToken", () => {
-
     it("returns null for garbage input", () => {
-
         expect(parseAccessToken("not-a-jwt")).toBeNull();
     });
 
     it("exposes the typed body", () => {
-
         const { privateKey } = generateRsaKeyPair();
         const jwt: string = mintAccessToken(privateKey);
         const parsed = parseAccessToken(jwt);
 
         if (parsed === null) {
-
             throw new Error("expected a parsed token");
         }
 
@@ -38,28 +29,27 @@ describe("parseAccessToken", () => {
     });
 
     it("rejects an access token carrying profile claims", () => {
-
         const { privateKey } = generateRsaKeyPair();
         const issuedAt = Math.floor(Date.now() / 1000);
-        const jwt: string = mintAccessToken(privateKey, { body: {
-            iss: "https://connect-api.sudomimus.com",
-            aud: APPLICATION_ANCHOR,
-            sub: "subject-1",
-            sid: "session-1",
-            jti: "access-1",
-            iat: issuedAt,
-            exp: issuedAt + 3600,
-            firstName: "Ada",
-        } as Partial<import("../../src").AccessTokenBody> });
+        const jwt: string = mintAccessToken(privateKey, {
+            body: {
+                iss: "https://connect-api.sudomimus.com",
+                aud: APPLICATION_ANCHOR,
+                sub: "subject-1",
+                sid: "session-1",
+                jti: "access-1",
+                iat: issuedAt,
+                exp: issuedAt + 3600,
+                firstName: "Ada",
+            } as Partial<import("../../src").AccessTokenBody>,
+        });
 
         expect(parseAccessToken(jwt)).toBeNull();
     });
 });
 
 describe("parseWorkloadAccessToken", () => {
-
     it("requires and exposes the pairwise workload actor", () => {
-
         const { privateKey } = generateRsaKeyPair();
         const issuedAt = Math.floor(Date.now() / 1000);
         const jwt = mintAccessToken(privateKey, {
@@ -82,14 +72,11 @@ describe("parseWorkloadAccessToken", () => {
 });
 
 describe("parseRefreshToken", () => {
-
     it("returns null for garbage input", () => {
-
         expect(parseRefreshToken("not-a-jwt")).toBeNull();
     });
 
     it("exposes rotation state without a subject", () => {
-
         const { privateKey } = generateRsaKeyPair();
         const parsed = parseRefreshToken(mintRefreshToken(privateKey));
         expect(parsed?.body.sid).toBe("session-1");

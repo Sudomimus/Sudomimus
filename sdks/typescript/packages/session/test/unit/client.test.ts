@@ -10,7 +10,6 @@ import { JWTToken } from "@sudoo/jwt";
 import {
     CLIENT_JWT_AUTH_SCHEME,
     PRODUCTION_BASE_URL,
-    SessionApiError,
     SessionClient,
     SessionConfigError,
     SessionRefreshResponseError,
@@ -23,6 +22,7 @@ import type {
     RefreshResponse,
     RevokeAllResponse,
     UserInfoResponse,
+    SessionApiError,
 } from "../../src";
 import { buildJwksResponse, makeFetch } from "../helpers/fetch";
 import { APPLICATION_ANCHOR, generateRsaKeyPair, mintAccessToken } from "../helpers/jwt";
@@ -55,16 +55,14 @@ const expectGet = (fetchMock: jest.Mock, path: string, authorization: string | n
 };
 
 describe("SessionClient", () => {
-
     it("uses and normalizes the production base URL by default", () => {
-
         expect(new SessionClient().baseUrl).toBe(PRODUCTION_BASE_URL);
-        expect(new SessionClient({ baseUrl: "https://session.example.com/" }).baseUrl)
-            .toBe("https://session.example.com");
+        expect(new SessionClient({ baseUrl: "https://session.example.com/" }).baseUrl).toBe(
+            "https://session.example.com",
+        );
     });
 
     it("GETs /health", async () => {
-
         const expected: HealthResponse = { status: "ok", service: "session", version: "1" };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
@@ -87,7 +85,6 @@ describe("SessionClient", () => {
     });
 
     it("POSTs /refresh", async () => {
-
         const expected: RefreshResponse = { accessToken: "a2", refreshToken: "r2", claims };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
@@ -101,11 +98,7 @@ describe("SessionClient", () => {
     });
 
     it("POSTs /introspect without client auth", async () => {
-
-        const expected: IntrospectResponse = {
-            status: "active",
-            recommendedRecheckSeconds: 30,
-        };
+        const expected: IntrospectResponse = { status: "active", recommendedRecheckSeconds: 30 };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
@@ -118,7 +111,6 @@ describe("SessionClient", () => {
     });
 
     it("GETs /userinfo with the access token as a Bearer credential", async () => {
-
         const expected: UserInfoResponse = { sub: "subject-1", email: "ada@example.com" };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
@@ -131,7 +123,6 @@ describe("SessionClient", () => {
     });
 
     it("GETs /claim-state with the access token as a Bearer credential", async () => {
-
         const expected: ClaimStateResponse = {
             sub: "subject-1",
             claims: {
@@ -153,7 +144,6 @@ describe("SessionClient", () => {
     });
 
     it.each([true, false])("POSTs /logout and preserves revoked=%s on HTTP 200", async (revoked) => {
-
         const expected: LogoutResponse = { revoked };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
@@ -167,28 +157,22 @@ describe("SessionClient", () => {
     });
 
     it("requires clientAuth for /revoke-all", async () => {
-
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
             fetch: makeFetch([]) as unknown as typeof globalThis.fetch,
         });
 
-        await expect(client.revokeAll({ subject: "subject-1" }))
-            .rejects.toBeInstanceOf(SessionConfigError);
+        await expect(client.revokeAll({ subject: "subject-1" })).rejects.toBeInstanceOf(SessionConfigError);
     });
 
     it("POSTs /revoke-all with a session-audience client-auth JWT", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const expected: RevokeAllResponse = { revoked: true };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
             fetch: fetchMock as unknown as typeof globalThis.fetch,
-            clientAuth: {
-                applicationAnchor: APPLICATION_ANCHOR,
-                privateKeyPem: privateKey,
-            },
+            clientAuth: { applicationAnchor: APPLICATION_ANCHOR, privateKeyPem: privateKey },
         });
 
         await expect(client.revokeAll({ subject: "subject-1" })).resolves.toEqual(expected);
@@ -199,11 +183,10 @@ describe("SessionClient", () => {
         const headers = init.headers as Record<string, string>;
         expect(headers["Content-Type"]).toBe("application/json");
         const jwt = headers["Authorization"].slice(CLIENT_JWT_AUTH_SCHEME.length + 1);
-        const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
-            iss: string;
-            aud: string;
-            body_sha256: string;
-        }>(jwt);
+        const parsed = JWTToken.fromTokenOrNull<
+            Record<string, unknown>,
+            { iss: string; aud: string; body_sha256: string }
+        >(jwt);
         expect(headers["Authorization"]).toMatch(/^SudomimusClientJWT \S+$/);
         expect(parsed).not.toBeNull();
         expect(parsed!.body.iss).toBe(APPLICATION_ANCHOR);
@@ -212,22 +195,23 @@ describe("SessionClient", () => {
         expect(parsed!.verifySignature(publicKey)).toBe(true);
     });
 
-    it.each(["", "not JSON", "null", '"expired"', "[]"])("preserves a 401 without an error object (%s)", async (rawBody) => {
+    it.each(["", "not JSON", "null", '"expired"', "[]"])(
+        "preserves a 401 without an error object (%s)",
+        async (rawBody) => {
+            const client = new SessionClient({
+                fetch: makeFetch([{ ok: false, status: 401, rawBody }]) as unknown as typeof globalThis.fetch,
+            });
 
-        const client = new SessionClient({
-            fetch: makeFetch([{ ok: false, status: 401, rawBody }]) as unknown as typeof globalThis.fetch,
-        });
-
-        await expect(client.refresh({ refreshToken: "bad" })).rejects.toMatchObject({
-            name: "SessionApiError",
-            status: 401,
-            reason: undefined,
-            body: undefined,
-        });
-    });
+            await expect(client.refresh({ refreshToken: "bad" })).rejects.toMatchObject({
+                name: "SessionApiError",
+                status: 401,
+                reason: undefined,
+                body: undefined,
+            });
+        },
+    );
 
     it("throws SessionApiError with parsed reasons", async () => {
-
         const fetchMock = makeFetch([{ ok: false, status: 401, body: { reason: "RefreshTokenExpired" } }]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
@@ -242,31 +226,31 @@ describe("SessionClient", () => {
     });
 
     it("fetches JWKS, caches it, and verifies tokens by kid", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
-        const fetchMock = makeFetch([{
-            ok: true,
-            status: 200,
-            body: buildJwksResponse(publicKey),
-            headers: { "Cache-Control": "public, max-age=300" },
-        }]);
+        const fetchMock = makeFetch([
+            {
+                ok: true,
+                status: 200,
+                body: buildJwksResponse(publicKey),
+                headers: { "Cache-Control": "public, max-age=300" },
+            },
+        ]);
         const client = new SessionClient({
             baseUrl: "https://session.example.com",
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
-        await expect(client.verifyAccessToken(mintAccessToken(privateKey)))
-            .resolves.toMatchObject({ body: { sub: "subject-1" } });
-        await expect(client.verifyAccessToken(mintAccessToken(privateKey)))
-            .resolves.toMatchObject({ body: { sub: "subject-1" } });
+        await expect(client.verifyAccessToken(mintAccessToken(privateKey))).resolves.toMatchObject({
+            body: { sub: "subject-1" },
+        });
+        await expect(client.verifyAccessToken(mintAccessToken(privateKey))).resolves.toMatchObject({
+            body: { sub: "subject-1" },
+        });
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(fetchMock.mock.calls[0][0]).toBe(
-            "https://session.example.com/applications/anchor-1/jwks.json",
-        );
+        expect(fetchMock.mock.calls[0][0]).toBe("https://session.example.com/applications/anchor-1/jwks.json");
     });
 
     it("refreshes JWKS once when kid is unknown", async () => {
-
         const { privateKey, publicKey } = generateRsaKeyPair();
         const fetchMock = makeFetch([
             { ok: true, status: 200, body: { keys: [] } },
@@ -277,8 +261,9 @@ describe("SessionClient", () => {
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
-        await expect(client.verifyAccessToken(mintAccessToken(privateKey)))
-            .resolves.toMatchObject({ body: { sub: "subject-1" } });
+        await expect(client.verifyAccessToken(mintAccessToken(privateKey))).resolves.toMatchObject({
+            body: { sub: "subject-1" },
+        });
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });

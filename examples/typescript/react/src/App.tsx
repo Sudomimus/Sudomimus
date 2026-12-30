@@ -15,17 +15,23 @@ export const App = () => {
             try {
                 const response = await fetch("/auth/me", { credentials: "same-origin", signal });
                 if (!response.ok) {
-                    if (!signal.aborted) setError(`Session check failed (${response.status}).`);
+                    if (!signal.aborted) {
+                        setError(`Session check failed (${response.status}).`);
+                    }
                     return;
                 }
                 const result: User | null = await response.json();
-                if (!signal.aborted) setUser(result);
+                if (!signal.aborted) {
+                    setUser(result);
+                }
             } catch {
-                if (!signal.aborted) setError("Could not check the session. Check your connection and try again.");
+                if (!signal.aborted) {
+                    setError("Could not check the session. Check your connection and try again.");
+                }
             }
         }
         void checkSession();
-        return () => controller.abort();
+        return () => void controller.abort();
     }, [attempt]);
 
     function retry() {
@@ -39,7 +45,9 @@ export const App = () => {
             {error && (
                 <>
                     <p role="alert">{error}</p>
-                    <button type="button" onClick={retry}>Check session again</button>
+                    <button type="button" onClick={retry}>
+                        Check session again
+                    </button>
                 </>
             )}
             {user === undefined && !error && <p role="status">Checking session…</p>}
@@ -50,7 +58,9 @@ export const App = () => {
             )}
             {user && (
                 <>
-                    <p>Logged in as <bdi>{user.subject}</bdi></p>
+                    <p>
+                        Logged in as <bdi>{user.subject}</bdi>
+                    </p>
                     <form action="/auth/logout" method="post">
                         <button type="submit">Log out</button>
                     </form>

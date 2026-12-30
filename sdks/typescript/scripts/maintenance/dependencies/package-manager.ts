@@ -11,9 +11,7 @@ import { join } from "node:path";
 import { parseDocument } from "yaml";
 
 type RegistryMetadata = {
-    readonly "dist-tags"?: {
-        readonly latest?: string;
-    };
+    readonly "dist-tags"?: { readonly latest?: string };
     readonly versions?: Record<string, unknown>;
     readonly time?: Record<string, string>;
 };
@@ -28,11 +26,16 @@ export const selectPnpmVersion = (metadata: RegistryMetadata, minimumAgeMinutes 
         const b = right.split(".").map(Number) as [number, number, number];
         return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
     };
-    const candidates = Object.keys(metadata.versions ?? {}).filter((version) => {
-        const timestamp = Date.parse(metadata.time?.[version] ?? "");
-        return /^\d+\.\d+\.\d+$/.test(version) && compare(version, latest) <= 0
-            && Number.isFinite(timestamp) && timestamp <= now - minimumAgeMinutes * 60_000;
-    })
+    const candidates = Object.keys(metadata.versions ?? {})
+        .filter((version) => {
+            const timestamp = Date.parse(metadata.time?.[version] ?? "");
+            return (
+                /^\d+\.\d+\.\d+$/.test(version) &&
+                compare(version, latest) <= 0 &&
+                Number.isFinite(timestamp) &&
+                timestamp <= now - minimumAgeMinutes * 60_000
+            );
+        })
         .sort(compare);
     const version = candidates.at(-1);
     if (version === undefined) {
@@ -51,14 +54,11 @@ export const updateSelf = async (dryRun: boolean) => {
     if (!response.ok) {
         throw new Error(`pnpm registry: HTTP ${response.status}`);
     }
-    const version = selectPnpmVersion(await response.json() as RegistryMetadata, age);
+    const version = selectPnpmVersion((await response.json()) as RegistryMetadata, age);
     const current = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8")).packageManager;
     console.log(`Package manager: ${current} -> pnpm@${version}`);
     if (current.split("+")[0] === `pnpm@${version}` || dryRun) {
         return;
     }
-    run("pnpm", [
-        "self-update",
-        version,
-    ]);
+    run("pnpm", ["self-update", version]);
 };

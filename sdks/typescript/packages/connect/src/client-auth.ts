@@ -16,7 +16,6 @@ import type { ConnectClientAuthWithKey } from "./declare.js";
 import { ConnectConfigError } from "./error.js";
 
 export type EstablishClientJwtClaims = {
-
     readonly iss: string;
     readonly aud: string;
     readonly iat: number;
@@ -26,7 +25,6 @@ export type EstablishClientJwtClaims = {
 };
 
 export type BuildEstablishClientJwtClaimsOptions = {
-
     readonly lifetimeSeconds?: number;
     readonly jtiGenerator?: () => string;
     readonly now?: Date;
@@ -38,7 +36,6 @@ export type BuildEstablishClientJwtClaimsOptions = {
  * `S_ClientJwtBodyHashMismatch` server-side.
  */
 export const sha256Base64 = (input: string): string => {
-
     return crypto.createHash("sha256").update(input, "utf8").digest("base64");
 };
 
@@ -51,11 +48,9 @@ export const buildEstablishClientJwtClaims = (
     rawBody: string,
     options: BuildEstablishClientJwtClaimsOptions = {},
 ): EstablishClientJwtClaims => {
-
     const lifetimeSeconds = options.lifetimeSeconds ?? CLIENT_JWT_DEFAULT_LIFETIME_SECONDS;
 
     if (lifetimeSeconds <= 0 || lifetimeSeconds > CLIENT_JWT_MAX_LIFETIME_SECONDS) {
-
         throw new ConnectConfigError(
             `clientAuth.lifetimeSeconds must be in (0, ${CLIENT_JWT_MAX_LIFETIME_SECONDS}]; got ${lifetimeSeconds}`,
         );
@@ -66,14 +61,7 @@ export const buildEstablishClientJwtClaims = (
     const exp = iat + lifetimeSeconds;
     const jti = (options.jtiGenerator ?? crypto.randomUUID)();
 
-    return {
-        iss: applicationAnchor,
-        aud: CLIENT_JWT_AUDIENCE,
-        iat,
-        exp,
-        jti,
-        body_sha256: sha256Base64(rawBody),
-    };
+    return { iss: applicationAnchor, aud: CLIENT_JWT_AUDIENCE, iat, exp, jti, body_sha256: sha256Base64(rawBody) };
 };
 
 /**
@@ -88,21 +76,15 @@ export const buildEstablishClientJwtClaims = (
  * verbal options would route into `parsed.header` instead — so we set the
  * body fields directly and leave the verbal options unused.
  */
-export const signEstablishClientJwt = (
-    config: ConnectClientAuthWithKey,
-    rawBody: string,
-): string => {
-
+export const signEstablishClientJwt = (config: ConnectClientAuthWithKey, rawBody: string): string => {
     const claims = buildEstablishClientJwtClaims(config.applicationAnchor, rawBody, {
         lifetimeSeconds: config.lifetimeSeconds,
         jtiGenerator: config.jtiGenerator,
     });
 
-    const creator: JWTCreator<Record<string, never>, EstablishClientJwtClaims> =
-        JWTCreator.instantiate(config.privateKeyPem);
+    const creator: JWTCreator<Record<string, never>, EstablishClientJwtClaims> = JWTCreator.instantiate(
+        config.privateKeyPem,
+    );
 
-    return creator.create({
-        header: {},
-        body: claims,
-    });
+    return creator.create({ header: {}, body: claims });
 };

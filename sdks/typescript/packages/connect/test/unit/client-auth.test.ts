@@ -18,11 +18,8 @@ import {
 import { APPLICATION_ANCHOR, generateRsaKeyPair } from "../helpers/jwt";
 
 describe("client-auth helpers", () => {
-
     describe("sha256Base64", () => {
-
         it("matches the server's standard-base64 SHA-256 over UTF-8 bytes", () => {
-
             const input = '{"applicationAnchor":"anchor-1"}';
             const expected = createHash("sha256").update(input, "utf8").digest("base64");
 
@@ -30,15 +27,12 @@ describe("client-auth helpers", () => {
         });
 
         it("uses standard base64, not base64url", () => {
-
             expect(sha256Base64("{}")).toBe("RBNvo1WzZ4oRRq0W9+hknpT7T8If536DEMBg9hyq/4o=");
         });
     });
 
     describe("buildEstablishClientJwtClaims", () => {
-
         it("populates iss, aud, iat, exp, jti, and body_sha256", () => {
-
             const now = new Date("2026-05-20T00:00:00Z");
             const claims = buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", {
                 lifetimeSeconds: 30,
@@ -55,39 +49,33 @@ describe("client-auth helpers", () => {
         });
 
         it("rejects lifetimeSeconds above the server-enforced maximum", () => {
-
-            expect(() => buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", {
-                lifetimeSeconds: CLIENT_JWT_MAX_LIFETIME_SECONDS + 1,
-            })).toThrow(ConnectConfigError);
+            expect(() =>
+                buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", {
+                    lifetimeSeconds: CLIENT_JWT_MAX_LIFETIME_SECONDS + 1,
+                }),
+            ).toThrow(ConnectConfigError);
         });
 
         it("rejects non-positive lifetimeSeconds", () => {
-
-            expect(() => buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", {
-                lifetimeSeconds: 0,
-            })).toThrow(ConnectConfigError);
+            expect(() => buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", { lifetimeSeconds: 0 })).toThrow(
+                ConnectConfigError,
+            );
         });
     });
 
     describe("signEstablishClientJwt", () => {
-
         it("produces a JWT whose body claims and signature both verify", () => {
-
             const { privateKey, publicKey } = generateRsaKeyPair();
             const rawBody = JSON.stringify({ applicationAnchor: APPLICATION_ANCHOR });
-            const jwt = signEstablishClientJwt({
-                applicationAnchor: APPLICATION_ANCHOR,
-                privateKeyPem: privateKey,
-            }, rawBody);
+            const jwt = signEstablishClientJwt(
+                { applicationAnchor: APPLICATION_ANCHOR, privateKeyPem: privateKey },
+                rawBody,
+            );
 
-            const parsed = JWTToken.fromTokenOrNull<Record<string, unknown>, {
-                iss: string;
-                aud: string;
-                iat: number;
-                exp: number;
-                jti: string;
-                body_sha256: string;
-            }>(jwt);
+            const parsed = JWTToken.fromTokenOrNull<
+                Record<string, unknown>,
+                { iss: string; aud: string; iat: number; exp: number; jti: string; body_sha256: string }
+            >(jwt);
             expect(parsed).not.toBeNull();
             expect(parsed!.body.iss).toBe(APPLICATION_ANCHOR);
             expect(parsed!.body.aud).toBe(CLIENT_JWT_AUDIENCE);
@@ -98,16 +86,15 @@ describe("client-auth helpers", () => {
         });
 
         it("issues a fresh jti on each call (default generator)", () => {
-
             const { privateKey } = generateRsaKeyPair();
-            const a = signEstablishClientJwt({
-                applicationAnchor: APPLICATION_ANCHOR,
-                privateKeyPem: privateKey,
-            }, "{}");
-            const b = signEstablishClientJwt({
-                applicationAnchor: APPLICATION_ANCHOR,
-                privateKeyPem: privateKey,
-            }, "{}");
+            const a = signEstablishClientJwt(
+                { applicationAnchor: APPLICATION_ANCHOR, privateKeyPem: privateKey },
+                "{}",
+            );
+            const b = signEstablishClientJwt(
+                { applicationAnchor: APPLICATION_ANCHOR, privateKeyPem: privateKey },
+                "{}",
+            );
 
             const parsedA = JWTToken.fromTokenOrNull<Record<string, unknown>, { jti: string }>(a)!;
             const parsedB = JWTToken.fromTokenOrNull<Record<string, unknown>, { jti: string }>(b)!;
@@ -115,13 +102,17 @@ describe("client-auth helpers", () => {
         });
 
         it("propagates the configured lifetimeSeconds clamp error", () => {
-
             const { privateKey } = generateRsaKeyPair();
-            expect(() => signEstablishClientJwt({
-                applicationAnchor: APPLICATION_ANCHOR,
-                privateKeyPem: privateKey,
-                lifetimeSeconds: CLIENT_JWT_MAX_LIFETIME_SECONDS + 10,
-            }, "{}")).toThrow(ConnectConfigError);
+            expect(() =>
+                signEstablishClientJwt(
+                    {
+                        applicationAnchor: APPLICATION_ANCHOR,
+                        privateKeyPem: privateKey,
+                        lifetimeSeconds: CLIENT_JWT_MAX_LIFETIME_SECONDS + 10,
+                    },
+                    "{}",
+                ),
+            ).toThrow(ConnectConfigError);
         });
     });
 });

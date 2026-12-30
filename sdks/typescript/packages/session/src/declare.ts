@@ -41,7 +41,6 @@ export type IntrospectStatus = IntrospectResponse["status"];
 export type SessionClientAuthSigner = (rawBody: string) => Promise<string>;
 
 export type SessionClientAuthWithKey = {
-
     /** Application anchor — embedded as the JWT `iss` claim. */
     readonly applicationAnchor: string;
 
@@ -64,7 +63,6 @@ export type SessionClientAuthWithKey = {
 };
 
 export type SessionClientAuthWithSigner = {
-
     readonly applicationAnchor: string;
     readonly signer: SessionClientAuthSigner;
 };

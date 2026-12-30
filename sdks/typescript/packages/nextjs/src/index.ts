@@ -18,8 +18,7 @@ export function createNextHandlers(options: WebAuthOptions) {
         callback: (request: Request) => web.callback(request),
         logout: (request: Request) => web.logout(request),
         current: (request: Request) => web.current(request),
-        currentFromCookieHeader: (cookieHeader: string) => web.current(new Request(options.callbackUrl, {
-            headers: { cookie: cookieHeader },
-        })),
+        currentFromCookieHeader: (cookieHeader: string) =>
+            web.current(new Request(options.callbackUrl, { headers: { cookie: cookieHeader } })),
     };
 }

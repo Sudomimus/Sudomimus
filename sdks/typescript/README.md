@@ -35,6 +35,11 @@ These packages use the ordinary Connect callback and Session APIs. They are not 
 
 ## Develop
 
+Run `pnpm format` to format the TypeScript SDK and examples with Oxfmt.
+Validation runs `pnpm format:check` with four spaces, a 120-column print width
+and `objectWrap: "collapse"`. Oxlint runs type-aware JavaScript and TypeScript
+checks.
+
 ```bash
 cd sdks/typescript
 nvm use

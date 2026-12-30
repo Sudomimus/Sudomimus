@@ -26,33 +26,51 @@ export type InfoResponse = components["schemas"]["InfoResponse"];
 
 export type AuthenticationRuleConstraint = components["schemas"]["AuthenticationRuleConstraint"];
 export type AuthenticationRuleConstraintGitLabOAuth = components["schemas"]["AuthenticationRuleConstraintGitLabOAuth"];
-export type AuthenticationRuleConstraintMicrosoftOAuth = components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuth"];
-export type AuthenticationRuleConstraintGitHubOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGitHubOAuthByoa"];
-export type AuthenticationRuleConstraintDiscordOAuthByoa = components["schemas"]["AuthenticationRuleConstraintDiscordOAuthByoa"];
-export type AuthenticationRuleConstraintGoogleOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGoogleOAuthByoa"];
-export type AuthenticationRuleConstraintGitLabOAuthByoa = components["schemas"]["AuthenticationRuleConstraintGitLabOAuthByoa"];
+export type AuthenticationRuleConstraintMicrosoftOAuth =
+    components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuth"];
+export type AuthenticationRuleConstraintGitHubOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintGitHubOAuthByoa"];
+export type AuthenticationRuleConstraintDiscordOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintDiscordOAuthByoa"];
+export type AuthenticationRuleConstraintGoogleOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintGoogleOAuthByoa"];
+export type AuthenticationRuleConstraintGitLabOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintGitLabOAuthByoa"];
 export type AuthenticationRuleConstraintXOAuthByoa = components["schemas"]["AuthenticationRuleConstraintXOAuthByoa"];
-export type AuthenticationRuleConstraintBattleNetOAuthByoa = components["schemas"]["AuthenticationRuleConstraintBattleNetOAuthByoa"];
-export type AuthenticationRuleConstraintMicrosoftOAuthByoa = components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuthByoa"];
-export type AuthenticationRuleConstraintEnterpriseFederationApplicationManaged = components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationApplicationManaged"];
-export type AuthenticationRuleConstraintEnterpriseFederationDomainManaged = components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationDomainManaged"];
-export type AuthenticationRulePasskeyUsernamelessPayload = components["schemas"]["AuthenticationRulePasskeyUsernamelessPayload"];
-export type AuthenticationRulePasskeyReasonedPayload = components["schemas"]["AuthenticationRulePasskeyReasonedPayload"];
-export type AuthenticationRuleEmailVerificationPayload = components["schemas"]["AuthenticationRuleEmailVerificationPayload"];
+export type AuthenticationRuleConstraintBattleNetOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintBattleNetOAuthByoa"];
+export type AuthenticationRuleConstraintMicrosoftOAuthByoa =
+    components["schemas"]["AuthenticationRuleConstraintMicrosoftOAuthByoa"];
+export type AuthenticationRuleConstraintEnterpriseFederationApplicationManaged =
+    components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationApplicationManaged"];
+export type AuthenticationRuleConstraintEnterpriseFederationDomainManaged =
+    components["schemas"]["AuthenticationRuleConstraintEnterpriseFederationDomainManaged"];
+export type AuthenticationRulePasskeyUsernamelessPayload =
+    components["schemas"]["AuthenticationRulePasskeyUsernamelessPayload"];
+export type AuthenticationRulePasskeyReasonedPayload =
+    components["schemas"]["AuthenticationRulePasskeyReasonedPayload"];
+export type AuthenticationRuleEmailVerificationPayload =
+    components["schemas"]["AuthenticationRuleEmailVerificationPayload"];
 export type AuthenticationRuleSteamTicketPayload = components["schemas"]["AuthenticationRuleSteamTicketPayload"];
 export type AuthenticationRuleSteamOpenIdPayload = components["schemas"]["AuthenticationRuleSteamOpenIdPayload"];
-export type AuthenticationRuleAccessKeyDirectPayload = components["schemas"]["AuthenticationRuleAccessKeyDirectPayload"];
+export type AuthenticationRuleAccessKeyDirectPayload =
+    components["schemas"]["AuthenticationRuleAccessKeyDirectPayload"];
 export type AuthenticationRuleGoogleOAuthPayload = components["schemas"]["AuthenticationRuleGoogleOAuthPayload"];
 export type AuthenticationRuleGitHubOAuthPayload = components["schemas"]["AuthenticationRuleGitHubOAuthPayload"];
 export type AuthenticationRuleDiscordOAuthPayload = components["schemas"]["AuthenticationRuleDiscordOAuthPayload"];
 export type AuthenticationRuleBattleNetOAuthPayload = components["schemas"]["AuthenticationRuleBattleNetOAuthPayload"];
 export type AuthenticationRuleXOAuthPayload = components["schemas"]["AuthenticationRuleXOAuthPayload"];
-export type AuthenticationRuleGitHubOAuthByoaPayload = components["schemas"]["AuthenticationRuleGitHubOAuthByoaPayload"];
-export type AuthenticationRuleDiscordOAuthByoaPayload = components["schemas"]["AuthenticationRuleDiscordOAuthByoaPayload"];
-export type AuthenticationRuleGoogleOAuthByoaPayload = components["schemas"]["AuthenticationRuleGoogleOAuthByoaPayload"];
+export type AuthenticationRuleGitHubOAuthByoaPayload =
+    components["schemas"]["AuthenticationRuleGitHubOAuthByoaPayload"];
+export type AuthenticationRuleDiscordOAuthByoaPayload =
+    components["schemas"]["AuthenticationRuleDiscordOAuthByoaPayload"];
+export type AuthenticationRuleGoogleOAuthByoaPayload =
+    components["schemas"]["AuthenticationRuleGoogleOAuthByoaPayload"];
 export type AuthenticationRuleOAuthConnectorPayload = components["schemas"]["AuthenticationRuleOAuthConnectorPayload"];
-export type AuthenticationRuleEnterpriseFederationApplicationManagedPayload = components["schemas"]["AuthenticationRuleEnterpriseFederationApplicationManagedPayload"];
-export type AuthenticationRuleEnterpriseFederationDomainManagedPayload = components["schemas"]["AuthenticationRuleEnterpriseFederationDomainManagedPayload"];
+export type AuthenticationRuleEnterpriseFederationApplicationManagedPayload =
+    components["schemas"]["AuthenticationRuleEnterpriseFederationApplicationManagedPayload"];
+export type AuthenticationRuleEnterpriseFederationDomainManagedPayload =
+    components["schemas"]["AuthenticationRuleEnterpriseFederationDomainManagedPayload"];
 
 export type RealizeRuleConstraint = components["schemas"]["RealizeRuleConstraint"];
 export type RealizeRuleEmailPayload = components["schemas"]["RealizeRuleEmailPayload"];
@@ -103,11 +121,9 @@ export const REALIZE_CONSTRAINT_TYPE = {
 } as const satisfies { [K in RealizeConstraintType]?: K };
 export type RealizeConstraintType = RealizeRuleConstraint["constraintType"];
 
-export const RETURN_METHOD = {
-    CALLBACK: "CALLBACK",
-    STATUS_POLL: "STATUS_POLL",
-    REVEAL: "REVEAL",
-} as const satisfies { [K in ReturnMethod]?: K };
+export const RETURN_METHOD = { CALLBACK: "CALLBACK", STATUS_POLL: "STATUS_POLL", REVEAL: "REVEAL" } as const satisfies {
+    [K in ReturnMethod]?: K;
+};
 export type ReturnMethod = ReturnMethodDeclaration["type"];
 
 /**
@@ -120,7 +136,6 @@ export type ReturnMethod = ReturnMethodDeclaration["type"];
 export type ConnectClientAuthSigner = (rawBody: string) => Promise<string>;
 
 export type ConnectClientAuthWithKey = {
-
     /** Application anchor — embedded as the JWT `iss` claim. */
     readonly applicationAnchor: string;
 
@@ -143,7 +158,6 @@ export type ConnectClientAuthWithKey = {
 };
 
 export type ConnectClientAuthWithSigner = {
-
     readonly applicationAnchor: string;
     readonly signer: ConnectClientAuthSigner;
 };

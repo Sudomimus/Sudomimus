@@ -10,39 +10,32 @@ import { join } from "node:path";
 import { NativeApiError, NativeClient, PRODUCTION_BASE_URL } from "../../src";
 import type { DirectIssueAccessKeyResponse, DirectIssueSteamTicketResponse, NativeErrorBody } from "../../src";
 
-const terms = JSON.parse(readFileSync(
-    join(__dirname, "../../../../../fixtures/native-terms.json"),
-    "utf8",
-)) as Record<string, NativeErrorBody>;
+const terms = JSON.parse(readFileSync(join(__dirname, "../../../../../fixtures/native-terms.json"), "utf8")) as Record<
+    string,
+    NativeErrorBody
+>;
 
 const VALID_ACCESS_KEY_IDENTIFIER = "acs_k_01890c5e-1234-4abc-9def-0123456789ab";
 const VALID_ACCESS_KEY_SECRET = `acs_t_${"a".repeat(64)}`;
 
-type FakeResponseSpec = {
-    ok: boolean;
-    status: number;
-    body?: unknown;
-    rawBody?: string;
-};
+type FakeResponseSpec = { ok: boolean; status: number; body?: unknown; rawBody?: string };
 
 const makeFetch = (specs: FakeResponseSpec[]): jest.Mock => {
-
     const queue: FakeResponseSpec[] = [...specs];
 
     return jest.fn(async (): Promise<Response> => {
-
         const next: FakeResponseSpec | undefined = queue.shift();
 
         if (typeof next === "undefined") {
-
             throw new Error("makeFetch: no more responses queued");
         }
 
-        const text: string = typeof next.rawBody === "string"
-            ? next.rawBody
-            : typeof next.body === "undefined"
-                ? ""
-                : JSON.stringify(next.body);
+        const text: string =
+            typeof next.rawBody === "string"
+                ? next.rawBody
+                : typeof next.body === "undefined"
+                  ? ""
+                  : JSON.stringify(next.body);
 
         return {
             ok: next.ok,
@@ -54,25 +47,18 @@ const makeFetch = (specs: FakeResponseSpec[]): jest.Mock => {
 };
 
 describe("NativeClient", () => {
-
     it("defaults to the production base URL", () => {
-
         expect(new NativeClient().baseUrl).toBe(PRODUCTION_BASE_URL);
     });
 
     it("normalizes the base URL", () => {
-
-        const client = new NativeClient({
-            baseUrl: "https://native.example.com/",
-        });
+        const client = new NativeClient({ baseUrl: "https://native.example.com/" });
 
         expect(client.baseUrl).toBe("https://native.example.com");
     });
 
     describe("directIssueSteamTicket", () => {
-
         it("POSTs /direct-issue/steam-ticket with the JSON body and returns the response", async () => {
-
             const expected: DirectIssueSteamTicketResponse = {
                 applicationAnchor: "anchor-1",
                 accessToken: "a-jwt",
@@ -101,10 +87,7 @@ describe("NativeClient", () => {
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe("https://native.example.com/direct-issue/steam-ticket");
             expect(init.method).toBe("POST");
-            expect(init.headers).toEqual({
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            });
+            expect(init.headers).toEqual({ "Content-Type": "application/json", Accept: "application/json" });
             expect(JSON.parse(init.body as string)).toEqual({
                 applicationAnchor: "anchor-1",
                 steamTicketHex: "deadbeef",
@@ -114,7 +97,6 @@ describe("NativeClient", () => {
     });
 
     it("submits Steam terms acceptance and retains the required revision on conflict", async () => {
-
         const fetchMock = makeFetch([
             { ok: false, status: 403, body: terms.steamChallenge },
             { ok: false, status: 409, body: terms.steamConflict },
@@ -135,15 +117,9 @@ describe("NativeClient", () => {
             confirmed: true,
         } as const;
 
-        await expect(client.directIssueSteamTicket({
-            ...request,
-            steamTicketHex: "ef01",
-            agreementAcceptance,
-        })).rejects.toMatchObject({
-            status: 409,
-            reason: "LegalAgreementRevisionMismatch",
-            body: terms.steamConflict,
-        });
+        await expect(
+            client.directIssueSteamTicket({ ...request, steamTicketHex: "ef01", agreementAcceptance }),
+        ).rejects.toMatchObject({ status: 409, reason: "LegalAgreementRevisionMismatch", body: terms.steamConflict });
         expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body))).toEqual([
             request,
             { ...request, steamTicketHex: "ef01", agreementAcceptance },
@@ -151,9 +127,7 @@ describe("NativeClient", () => {
     });
 
     describe("directIssueAccessKey", () => {
-
         it("POSTs /direct-issue/access-key with the JSON body and returns the response", async () => {
-
             const expected: DirectIssueAccessKeyResponse = {
                 applicationAnchor: "anchor-1",
                 accessToken: "a-jwt",
@@ -182,10 +156,7 @@ describe("NativeClient", () => {
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe("https://native.example.com/direct-issue/access-key");
             expect(init.method).toBe("POST");
-            expect(init.headers).toEqual({
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            });
+            expect(init.headers).toEqual({ "Content-Type": "application/json", Accept: "application/json" });
             expect(JSON.parse(init.body as string)).toEqual({
                 applicationAnchor: "anchor-1",
                 accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
@@ -194,56 +165,40 @@ describe("NativeClient", () => {
         });
 
         it("surfaces opaque 401 AccessKeyDirectDenied on any credential failure", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 401,
-                body: { reason: "AccessKeyDirectDenied" },
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 401, body: { reason: "AccessKeyDirectDenied" } }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueAccessKey({
-                applicationAnchor: "anchor-1",
-                accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
-                accessKeySecret: VALID_ACCESS_KEY_SECRET,
-            })).rejects.toMatchObject({
-                name: "NativeApiError",
-                status: 401,
-                reason: "AccessKeyDirectDenied",
-            });
+            await expect(
+                client.directIssueAccessKey({
+                    applicationAnchor: "anchor-1",
+                    accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
+                    accessKeySecret: VALID_ACCESS_KEY_SECRET,
+                }),
+            ).rejects.toMatchObject({ name: "NativeApiError", status: 401, reason: "AccessKeyDirectDenied" });
         });
 
         it("surfaces 403 layer rejections", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 403,
-                body: { reason: "Layer1Denied" },
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 403, body: { reason: "Layer1Denied" } }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueAccessKey({
-                applicationAnchor: "anchor-1",
-                accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
-                accessKeySecret: VALID_ACCESS_KEY_SECRET,
-            })).rejects.toMatchObject({
-                name: "NativeApiError",
-                status: 403,
-                reason: "Layer1Denied",
-            });
+            await expect(
+                client.directIssueAccessKey({
+                    applicationAnchor: "anchor-1",
+                    accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
+                    accessKeySecret: VALID_ACCESS_KEY_SECRET,
+                }),
+            ).rejects.toMatchObject({ name: "NativeApiError", status: 403, reason: "Layer1Denied" });
         });
     });
 
     describe("createErrand", () => {
-
         it("POSTs /errand with the JSON body and returns the response", async () => {
-
             const expected = {
                 errand: {
                     errandKey: "ernd_courier-route-abcdef012345-seal",
@@ -264,28 +219,19 @@ describe("NativeClient", () => {
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            const result = await client.createErrand({
-                accessToken: "a-jwt",
-            });
+            const result = await client.createErrand({ accessToken: "a-jwt" });
 
             expect(result).toEqual(expected);
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe("https://native.example.com/errand");
             expect(init.method).toBe("POST");
-            expect(init.headers).toEqual({
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            });
-            expect(JSON.parse(init.body as string)).toEqual({
-                accessToken: "a-jwt",
-            });
+            expect(init.headers).toEqual({ "Content-Type": "application/json", Accept: "application/json" });
+            expect(JSON.parse(init.body as string)).toEqual({ accessToken: "a-jwt" });
         });
     });
 
     describe("errandStatus", () => {
-
         it("GETs /errand/{errandKey}/status and returns the status", async () => {
-
             const fetchMock = makeFetch([{ ok: true, status: 200, body: { status: "COMPLETED" } }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
@@ -303,36 +249,39 @@ describe("NativeClient", () => {
         });
 
         it("exposes the claims view and errand handoff on a claim-gate 403", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 403,
-                body: {
-                    reason: "ClaimConsentRequired",
-                    claims: {
-                        email: { requirement: "REQUIRED", state: "UNKNOWN" },
-                        firstName: { requirement: "OFF", state: "UNKNOWN" },
-                        lastName: { requirement: "OFF", state: "UNKNOWN" },
-                        avatar: { requirement: "OFF", state: "UNKNOWN" },
-                        avatarAnimation: { requirement: "OFF", state: "UNKNOWN" },
-                    },
-                    errand: {
-                        errandKey: "ernd_courier-route-abcdef012345-seal",
-                        url: "https://via.sudomimus.com/errand?key=ernd_courier-route-abcdef012345-seal",
-                        expiresAt: "2026-06-10T12:30:00.000Z",
+            const fetchMock = makeFetch([
+                {
+                    ok: false,
+                    status: 403,
+                    body: {
+                        reason: "ClaimConsentRequired",
+                        claims: {
+                            email: { requirement: "REQUIRED", state: "UNKNOWN" },
+                            firstName: { requirement: "OFF", state: "UNKNOWN" },
+                            lastName: { requirement: "OFF", state: "UNKNOWN" },
+                            avatar: { requirement: "OFF", state: "UNKNOWN" },
+                            avatarAnimation: { requirement: "OFF", state: "UNKNOWN" },
+                        },
+                        errand: {
+                            errandKey: "ernd_courier-route-abcdef012345-seal",
+                            url: "https://via.sudomimus.com/errand?key=ernd_courier-route-abcdef012345-seal",
+                            expiresAt: "2026-06-10T12:30:00.000Z",
+                        },
                     },
                 },
-            }]);
+            ]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueAccessKey({
-                applicationAnchor: "anchor-1",
-                accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
-                accessKeySecret: VALID_ACCESS_KEY_SECRET,
-            })).rejects.toMatchObject({
+            await expect(
+                client.directIssueAccessKey({
+                    applicationAnchor: "anchor-1",
+                    accessKeyIdentifier: VALID_ACCESS_KEY_IDENTIFIER,
+                    accessKeySecret: VALID_ACCESS_KEY_SECRET,
+                }),
+            ).rejects.toMatchObject({
                 name: "NativeApiError",
                 status: 403,
                 reason: "ClaimConsentRequired",
@@ -345,55 +294,39 @@ describe("NativeClient", () => {
     });
 
     describe("error handling", () => {
-
         it("throws NativeApiError with parsed reason on a JSON error body", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 403,
-                body: { reason: "Layer1Denied" },
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 403, body: { reason: "Layer1Denied" } }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueSteamTicket({
-                applicationAnchor: "anchor-1",
-                steamTicketHex: "deadbeef",
-                steamAppId: 480,
-            })).rejects.toMatchObject({
-                name: "NativeApiError",
-                status: 403,
-                reason: "Layer1Denied",
-            });
+            await expect(
+                client.directIssueSteamTicket({
+                    applicationAnchor: "anchor-1",
+                    steamTicketHex: "deadbeef",
+                    steamAppId: 480,
+                }),
+            ).rejects.toMatchObject({ name: "NativeApiError", status: 403, reason: "Layer1Denied" });
         });
 
         it("surfaces 409 replay-protection conflicts", async () => {
-
-            const fetchMock = makeFetch([{
-                ok: false,
-                status: 409,
-                body: { reason: "ReplayProtectionAlreadySeen" },
-            }]);
+            const fetchMock = makeFetch([{ ok: false, status: 409, body: { reason: "ReplayProtectionAlreadySeen" } }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueSteamTicket({
-                applicationAnchor: "anchor-1",
-                steamTicketHex: "deadbeef",
-                steamAppId: 480,
-            })).rejects.toMatchObject({
-                name: "NativeApiError",
-                status: 409,
-                reason: "ReplayProtectionAlreadySeen",
-            });
+            await expect(
+                client.directIssueSteamTicket({
+                    applicationAnchor: "anchor-1",
+                    steamTicketHex: "deadbeef",
+                    steamAppId: 480,
+                }),
+            ).rejects.toMatchObject({ name: "NativeApiError", status: 409, reason: "ReplayProtectionAlreadySeen" });
         });
 
         it("surfaces a bodyless 429 rate-limit response", async () => {
-
             const fetchMock = makeFetch([{ ok: false, status: 429, rawBody: "" }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
@@ -403,14 +336,12 @@ describe("NativeClient", () => {
             let caught: unknown;
 
             try {
-
                 await client.directIssueSteamTicket({
                     applicationAnchor: "anchor-1",
                     steamTicketHex: "deadbeef",
                     steamAppId: 480,
                 });
             } catch (err) {
-
                 caught = err;
             }
 
@@ -422,23 +353,19 @@ describe("NativeClient", () => {
         });
 
         it("surfaces a bodyless 503 admission-counter failure", async () => {
-
             const fetchMock = makeFetch([{ ok: false, status: 503, rawBody: "" }]);
             const client = new NativeClient({
                 baseUrl: "https://native.example.com",
                 fetch: fetchMock as unknown as typeof globalThis.fetch,
             });
 
-            await expect(client.directIssueAccessKey({
-                applicationAnchor: "anchor-1",
-                accessKeyIdentifier: "acs_k_01890c5e-1234-4abc-9def-0123456789ab",
-                accessKeySecret: `acs_t_${"a".repeat(64)}`,
-            })).rejects.toMatchObject({
-                name: "NativeApiError",
-                status: 503,
-                reason: undefined,
-                body: undefined,
-            });
+            await expect(
+                client.directIssueAccessKey({
+                    applicationAnchor: "anchor-1",
+                    accessKeyIdentifier: "acs_k_01890c5e-1234-4abc-9def-0123456789ab",
+                    accessKeySecret: `acs_t_${"a".repeat(64)}`,
+                }),
+            ).rejects.toMatchObject({ name: "NativeApiError", status: 503, reason: undefined, body: undefined });
         });
     });
 });

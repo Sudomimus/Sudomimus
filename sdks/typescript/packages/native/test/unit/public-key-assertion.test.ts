@@ -12,9 +12,7 @@ const decodeJson = (segment: string): Record<string, unknown> =>
     JSON.parse(Buffer.from(segment, "base64url").toString("utf8")) as Record<string, unknown>;
 
 describe("signPublicKeyRequest", () => {
-
     it("binds the supplied nonce and exact body bytes into the assertion", async () => {
-
         let captured: Uint8Array = new Uint8Array();
         const signed = await signPublicKeyRequest(
             { applicationAnchor: "anchor-1" },
