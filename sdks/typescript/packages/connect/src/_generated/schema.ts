@@ -894,7 +894,9 @@ export interface components {
         RealizeRuleEmailPayload: {
             /**
              * @description List of email addresses or glob patterns the realized identity
-             *     must match.
+             *     must match. The local part is case-sensitive, including plus
+             *     tags. Only the domain is lowercased. A star matches zero or
+             *     more characters. The same comparison applies to saved EMAIL rules.
              */
             allowedEmails: string[];
         };
@@ -987,6 +989,14 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
+        /**
+         * @description Optional Login Debugger reference for a recognized login attempt when
+         *     the application has enabled capture. This value grants no access.
+         *     Organization admins and owners can look it up in With for 24 hours
+         *     after the attempt starts. Capture is best effort. A reference does
+         *     not guarantee a stored record. Never use it to determine login success.
+         */
+        LoginDiagnosticReference: string;
         /** @description Prevent storage of the credential-bearing response. */
         CredentialCacheControl: "no-store";
         /** @description Legacy cache instruction retained for credential responses. */
@@ -1238,6 +1248,7 @@ export interface operations {
             /** @description Inquiry established. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -1246,9 +1257,20 @@ export interface operations {
                     "application/json": components["schemas"]["EstablishResponse"];
                 };
             };
+            /** @description The request failed validation or the selected return configuration was rejected. */
+            400: {
+                headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description Client-auth JWT missing, malformed, expired, or invalid. */
             401: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1262,6 +1284,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1295,6 +1318,7 @@ export interface operations {
             /** @description Current status of the inquiry. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -1330,6 +1354,7 @@ export interface operations {
             /** @description Tokens issued. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -1350,6 +1375,7 @@ export interface operations {
              */
             400: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1375,6 +1401,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1387,6 +1414,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {

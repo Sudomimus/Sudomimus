@@ -414,6 +414,14 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
+        /**
+         * @description Optional Login Debugger reference for a recognized login attempt when
+         *     the application has enabled capture. This value grants no access.
+         *     Organization admins and owners can look it up in With for 24 hours
+         *     after the attempt starts. Capture is best effort. A reference does
+         *     not guarantee a stored record. Never use it to determine login success.
+         */
+        LoginDiagnosticReference: string;
         /** @description Prevent storage of the credential-bearing response. */
         CredentialCacheControl: "no-store";
         /** @description Legacy cache instruction retained for credential responses. */
@@ -463,6 +471,7 @@ export interface operations {
             /** @description Tokens issued. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -491,6 +500,7 @@ export interface operations {
              */
             401: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -518,6 +528,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -541,6 +552,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -557,6 +569,7 @@ export interface operations {
             /** @description Access-key issuance failed with an empty response body. */
             500: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -595,6 +608,7 @@ export interface operations {
             /** @description Tokens issued. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -619,6 +633,7 @@ export interface operations {
              */
             401: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -634,6 +649,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -656,6 +672,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -672,6 +689,7 @@ export interface operations {
             /** @description Public-key issuance failed with an empty response body. */
             500: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -710,6 +728,7 @@ export interface operations {
             /** @description Tokens issued. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -757,6 +776,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -790,6 +810,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -802,6 +823,14 @@ export interface operations {
              */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Steam issuance failed after ticket verification. */
+            500: {
+                headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content?: never;

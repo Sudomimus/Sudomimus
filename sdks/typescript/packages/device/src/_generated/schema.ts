@@ -200,6 +200,14 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
+        /**
+         * @description Optional Login Debugger reference for a recognized login attempt when
+         *     the application has enabled capture. This value grants no access.
+         *     Organization admins and owners can look it up in With for 24 hours
+         *     after the attempt starts. Capture is best effort. A reference does
+         *     not guarantee a stored record. Never use it to determine login success.
+         */
+        LoginDiagnosticReference: string;
         /** @description Prevent storage of the token or polling response. */
         CredentialCacheControl: "no-store";
         /** @description Legacy cache instruction retained for token polling responses. */
@@ -249,6 +257,7 @@ export interface operations {
             /** @description Device authorization session created. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -276,6 +285,7 @@ export interface operations {
              */
             403: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -332,6 +342,7 @@ export interface operations {
             /** @description Tokens issued and the device authorization session consumed. */
             200: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -357,6 +368,7 @@ export interface operations {
              */
             400: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
@@ -371,6 +383,7 @@ export interface operations {
              */
             500: {
                 headers: {
+                    "Sudomimus-Diagnostic-Reference": components["headers"]["LoginDiagnosticReference"];
                     "Cache-Control": components["headers"]["CredentialCacheControl"];
                     Pragma: components["headers"]["CredentialPragma"];
                     [name: string]: unknown;
