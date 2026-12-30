@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.1.2 (2026-12-30)
+
+- Reject refresh responses with missing or invalid claim states before storing credentials.
+  Change intent: `016a8383-b12b-450a-b98b-171fa624cacc` (patch).
+
+- Reject incomplete refresh responses before saving credentials so logout can still revoke the prior session.
+  Change intent: `1e90bce7-78d0-4331-93a9-d0f89a4d5a05` (patch).
+
+- Preserve the HTTP status when the error body is unreadable or is not a JSON object so a 401 still clears the web session.
+  Change intent: `5c04a2f6-003b-4498-848e-ae34464950a4` (patch).
+
+- Distinguish unusable refresh responses from transport failures. Require a new web sign-in and keep the previous refresh token only for logout.
+  Change intent: `b965bf11-16d0-403e-8da8-278aaf88ce04` (patch).
+
 ## 5.1.1 (2026-12-13)
 
 - Wait for any active refresh to finish before clearing a session on logout.

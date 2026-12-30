@@ -17,3 +17,20 @@
     - id: 3796d6f2-0817-4065-89b1-8226ed820d06
       bump: patch
       digest: 033612d6fd0e749e6665a8d2324b8c185c71651b7f0eeb93f2a0b95d70012181
+5.1.2:
+  date: 2026-12-30
+  previousVersion: 5.1.1
+  bump: patch
+  changes:
+    - id: 016a8383-b12b-450a-b98b-171fa624cacc
+      bump: patch
+      digest: a25316fcdbb27c5c27ae4d69a2924e39dfb7c1cb099d376b04906f2bc3807adc
+    - id: 1e90bce7-78d0-4331-93a9-d0f89a4d5a05
+      bump: patch
+      digest: 108bd09040ec64e52b5a1af3f517c7b2ce658bc4b35fd73849f55583f688e5e9
+    - id: 5c04a2f6-003b-4498-848e-ae34464950a4
+      bump: patch
+      digest: d8a1bff421e375978bfa3b32b754d7a6465e83393b5457d17bea7d539d968898
+    - id: b965bf11-16d0-403e-8da8-278aaf88ce04
+      bump: patch
+      digest: aa5c52a88e6a19a2d91e7318c7c0fe7c42b98779384923fc390d157faa638377

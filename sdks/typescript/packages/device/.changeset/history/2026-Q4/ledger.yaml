@@ -16,3 +16,11 @@
     - id: 0678e865-8200-41d0-be16-7bd2a8cffe4c
       bump: patch
       digest: cfa0cf562e08110c4702362dafd5cda4008fa4c317d6a5e7a28f4920a4bef5dc
+5.0.4:
+  date: 2026-12-30
+  previousVersion: 5.0.3
+  bump: patch
+  changes:
+    - id: 2a7810ce-49db-483c-91f0-dbcc3c90f0dd
+      bump: patch
+      digest: 77726f750c3ab79c6b72ee1412e55bd59d267737d8528515d8e832fa32c8500f
