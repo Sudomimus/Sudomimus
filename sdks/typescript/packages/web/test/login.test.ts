@@ -17,6 +17,55 @@ function request(path: string, method: string, cookie?: string): Request {
     return new Request(`${origin}${path}`, { method, headers: { origin, ...(cookie ? { cookie } : {}) } });
 }
 
+function webOptions() {
+    return {
+        applicationAnchor: "my-app",
+        callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home",
+        afterLogoutUrl: "/",
+        connect: {
+            establish: jest.fn().mockResolvedValue({ exposureKey: "exp_one", hiddenKey: "hid_secret" }),
+        } as unknown as ConnectClient,
+        session: {} as SessionClient,
+        store: new MemoryWebAuthStore(),
+    };
+}
+
+test.each(["http://example.test", "ftp://localhost", "http://localhost.example.test", origin + "/?confirmation-key=x"])(
+    "rejects an ineligible callback %s before establishing a login",
+    (callbackUrl) => {
+        const options = webOptions();
+        expect(() => new ConnectWeb({ ...options, callbackUrl })).toThrow();
+        expect(options.connect.establish).not.toHaveBeenCalled();
+    },
+);
+
+test.each(["http://localhost:3131", "http://127.0.0.1", "http://[::1]"])("accepts local callback %s", async (local) => {
+    const options = webOptions();
+    const web = new ConnectWeb({ ...options, callbackUrl: local + "/callback" });
+    const response = await web.start(new Request(local + "/login", { method: "POST", headers: { origin: local } }));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("set-cookie")).not.toContain("Secure");
+});
+
+test.each([0, -1, NaN, Infinity, 0.5])("rejects invalid store and cookie lifetimes %#", (seconds) => {
+    expect(() => new ConnectWeb({ ...webOptions(), pendingTtlSeconds: seconds })).toThrow(RangeError);
+    expect(() => new ConnectWeb({ ...webOptions(), sessionTtlSeconds: seconds })).toThrow(RangeError);
+});
+
+test("malformed cookie escapes never reach storage", async () => {
+    const options = webOptions();
+    const take = jest.spyOn(options.store, "takePending");
+    const lookup = jest.spyOn(options.store, "withSession");
+    const web = new ConnectWeb(options);
+    const malformed = "sudomimus_session=%; sudomimus_pending=%E0%A4";
+    await expect(web.current(request("/", "GET", malformed))).resolves.toBeUndefined();
+    const callback = request("/callback?exposure-key=x&confirmation-key=y", "GET", malformed);
+    expect((await web.callback(callback)).status).toBe(400);
+    expect(take).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+});
+
 test("callback redeems once, refreshes atomically, and logs out", async () => {
     const connect = {
         establish: jest.fn().mockResolvedValue({ exposureKey: "exp_one", hiddenKey: "hid_secret" }),
@@ -42,6 +91,7 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
 
     const started = await web.start(request("/login", "POST"));
     expect(started.status).toBe(303);
+    expect(started.headers.get("set-cookie")).toContain("Max-Age=600; Secure");
     expect(started.headers.get("location")).toContain("exposure-key=exp_one");
     expect(started.headers.get("set-cookie")).not.toContain("hid_secret");
     const pendingCookie = started.headers.get("set-cookie")!.split(";")[0];
@@ -53,6 +103,7 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
     );
     const completed = await web.callback(callbackRequest);
     expect(completed.status).toBe(303);
+    expect(completed.headers.get("set-cookie")).toContain("Max-Age=2592000; Secure");
     expect(await web.callback(callbackRequest).then((response) => response.status)).toBe(400);
     expect(connect.redeem).toHaveBeenCalledTimes(1);
     const sessionCookie = completed.headers.get("set-cookie")!.match(/sudomimus_session=[^;]+/)![0];
@@ -65,6 +116,26 @@ test("callback redeems once, refreshes atomically, and logs out", async () => {
     expect((await web.logout(request("/logout", "POST", sessionCookie))).status).toBe(303);
     expect(session.logout).toHaveBeenCalledWith({ refreshToken: "refresh-2" });
     expect(await web.current(currentRequest)).toBeUndefined();
+});
+
+test("a partial redemption cannot create a session or redirect to the application", async () => {
+    const store = new MemoryWebAuthStore();
+    await store.putPending("key", { exposureKey: "exp_one", hiddenKey: "hid_secret" }, 600);
+    const put = jest.spyOn(store, "putSession");
+    const verifyAccessToken = jest.fn().mockResolvedValue({ body: { sub: "subject", exp: 1 } });
+    const web = new ConnectWeb({
+        applicationAnchor: "my-app",
+        callbackUrl: origin + "/callback",
+        afterLoginUrl: "/home",
+        afterLogoutUrl: "/",
+        connect: { redeem: jest.fn().mockResolvedValue({ accessToken: "access-1" }) } as unknown as ConnectClient,
+        session: { verifyAccessToken } as unknown as SessionClient,
+        store,
+    });
+    const callback = request("/callback?exposure-key=exp_one&confirmation-key=cnf_one", "GET", "sudomimus_pending=key");
+    await expect(web.callback(callback)).rejects.toThrow(TypeError);
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
 });
 
 test("cross-origin login is rejected before establish", async () => {
@@ -305,4 +376,52 @@ test.each(["signature", "subject"])("a rejected %s permanently clears a rotated 
     await expect(current()).rejects.toThrow();
     expect(await current()).toBeUndefined();
     expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it("expires unused inquiries while keeping a mismatched live inquiry available", async () => {
+    jest.useFakeTimers();
+    try {
+        const store = new MemoryWebAuthStore();
+        const value = { exposureKey: "exp", hiddenKey: "hid" };
+        await store.putPending("old", value, 1);
+        jest.advanceTimersByTime(1000);
+        await store.putPending("new", value, 10);
+        expect(store["pending"].size).toBe(1);
+        expect(await store.takePending("new", "other")).toBeUndefined();
+        expect(await store.takePending("new", "exp")).toEqual(value);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it("reclaims abandoned sessions even when live sessions precede them", async () => {
+    jest.useFakeTimers();
+    try {
+        const store = new MemoryWebAuthStore();
+        const value = { state: "reauthentication-required", refreshToken: "refresh" } as const;
+        for (let i = 0; i < 64; i++) {
+            await store.putSession(String(i), value, i < 32 ? 60 : 1);
+        }
+        jest.advanceTimersByTime(1000);
+        const read = (key: string) => store.withSession(key, async (session) => ({ value: session, result: session }));
+        expect(await read("63")).toBeUndefined();
+        for (let i = 0; i < 32; i++) {
+            await store.putSession("new-" + i, value, 60);
+        }
+        expect(store["sessions"].size).toBe(64);
+        expect(await read("0")).toEqual(value);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it("does not let a stale session callback erase a replacement", async () => {
+    const store = new MemoryWebAuthStore();
+    const replacement = { state: "reauthentication-required", refreshToken: "new" } as const;
+    await store.putSession("key", { ...replacement, refreshToken: "old" }, 60);
+    await store.withSession("key", async () => {
+        await store.putSession("key", replacement, 60);
+        return { value: undefined, result: undefined };
+    });
+    expect(await store.withSession("key", async (value) => ({ value, result: value }))).toEqual(replacement);
 });

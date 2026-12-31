@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import type { ConnectClient } from "@sudomimus/connect";
 import { ConnectApiError, RETURN_METHOD, type RedeemResponse } from "@sudomimus/connect";
 import type { SessionClient } from "@sudomimus/session";
-import { SessionApiError, SessionRefreshResponseError } from "@sudomimus/session";
+import { hasTokenPair, SessionApiError, SessionRefreshResponseError } from "@sudomimus/session";
 import { TokenError, type AccessToken } from "@sudomimus/token";
 export { MemoryWebAuthStore } from "./memory-store.js";
 
@@ -73,7 +73,14 @@ function readCookie(request: Request, name: string): string | undefined {
         ?.split(";")
         .map((part) => part.trim())
         .find((part) => part.startsWith(`${name}=`));
-    return entry === undefined ? undefined : decodeURIComponent(entry.slice(name.length + 1));
+    if (!entry) {
+        return undefined;
+    }
+    try {
+        return decodeURIComponent(entry.slice(name.length + 1));
+    } catch {
+        return undefined;
+    }
 }
 
 function cookie(name: string, value: string, secure: boolean, maxAge: number): string {
@@ -101,10 +108,30 @@ function requiresNewInquiry(error: ConnectApiError): boolean {
 }
 
 export class ConnectWeb {
-    public constructor(private readonly options: WebAuthOptions) {
-        const callback = new URL(options.callbackUrl);
+    private readonly options: WebAuthOptions;
+    private readonly origin: string;
+    private readonly secure: boolean;
+    private readonly pendingTtlSeconds: number;
+    private readonly sessionTtlSeconds: number;
+
+    public constructor(options: WebAuthOptions) {
+        this.options = { ...options };
+        const callback = new URL(this.options.callbackUrl);
+        this.origin = callback.origin;
+        this.secure = callback.protocol === "https:";
+        const local = callback.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname);
+        if (!this.secure && !local) {
+            throw new TypeError("callbackUrl requires HTTPS except for loopback HTTP.");
+        }
         if (callback.searchParams.has("exposure-key") || callback.searchParams.has("confirmation-key")) {
             throw new Error("callbackUrl must not contain Inquiry keys");
+        }
+        this.pendingTtlSeconds = options.pendingTtlSeconds ?? 600;
+        this.sessionTtlSeconds = options.sessionTtlSeconds ?? 2592000;
+        for (const seconds of [this.pendingTtlSeconds, this.sessionTtlSeconds]) {
+            if (!Number.isSafeInteger(seconds) || seconds <= 0) {
+                throw new RangeError("Cookie lifetimes must be positive whole seconds.");
+            }
         }
     }
 
@@ -123,14 +150,11 @@ export class ConnectWeb {
         await this.options.store.putPending(
             state,
             { exposureKey: inquiry.exposureKey, hiddenKey: inquiry.hiddenKey },
-            this.options.pendingTtlSeconds ?? 600,
+            this.pendingTtlSeconds,
         );
         const via = new URL(this.options.viaUrl ?? "https://via.sudomimus.com/");
         via.searchParams.set("exposure-key", inquiry.exposureKey);
-        return redirect(
-            via.toString(),
-            cookie(PENDING_COOKIE, state, this.secure, this.options.pendingTtlSeconds ?? 600),
-        );
+        return redirect(via.toString(), cookie(PENDING_COOKIE, state, this.secure, this.pendingTtlSeconds));
     }
 
     public async callback(request: Request): Promise<Response> {
@@ -160,6 +184,9 @@ export class ConnectWeb {
             }
             throw error;
         }
+        if (!hasTokenPair(issued)) {
+            throw new TypeError("Invalid Connect redemption response.");
+        }
         const verified = await this.options.session.verifyAccessToken(issued.accessToken);
         const sessionId = randomUUID();
         await this.options.store.putSession(
@@ -171,11 +198,11 @@ export class ConnectWeb {
                 refreshToken: issued.refreshToken,
                 accessExpiresAt: verified.body.exp * 1000,
             },
-            this.options.sessionTtlSeconds ?? 2592000,
+            this.sessionTtlSeconds,
         );
         const response = redirect(
             this.options.afterLoginUrl,
-            cookie(SESSION_COOKIE, sessionId, this.secure, this.options.sessionTtlSeconds ?? 2592000),
+            cookie(SESSION_COOKIE, sessionId, this.secure, this.sessionTtlSeconds),
         );
         response.headers.append("Set-Cookie", cookie(PENDING_COOKIE, "", this.secure, 0));
         return response;
@@ -271,12 +298,7 @@ export class ConnectWeb {
         return response;
     }
 
-    private get secure(): boolean {
-        return new URL(this.options.callbackUrl).protocol === "https:";
-    }
-
     private sameOrigin(request: Request): boolean {
-        const origin = request.headers.get("origin");
-        return origin !== null && origin === new URL(this.options.callbackUrl).origin;
+        return request.headers.get("origin") === this.origin;
     }
 }

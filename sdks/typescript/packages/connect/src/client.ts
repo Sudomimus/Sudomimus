@@ -5,7 +5,8 @@
  * @description Client
  */
 
-import { SessionClient } from "@sudomimus/session";
+import { validateEstablish } from "./constraints.js";
+import { hasCompleteClaims, hasTokenPair, SessionClient, validateHealth } from "@sudomimus/session";
 import type { AccessToken, RefreshToken, WorkloadAccessToken } from "@sudomimus/token";
 import { signEstablishClientJwt } from "./client-auth.js";
 import { CLIENT_JWT_AUTH_SCHEME, PRODUCTION_BASE_URL } from "./constants.js";
@@ -40,7 +41,11 @@ export class ConnectClient {
         // callers from having to pass a pre-bound `fetch`.
         this._fetch = (options.fetch ?? globalThis.fetch).bind(globalThis);
         this._sessionClient = new SessionClient({ baseUrl: options.sessionBaseUrl, fetch: options.fetch });
-        this._clientAuth = options.clientAuth;
+        const auth = options.clientAuth;
+        if (auth && "privateKeyPem" in auth === (auth.signer !== undefined)) {
+            throw new ConnectConfigError("Supply exactly one client authentication provider.");
+        }
+        this._clientAuth = auth && { ...auth };
     }
 
     public get baseUrl(): string {
@@ -52,19 +57,58 @@ export class ConnectClient {
     }
 
     public async health(): Promise<HealthResponse> {
-        return this._get<HealthResponse>("/health");
+        return validateHealth(await this._get<HealthResponse>("/health"));
     }
 
     public async establish(request: EstablishRequest): Promise<EstablishResponse> {
-        return this._postWithClientAuth<EstablishResponse>("establish", "/establish", request);
+        const auth = this._clientAuth;
+        if (!auth) {
+            throw new ConnectConfigError("ConnectClient.establish() requires a clientAuth config.");
+        }
+
+        const { applicationAnchor, authenticationConstraints, realizeConstraints, returnMethods } = request;
+        if (applicationAnchor !== auth.applicationAnchor) {
+            throw new ConnectConfigError("Establish applicationAnchor must match clientAuth.applicationAnchor.");
+        }
+        validateEstablish(request);
+        const rawBody = JSON.stringify({
+            applicationAnchor,
+            authenticationConstraints,
+            realizeConstraints,
+            returnMethods,
+        } satisfies EstablishRequest);
+        const jwt = auth.signer !== undefined ? await auth.signer(rawBody) : signEstablishClientJwt(auth, rawBody);
+        const response = await this._fetch(`${this._baseUrl}/establish`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                Authorization: `${CLIENT_JWT_AUTH_SCHEME} ${jwt}`,
+            },
+            body: rawBody,
+        });
+        return this._handle<EstablishResponse>(response);
     }
 
     public async statusPoll(request: StatusPollRequest): Promise<StatusPollResponse> {
-        return this._post<StatusPollRequest, StatusPollResponse>("/status-poll", request);
+        const result = await this._post<StatusPollRequest, StatusPollResponse | null>("/status-poll", request);
+        if (
+            result?.status === "PENDING" ||
+            (result?.status === "REALIZED" &&
+                typeof result.confirmationKey === "string" &&
+                result.confirmationKey.trim())
+        ) {
+            return result;
+        }
+        throw new TypeError("Invalid Connect status poll response.");
     }
 
     public async redeem(request: RedeemRequest): Promise<RedeemResponse> {
-        return this._post<RedeemRequest, RedeemResponse>("/redeem", request);
+        const issued = await this._post<RedeemRequest, RedeemResponse | null>("/redeem", request);
+        if (!hasTokenPair(issued) || !hasCompleteClaims(issued.claims)) {
+            throw new TypeError("Invalid Connect redemption response.");
+        }
+        return issued;
     }
 
     public async info(request: InfoRequest): Promise<InfoResponse> {
@@ -100,35 +144,6 @@ export class ConnectClient {
         return this._handle<TRes>(response);
     }
 
-    private async _postWithClientAuth<TRes>(methodName: string, path: string, request: unknown): Promise<TRes> {
-        if (this._clientAuth === undefined) {
-            throw new ConnectConfigError(
-                `ConnectClient.${methodName}() requires a clientAuth config. Pass clientAuth in the ConnectClientOptions.`,
-            );
-        }
-
-        // Serialize once. The exact bytes here are what the server hashes
-        // against the JWT's body_sha256 claim — letting fetch re-serialize
-        // (or going through _post) risks drift on key ordering or whitespace.
-        const rawBody: string = JSON.stringify(request);
-
-        const jwt: string =
-            "signer" in this._clientAuth
-                ? await this._clientAuth.signer(rawBody)
-                : signEstablishClientJwt(this._clientAuth, rawBody);
-
-        const response: Response = await this._fetch(`${this._baseUrl}${path}`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                Authorization: `${CLIENT_JWT_AUTH_SCHEME} ${jwt}`,
-            },
-            body: rawBody,
-        });
-        return this._handle<TRes>(response);
-    }
-
     private async _handle<TRes>(response: Response): Promise<TRes> {
         if (response.ok) {
             return (await response.json()) as TRes;
@@ -146,7 +161,14 @@ export class ConnectClient {
         }
 
         try {
-            return JSON.parse(text) as ConnectErrorBody;
+            const body: unknown = JSON.parse(text);
+            if (!body || typeof body !== "object" || Array.isArray(body)) {
+                return undefined;
+            }
+            if ("reason" in body && typeof body.reason !== "string") {
+                return undefined;
+            }
+            return body;
         } catch {
             return undefined;
         }

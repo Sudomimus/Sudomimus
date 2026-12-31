@@ -7,19 +7,53 @@
 
 import type { PendingLogin, StoredWebSession, WebAuthStore } from "./index.js";
 
+class ExpiringMap<T> extends Map<string, { value: T; expiresAt: number }> {
+    private cursor = this.entries();
+
+    public put(key: string, value: T, ttlSeconds: number): void {
+        const now = Date.now();
+        // Rotate through abandoned entries without scanning the whole store on every write.
+        for (let i = 0; i < 8; i++) {
+            const next = this.cursor.next();
+            if (next.done) {
+                this.cursor = this.entries();
+                break;
+            }
+            const [id, entry] = next.value;
+            if (entry.expiresAt <= now) {
+                this.delete(id);
+            }
+        }
+        if (Number.isFinite(ttlSeconds) && ttlSeconds > 0) {
+            this.set(key, { value, expiresAt: now + ttlSeconds * 1000 });
+        } else {
+            this.delete(key);
+        }
+    }
+
+    public live(key: string) {
+        const entry = this.get(key);
+        if (entry && entry.expiresAt <= Date.now()) {
+            this.delete(key);
+            return undefined;
+        }
+        return entry;
+    }
+}
+
 /** For local development and tests. Use a shared store in production. */
 export class MemoryWebAuthStore implements WebAuthStore {
-    private readonly pending = new Map<string, { value: PendingLogin; expiresAt: number }>();
-    private readonly sessions = new Map<string, { value: StoredWebSession; expiresAt: number }>();
+    private readonly pending = new ExpiringMap<PendingLogin>();
+    private readonly sessions = new ExpiringMap<StoredWebSession>();
     private readonly locks = new Map<string, Promise<void>>();
 
     public async putPending(key: string, value: PendingLogin, ttlSeconds: number): Promise<void> {
-        this.pending.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+        this.pending.put(key, value, ttlSeconds);
     }
 
     public async takePending(key: string, exposureKey: string): Promise<PendingLogin | undefined> {
-        const found = this.pending.get(key);
-        if (!found || found.expiresAt <= Date.now() || found.value.exposureKey !== exposureKey) {
+        const found = this.pending.live(key);
+        if (!found || found.value.exposureKey !== exposureKey) {
             return undefined;
         }
         this.pending.delete(key);
@@ -27,7 +61,7 @@ export class MemoryWebAuthStore implements WebAuthStore {
     }
 
     public async putSession(key: string, value: StoredWebSession, ttlSeconds: number): Promise<void> {
-        this.sessions.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+        this.sessions.put(key, value, ttlSeconds);
     }
 
     public async withSession<T>(
@@ -42,13 +76,15 @@ export class MemoryWebAuthStore implements WebAuthStore {
         this.locks.set(key, next);
         await previous;
         try {
-            const found = this.sessions.get(key);
-            const current = found && found.expiresAt > Date.now() ? found.value : undefined;
-            const { value, result } = await update(current);
-            if (value && found) {
-                this.sessions.set(key, { value, expiresAt: found.expiresAt });
-            } else {
-                this.sessions.delete(key);
+            const found = this.sessions.live(key);
+            const { value, result } = await update(found?.value);
+            // A write or sweep may have replaced or removed this entry while the callback ran.
+            if (found && this.sessions.get(key) === found) {
+                if (value) {
+                    found.value = value;
+                } else {
+                    this.sessions.delete(key);
+                }
             }
             return result;
         } finally {

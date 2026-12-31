@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+from collections.abc import Awaitable
 from types import TracebackType
 from typing import TypeVar
 
@@ -23,7 +24,7 @@ from ._generated.models import (
     StatusPollRequest,
     StatusPollResponse,
 )
-from .client import _JSON_HEADERS, _handle
+from .client import _JSON_HEADERS, _handle, _validate_returns
 from .client_auth import (
     ConnectClientAuth,
     ConnectClientAuthWithSigner,
@@ -44,7 +45,7 @@ class AsyncConnectClient:
         *,
         http_client: httpx.AsyncClient | None = None,
         session_base_url: str = SESSION_PRODUCTION_BASE_URL,
-        client_auth: ConnectClientAuth | None = None,
+        client_auth: ConnectClientAuth[str | Awaitable[str]] | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._client = http_client if http_client is not None else httpx.AsyncClient()
@@ -79,6 +80,7 @@ class AsyncConnectClient:
         return _handle(response, HealthResponse)
 
     async def establish(self, request: EstablishRequest) -> EstablishResponse:
+        _validate_returns(request)
         return await self._post_with_client_auth(
             "/establish", request, EstablishResponse, method_name="establish"
         )

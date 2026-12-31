@@ -5,7 +5,7 @@
  * @description Authenticator.test
  */
 
-import { InMemoryTokenStore } from "@sudomimus/session";
+import { InMemoryTokenStore } from "@sudomimus/session/public-client";
 import { DeviceAuthenticator, DeviceClient, DevicePollTimeoutError, DeviceTokenApiError } from "../../src";
 import type { DeviceAuthorizeResponse, DeviceTokenResponse } from "../../src";
 import { makeFetch } from "../helpers/fetch";
@@ -38,6 +38,59 @@ const newClient = (fetch: jest.Mock): DeviceClient =>
     new DeviceClient({ baseUrl: "https://device.example.com", fetch: fetch as unknown as typeof globalThis.fetch });
 
 describe("DeviceAuthenticator", () => {
+    it.each([NaN, Infinity, -Infinity])(
+        "rejects nonfinite timeouts before authorization or polling %#",
+        async (pollTimeoutSeconds) => {
+            const fetch = makeFetch([]);
+            const sleep = jest.fn();
+            const authenticator = new DeviceAuthenticator(newClient(fetch), { sleep });
+            await expect(
+                authenticator.authorizeAndPoll({ applicationAnchor: "my-app" }, { pollTimeoutSeconds }),
+            ).rejects.toThrow(RangeError);
+            await expect(authenticator.pollForToken(authorizationResponse(), { pollTimeoutSeconds })).rejects.toThrow(
+                RangeError,
+            );
+            expect(fetch).not.toHaveBeenCalled();
+            expect(sleep).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each([undefined, "   "])("requires a device code before hooks or polling %#", async (deviceCode) => {
+        const authorization = { ...authorizationResponse(), deviceCode };
+        const fetch = makeFetch([{ ok: true, status: 200, body: authorization }]);
+        const onAuthorize = jest.fn();
+        const sleep = jest.fn();
+        const openUrl = jest.fn();
+        const authenticator = new DeviceAuthenticator(newClient(fetch), { sleep, openUrl });
+        await expect(authenticator.authorizeAndPoll({ applicationAnchor: "my-app" }, { onAuthorize })).rejects.toThrow(
+            TypeError,
+        );
+        await expect(authenticator.pollForToken(authorization as DeviceAuthorizeResponse)).rejects.toThrow(TypeError);
+        expect(onAuthorize).not.toHaveBeenCalled();
+        expect(openUrl).not.toHaveBeenCalled();
+        expect(sleep).not.toHaveBeenCalled();
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        {},
+        { ...tokenResponse(), accessToken: 42 },
+        { ...tokenResponse(), refreshToken: "  " },
+        { ...tokenResponse(), claims: undefined },
+        { ...tokenResponse(), claims: { ...tokenResponse().claims, avatarAnimation: undefined } },
+        { ...tokenResponse(), claims: { ...tokenResponse().claims, email: { requirement: "OFF", state: "INVALID" } } },
+    ])("rejects incomplete issuance before writing to the store %#", async (body) => {
+        const original = { accessToken: "a1", refreshToken: "r1" };
+        const store = new InMemoryTokenStore(original);
+        const save = jest.spyOn(store, "save");
+        const client = newClient(makeFetch([{ ok: true, status: 200, body }]));
+        const authenticator = new DeviceAuthenticator(client, { store, sleep: async () => {} });
+
+        await expect(authenticator.pollForToken(authorizationResponse())).rejects.toThrow(TypeError);
+        expect(save).not.toHaveBeenCalled();
+        expect(await store.load()).toEqual(original);
+    });
+
     it("authorizes, opens the verification URL, polls, and persists tokens", async () => {
         const authorization = authorizationResponse();
         const tokens = tokenResponse();
@@ -212,6 +265,7 @@ describe("DeviceAuthenticator", () => {
         expect(await authenticator.getTokens()).toBeNull();
 
         await authenticator.seed({ accessToken: "a1", refreshToken: "r1" });
+        await expect(authenticator.seed({ accessToken: "a2", refreshToken: " " })).rejects.toThrow(TypeError);
 
         expect(await authenticator.getAccessToken()).toBe("a1");
         expect(await authenticator.getTokens()).toEqual({ accessToken: "a1", refreshToken: "r1" });

@@ -15,6 +15,10 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
+        },
+        "./public-client": {
+            "types": "./dist/public-client.d.ts",
+            "import": "./dist/public-client.js"
         }
     },
     "files": [

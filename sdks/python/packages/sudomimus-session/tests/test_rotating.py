@@ -55,6 +55,17 @@ def test_in_memory_store_roundtrip() -> None:
     assert store.load() is None
 
 
+@pytest.mark.parametrize(("access", "refresh"), [(" ", "new-refresh"), ("new-access", "")])
+def test_invalid_seed_preserves_saved_pair(access: str, refresh: str) -> None:
+    original = TokenPair("a1", "r1")
+    store = InMemoryTokenStore(original)
+    with _sync_client(lambda _: httpx.Response(404)) as client:
+        rotating = RotatingSessionClient(client, store)
+        with pytest.raises(ValueError, match="nonblank"):
+            rotating.seed(TokenPair(access, refresh))
+    assert store.load() == original
+
+
 def test_refresh_rotates_and_persists() -> None:
     captured: dict[str, str] = {}
 

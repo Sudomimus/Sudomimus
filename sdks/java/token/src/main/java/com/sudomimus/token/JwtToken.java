@@ -19,6 +19,7 @@ public final class JwtToken<TBody> {
     private final JwtHeader header;
     private final ApplicationSigningAlgorithm signingAlgorithm;
     private final TBody body;
+    private final Long epochSeconds;
 
     JwtToken(String raw, byte[] signingInput, byte[] signature, JwtHeader header,
             ApplicationSigningAlgorithm signingAlgorithm, TBody body) {
@@ -28,6 +29,11 @@ public final class JwtToken<TBody> {
         this.header = header;
         this.signingAlgorithm = signingAlgorithm;
         this.body = body;
+        this.epochSeconds = body instanceof AccessTokenBody access
+                ? access.expiresAt
+                : body instanceof RefreshTokenBody refresh
+                        ? refresh.expiresAt
+                        : body instanceof WorkloadAccessTokenBody workload ? workload.expiresAt : null;
     }
 
     public String getRaw() { return raw; }
@@ -41,15 +47,11 @@ public final class JwtToken<TBody> {
         snapshot.type = header.type;
         return snapshot;
     }
+    /** Caller-owned decoded fields. Expiration checks use the original claim. */
     public TBody getBody() { return body; }
 
     /** Returns true when the token's {@code exp} claim is in the future relative to {@code now}. */
     public boolean verifyExpiration(Instant now) {
-        Long epochSeconds = body instanceof AccessTokenBody access
-                ? access.expiresAt
-                : body instanceof RefreshTokenBody refresh
-                        ? refresh.expiresAt
-                        : body instanceof WorkloadAccessTokenBody workload ? workload.expiresAt : null;
         if (epochSeconds == null) {
             return false;
         }

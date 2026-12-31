@@ -41,6 +41,53 @@ def _request(method: str, path: str, session=None):
     return request
 
 
+@pytest.mark.parametrize("query", ["exposure-key=", "confirmation-key", "x=&exposure-key"])
+def test_reserved_callback_names_include_blanks(query: str) -> None:
+    with pytest.raises(ValueError, match="Inquiry keys"):
+        DjangoLoginConfig("my-app", "https://example.test/auth?" + query, "/", "/")
+
+
+@pytest.mark.parametrize(
+    "damage", [{"hidden": " "}, {"expires": "later"}, {"expires": float("inf")}, {}]
+)
+def test_invalid_pending_callback_is_not_consumed(damage: dict) -> None:
+    connect = Mock()
+    integration = ConnectDjango(
+        DjangoLoginConfig("my-app", "https://example.test/auth?x=", "/", "/"),
+        connect, Mock(), Mock(),
+    )
+    request = _request("GET", "/auth?exposure-key=exp&confirmation-key=cnf")
+    pending = {"exposure": "exp", "hidden": "hid", "expires": time.time() + 60}
+    if not damage:
+        del pending["hidden"]
+    pending.update(damage)
+    request.session["_sudomimus_pending"] = pending
+    assert integration.callback(request).status_code == 400
+    assert request.session["_sudomimus_pending"] is pending
+    connect.redeem.assert_not_called()
+
+
+def test_incomplete_redemption_does_not_create_session() -> None:
+    connect = Mock()
+    connect.establish.return_value = SimpleNamespace(exposureKey="exp_one", hiddenKey="hid_secret")
+    connect.redeem.return_value = SimpleNamespace(accessToken="access-1", refreshToken=" ")
+    store = Mock()
+    integration = ConnectDjango(
+        DjangoLoginConfig("my-app", "https://example.test/auth/callback", "/home", "/"),
+        connect,
+        Mock(),
+        store,
+    )
+    start = _request("POST", "/auth/start")
+    integration.start(start)
+    callback = _request(
+        "GET", "/auth/callback?exposure-key=exp_one&confirmation-key=cnf_one", start.session
+    )
+    with pytest.raises(ValueError, match="nonblank"):
+        integration.callback(callback)
+    store.put.assert_not_called()
+
+
 def test_login_refresh_and_logout() -> None:
     connect = Mock()
     connect.establish.return_value = SimpleNamespace(exposureKey="exp_one", hiddenKey="hid_secret")

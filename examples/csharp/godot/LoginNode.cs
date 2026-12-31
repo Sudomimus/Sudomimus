@@ -198,12 +198,15 @@ public partial class LoginNode : Control
         }
         catch (NativeApiException ex) when (ex.IsLegalAgreementRequired && ex.Body?.Agreement is { } agreement)
         {
-            ShowSteamTerms(anchor, agreement);
-            awaitingTerms = true;
+            awaitingTerms = ShowSteamTerms(anchor, agreement);
         }
         catch (NativeApiException ex) when (ex.Reason == NativeReason.LegalAgreementRevisionMismatch)
         {
             _statusLabel.Text = "The terms changed. Click Login with Steam to review the current version.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _statusLabel.Text = "The server returned an invalid response. Try signing in again.";
         }
         catch (NativeApiException ex)
         {
@@ -219,10 +222,14 @@ public partial class LoginNode : Control
         }
     }
 
-    private void ShowSteamTerms(string anchor, NativeLegalAgreementChallenge agreement)
+    private bool ShowSteamTerms(string anchor, NativeLegalAgreementChallenge agreement)
     {
         var locale = OS.GetLocaleLanguage() == "zh" ? "zh-CN" : "en-US";
-        var snapshot = agreement.Locales[locale];
+        if (!agreement.Locales.TryGetValue(locale, out var snapshot))
+        {
+            _statusLabel.Text = "Could not load the current terms. Try signing in again.";
+            return false;
+        }
         var dialog = new ConfirmationDialog
         {
             Title = snapshot.Document.Title,
@@ -257,6 +264,7 @@ public partial class LoginNode : Control
         };
         _statusLabel.Text = "Review the current Basic Terms.";
         dialog.PopupCenteredClamped(new Vector2I(600, 400), 0.9f);
+        return true;
     }
 
     private async void OnAccessKeyLoginPressed()
@@ -300,6 +308,10 @@ public partial class LoginNode : Control
         catch (NativeApiException ex) when (ex.IsLegalAgreementRequired && ex.Body?.TermsUrl is { } termsUrl)
         {
             _statusLabel.Text = $"Complete a browser sign-in to accept the Basic Terms, then try again.\n{termsUrl}";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _statusLabel.Text = "The server returned an invalid response. Try signing in again.";
         }
         catch (NativeApiException ex)
         {

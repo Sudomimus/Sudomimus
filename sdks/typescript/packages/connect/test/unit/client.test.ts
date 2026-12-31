@@ -146,7 +146,23 @@ describe("ConnectClient", () => {
             expect(parsed!.verifySignature(publicKey)).toBe(true);
         });
 
-        it("delegates to a BYO signer when one is configured", async () => {
+        it("rejects a mismatched anchor before either signing path or dispatch", async () => {
+            const fetch = makeFetch([]);
+            const signer = jest.fn(async () => "unused");
+            const jtiGenerator = jest.fn(() => "unused");
+            for (const provider of [{ signer }, { privateKeyPem: "unused", jtiGenerator }]) {
+                const client = new ConnectClient({
+                    fetch,
+                    clientAuth: { applicationAnchor: APPLICATION_ANCHOR, ...provider },
+                });
+                await expect(client.establish({ applicationAnchor: "other" })).rejects.toThrow(ConnectConfigError);
+            }
+            expect(signer).not.toHaveBeenCalled();
+            expect(jtiGenerator).not.toHaveBeenCalled();
+            expect(fetch).not.toHaveBeenCalled();
+        });
+
+        it("signs and sends only request fields even when passed a previous response", async () => {
             const expected: EstablishResponse = {
                 applicationAnchor: APPLICATION_ANCHOR,
                 exposureKey: "exp",
@@ -160,8 +176,7 @@ describe("ConnectClient", () => {
                 clientAuth: { applicationAnchor: APPLICATION_ANCHOR, signer },
             });
 
-            const request: EstablishRequest = { applicationAnchor: APPLICATION_ANCHOR };
-            await client.establish(request);
+            await client.establish(expected);
 
             expect(signer).toHaveBeenCalledTimes(1);
             const [rawBody] = signer.mock.calls[0];
@@ -176,6 +191,15 @@ describe("ConnectClient", () => {
     });
 
     describe("statusPoll", () => {
+        it.each([undefined, "", "   "])(
+            "rejects a realized response with no usable confirmation %#",
+            async (confirmationKey) => {
+                const fetch = makeFetch([{ ok: true, status: 200, body: { status: "REALIZED", confirmationKey } }]);
+                const client = new ConnectClient({ fetch });
+                await expect(client.statusPoll({ exposureKey: "exp", hiddenKey: "hid" })).rejects.toThrow(TypeError);
+            },
+        );
+
         it("returns a PENDING response", async () => {
             const expected: StatusPollResponse = { status: "PENDING" };
             const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
@@ -351,4 +375,35 @@ describe("ConnectClient", () => {
             });
         });
     });
+});
+
+it("rejects mixed signing providers before either runs", () => {
+    const clientAuth = { applicationAnchor: "example", signer: async () => "signature", privateKeyPem: "key" };
+    // @ts-expect-error the two client authentication providers are mutually exclusive
+    expect(() => new ConnectClient({ clientAuth })).toThrow(/exactly one/);
+});
+
+it("stops invalid narrowing before signing or dispatch", async () => {
+    const signer = jest.fn(async () => "signed");
+    const fetch = makeFetch([]);
+    const client = new ConnectClient({ fetch, clientAuth: { applicationAnchor: "demo", signer } });
+    const cases: Partial<EstablishRequest>[] = [
+        { authenticationConstraints: [] },
+        { realizeConstraints: [] },
+        { returnMethods: [] },
+        { authenticationConstraints: [{ method: "STEAM_TICKET", payload: { allowedSteamAppIds: [] } }] },
+        {
+            authenticationConstraints: [
+                { method: "ENTERPRISE_FEDERATION_APPLICATION_MANAGED", payload: { connectorAnchor: " " } },
+            ],
+        },
+        { authenticationConstraints: [{ method: "GOOGLE_OAUTH_BYOA", payload: { connectorAnchor: "" } }] },
+        { realizeConstraints: [{ constraintType: "EMAIL", payload: { allowedEmails: [] } }] },
+        { realizeConstraints: [{ constraintType: "STEAM_ID", payload: { allowedSteamIds: ["not-decimal"] } }] },
+    ];
+    for (const options of cases) {
+        await expect(client.establish({ applicationAnchor: "demo", ...options })).rejects.toThrow(ConnectConfigError);
+    }
+    expect(signer).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
 });

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 import time
 from types import TracebackType
@@ -57,7 +58,7 @@ class SessionClient:
         base_url: str = PRODUCTION_BASE_URL,
         *,
         http_client: httpx.Client | None = None,
-        client_auth: SessionClientAuth | None = None,
+        client_auth: SessionClientAuth[str] | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._client = http_client if http_client is not None else httpx.Client()
@@ -206,6 +207,8 @@ class SessionClient:
         if isinstance(self._client_auth, SessionClientAuthWithSigner):
             jwt = self._client_auth.signer(raw_body)
             if not isinstance(jwt, str):
+                if inspect.iscoroutine(jwt):
+                    jwt.close()
                 raise SessionConfigError(
                     "client_auth.signer returned an awaitable; use AsyncSessionClient "
                     "for async signers."

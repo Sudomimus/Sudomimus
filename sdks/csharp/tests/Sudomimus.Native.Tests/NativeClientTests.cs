@@ -10,6 +10,23 @@ public class NativeClientTests
     private const string ValidAccessKeyIdentifier = "acs_k_01890c5e-1234-4abc-9def-0123456789ab";
     private static readonly string ValidAccessKeySecret = "acs_t_" + new string('a', 64);
 
+    [Theory]
+    [InlineData("zh-CN", "missing")]
+    [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 2")]
+    public async Task InvalidTermsPreserveTheDenialWithoutOfferingConfirmation(string original, string invalid)
+    {
+        var handler = new FakeHttpMessageHandler();
+        using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-terms.json")));
+        var challenge = fixture.RootElement.GetProperty("steamChallenge").GetRawText();
+        handler.Enqueue(HttpStatusCode.Forbidden, challenge.Replace(original, invalid));
+        using var http = new HttpClient(handler);
+        var client = new NativeClient("https://native.example.com", http);
+        var denial = await Assert.ThrowsAsync<NativeApiException>(() => client.DirectIssueSteamTicketAsync(
+            new() { ApplicationAnchor = "demo", SteamAppId = 480, SteamTicketHex = "abcd" }));
+        Assert.True(denial.IsLegalAgreementRequired);
+        Assert.Null(denial.Body?.Agreement);
+    }
+
     [Fact]
     public async Task DirectIssueSteamTicketAsync_PreservesRequiredRevisionOnConflict()
     {

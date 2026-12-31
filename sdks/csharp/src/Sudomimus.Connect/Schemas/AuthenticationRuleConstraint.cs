@@ -40,6 +40,57 @@ public static class AuthenticationMethod
 /// </summary>
 public sealed record AuthenticationRuleConstraint
 {
+    internal void Validate()
+    {
+        ArgumentNullException.ThrowIfNull(Payload);
+        var expected = Method switch
+        {
+            AuthenticationMethod.SteamTicket when Payload.AllowedSteamAppIds is { Count: > 0 and <= 128 } ids
+                && ids.All(id => id is > 0 and <= uint.MaxValue) && ids.Distinct().Count() == ids.Count
+                => new AuthenticationRulePayload { AllowedSteamAppIds = ids },
+            AuthenticationMethod.GoogleOAuth or AuthenticationMethod.GoogleOAuthByoa
+                => new AuthenticationRulePayload { AllowedHostedDomains = Payload.AllowedHostedDomains },
+            AuthenticationMethod.GitHubOAuth when Payload.AllowedGitHubOrgs is null
+                => throw new ArgumentException("GitHub OAuth requires an organization list."),
+            AuthenticationMethod.GitHubOAuth or AuthenticationMethod.GitHubOAuthByoa
+                => new AuthenticationRulePayload { AllowedGitHubOrgs = Payload.AllowedGitHubOrgs },
+            AuthenticationMethod.DiscordOAuth or AuthenticationMethod.DiscordOAuthByoa
+                => new AuthenticationRulePayload { AllowedDiscordGuilds = Payload.AllowedDiscordGuilds },
+            AuthenticationMethod.SteamTicket => throw new ArgumentException("Invalid Steam application IDs."),
+            AuthenticationMethod.PasskeyUsernameless
+                or AuthenticationMethod.PasskeyReasoned
+                or AuthenticationMethod.EmailVerification
+                or AuthenticationMethod.SteamOpenId
+                or AuthenticationMethod.AccessKeyDirect
+                or AuthenticationMethod.AgentAccessKeyDirect
+                or AuthenticationMethod.AutomationAccessKeyDirect
+                or AuthenticationMethod.PublicKeyDirect
+                or AuthenticationMethod.AgentPublicKeyDirect
+                or AuthenticationMethod.AutomationPublicKeyDirect
+                or AuthenticationMethod.BattleNetOAuth
+                or AuthenticationMethod.XOAuth
+                or AuthenticationMethod.GitLabOAuth
+                or AuthenticationMethod.MicrosoftOAuth
+                or AuthenticationMethod.GitLabOAuthByoa
+                or AuthenticationMethod.XOAuthByoa
+                or AuthenticationMethod.BattleNetOAuthByoa
+                or AuthenticationMethod.MicrosoftOAuthByoa
+                or AuthenticationMethod.EnterpriseFederationApplicationManaged
+                or AuthenticationMethod.EnterpriseFederationDomainManaged => new AuthenticationRulePayload(),
+            _ => throw new ArgumentException("Unknown authentication method."),
+        };
+        if (Method is AuthenticationMethod.GoogleOAuthByoa or AuthenticationMethod.GitHubOAuthByoa
+            or AuthenticationMethod.DiscordOAuthByoa or AuthenticationMethod.GitLabOAuthByoa
+            or AuthenticationMethod.BattleNetOAuthByoa or AuthenticationMethod.XOAuthByoa
+            or AuthenticationMethod.MicrosoftOAuthByoa or AuthenticationMethod.EnterpriseFederationApplicationManaged)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(Payload.ConnectorAnchor);
+            expected = expected with { ConnectorAnchor = Payload.ConnectorAnchor };
+        }
+        if (Payload != expected)
+            throw new ArgumentException("Authentication payload does not match its method.");
+    }
+
     /// <summary>One of <see cref="AuthenticationMethod"/>.</summary>
     [JsonPropertyName("method")]
     public required string Method { get; init; }

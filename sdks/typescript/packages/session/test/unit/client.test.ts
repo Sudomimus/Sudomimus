@@ -12,6 +12,7 @@ import {
     PRODUCTION_BASE_URL,
     SessionClient,
     SessionConfigError,
+    SessionApiError,
     SessionRefreshResponseError,
 } from "../../src";
 import type {
@@ -22,7 +23,6 @@ import type {
     RefreshResponse,
     RevokeAllResponse,
     UserInfoResponse,
-    SessionApiError,
 } from "../../src";
 import { buildJwksResponse, makeFetch } from "../helpers/fetch";
 import { APPLICATION_ANCHOR, generateRsaKeyPair, mintAccessToken } from "../helpers/jwt";
@@ -97,7 +97,7 @@ describe("SessionClient", () => {
         expectUnsignedPost(fetchMock, "refresh", { refreshToken: "r1" });
     });
 
-    it("POSTs /introspect without client auth", async () => {
+    it("POSTs only the access token to /introspect without client auth", async () => {
         const expected: IntrospectResponse = { status: "active", recommendedRecheckSeconds: 30 };
         const fetchMock = makeFetch([{ ok: true, status: 200, body: expected }]);
         const client = new SessionClient({
@@ -106,8 +106,27 @@ describe("SessionClient", () => {
             fetch: fetchMock as unknown as typeof globalThis.fetch,
         });
 
-        await expect(client.introspect({ accessToken: "a1" })).resolves.toEqual(expected);
+        const pair = { accessToken: "a1", refreshToken: "r1" };
+        await expect(client.introspect(pair)).resolves.toEqual(expected);
         expectUnsignedPost(fetchMock, "introspect", { accessToken: "a1" });
+    });
+
+    it.each([
+        { status: 401, error: "invalid_token" },
+        { status: 503, error: "temporarily_unavailable" },
+    ])("distinguishes UserInfo $error without a cast", async ({ status, error }) => {
+        const client = new SessionClient({ fetch: makeFetch([{ ok: false, status, body: { error } }]) });
+        try {
+            await client.userinfo("a1");
+            throw new Error("Expected UserInfo to fail");
+        } catch (failure) {
+            if (!(failure instanceof SessionApiError) || !failure.body || !("error" in failure.body)) {
+                throw failure;
+            }
+            expect(failure.status).toBe(status);
+            expect(failure.body.error === "temporarily_unavailable").toBe(status === 503);
+            expect(failure.body.error).toBe(error);
+        }
     });
 
     it("GETs /userinfo with the access token as a Bearer credential", async () => {
@@ -266,4 +285,25 @@ describe("SessionClient", () => {
         });
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
+});
+
+it("rejects mixed signing providers before either runs", () => {
+    const clientAuth = { applicationAnchor: "example", signer: async () => "signature", privateKeyPem: "key" };
+    // @ts-expect-error the two client authentication providers are mutually exclusive
+    expect(() => new SessionClient({ clientAuth })).toThrow(/exactly one/);
+});
+
+it("distinguishes negative logout from failed revocation and rejects unknown status", async () => {
+    const fetch = makeFetch([
+        { ok: true, status: 200, body: { revoked: false } },
+        { ok: true, status: 200, body: { revoked: false } },
+        { ok: true, status: 200, body: { status: "other", recommendedRecheckSeconds: 1 } },
+    ]);
+    const client = new SessionClient({
+        fetch,
+        clientAuth: { applicationAnchor: "demo", signer: async () => "signed" },
+    });
+    await expect(client.logout({ refreshToken: "token" })).resolves.toEqual({ revoked: false });
+    await expect(client.revokeAll({ subject: "one" })).rejects.toThrow(/acknowledgement/);
+    await expect(client.introspect({ accessToken: "token" })).rejects.toThrow(/introspection/);
 });

@@ -10,6 +10,12 @@ public sealed record TokenPair
     public required string AccessToken { get; init; }
 
     public required string RefreshToken { get; init; }
+
+    internal void Validate()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(AccessToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(RefreshToken);
+    }
 }
 
 /// <summary>
@@ -51,6 +57,7 @@ public sealed class InMemoryTokenStore : ITokenStore
 
     public InMemoryTokenStore(TokenPair? initial = null)
     {
+        initial?.Validate();
         _pair = initial;
     }
 
@@ -67,13 +74,10 @@ public sealed class InMemoryTokenStore : ITokenStore
     public Task SaveAsync(TokenPair tokens, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tokens);
+        tokens.Validate();
         lock (_gate)
         {
-            _pair = new TokenPair
-            {
-                AccessToken = tokens.AccessToken,
-                RefreshToken = tokens.RefreshToken,
-            };
+            _pair = tokens;
         }
         return Task.CompletedTask;
     }

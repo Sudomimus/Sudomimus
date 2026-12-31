@@ -252,8 +252,21 @@ public sealed class SessionClient
         {
             ValidateRefresh(parsed as RefreshResponse);
         }
+        if (parsed is RevokeAllResponse { Revoked: false })
+            throw new JsonException("Revoke-all requires an affirmative acknowledgement.");
+        if (parsed is ClaimStateResponse live && (live.Claims is not { } claims || !ValidClaim(claims.Email)
+            || !ValidClaim(claims.GivenName) || !ValidClaim(claims.FamilyName)
+            || !ValidClaim(claims.Picture) || !ValidClaim(claims.AnimatedPicture)))
+            throw new JsonException("Claim state requires a valid requirement and state for every claim.");
         return parsed ?? throw new SessionApiException(response.StatusCode, "EmptyResponseBody", null);
     }
+
+    private static bool ValidClaim(ClaimRequirementStateView? claim) => claim is
+    {
+        Requirement: ClaimRequirement.Off or ClaimRequirement.Optional or ClaimRequirement.Required
+            or ClaimRequirement.SyntheticOnly or ClaimRequirement.SyntheticFallback,
+        State: ClaimGrantState.Unknown or ClaimGrantState.Granted or ClaimGrantState.Denied
+    };
 
     private static void ValidateRefresh(RefreshResponse? pair)
     {
@@ -261,13 +274,6 @@ public sealed class SessionClient
         {
             throw new JsonException("Session refresh requires nonblank access and refresh tokens.");
         }
-
-        static bool ValidClaim(ClaimRequirementStateView? claim) => claim is
-        {
-            Requirement: ClaimRequirement.Off or ClaimRequirement.Optional or ClaimRequirement.Required
-                or ClaimRequirement.SyntheticOnly or ClaimRequirement.SyntheticFallback,
-            State: ClaimGrantState.Unknown or ClaimGrantState.Granted or ClaimGrantState.Denied
-        };
 
         var claims = pair.Claims;
         if (claims is null || !ValidClaim(claims.Email) || !ValidClaim(claims.FirstName)

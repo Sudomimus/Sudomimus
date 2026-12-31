@@ -7,7 +7,7 @@
 
 import type { SessionClient } from "./client.js";
 import { SessionConfigError } from "./error.js";
-import type { TokenPair, TokenStore } from "./token-store.js";
+import { copyTokenPair, type TokenPair, type TokenStore } from "./token-store.js";
 
 export class RotatingSessionClient {
     private readonly _client: SessionClient;
@@ -30,7 +30,7 @@ export class RotatingSessionClient {
     }
 
     public async seed(tokens: TokenPair): Promise<void> {
-        await this._store.save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+        await this._store.save(copyTokenPair(tokens));
     }
 
     public async getAccessToken(): Promise<string | null> {

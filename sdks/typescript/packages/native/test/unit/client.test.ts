@@ -58,6 +58,26 @@ describe("NativeClient", () => {
     });
 
     describe("directIssueSteamTicket", () => {
+        it("rejects incomplete success responses separately from API denials", async () => {
+            const claim = { requirement: "OPTIONAL", state: "DENIED" };
+            const issued = {
+                applicationAnchor: "anchor-1",
+                accessToken: "a-jwt",
+                refreshToken: "r-jwt",
+                claims: { email: claim, firstName: claim, lastName: claim, avatar: claim, avatarAnimation: claim },
+            };
+            const request = { applicationAnchor: "anchor-1", steamTicketHex: "deadbeef", steamAppId: 480 };
+            for (const body of [
+                {},
+                { ...issued, refreshToken: " " },
+                { ...issued, claims: { ...issued.claims, avatarAnimation: undefined } },
+                { ...issued, claims: { ...issued.claims, avatar: { ...claim, requirement: "INVALID" } } },
+            ]) {
+                const client = new NativeClient({ fetch: async () => Response.json(body) });
+                await expect(client.directIssueSteamTicket(request)).rejects.toThrow(TypeError);
+            }
+        });
+
         it("POSTs /direct-issue/steam-ticket with the JSON body and returns the response", async () => {
             const expected: DirectIssueSteamTicketResponse = {
                 applicationAnchor: "anchor-1",
@@ -104,12 +124,17 @@ describe("NativeClient", () => {
         const client = new NativeClient({ fetch: fetchMock as unknown as typeof globalThis.fetch });
         const request = { applicationAnchor: "anchor-1", steamTicketHex: "abcd", steamAppId: 480 };
 
-        await expect(client.directIssueSteamTicket(request)).rejects.toMatchObject({
-            status: 403,
-            reason: "LegalAgreementRequired",
-            body: terms.steamChallenge,
-        });
-        const challenge = terms.steamChallenge.agreement!;
+        const failure: unknown = await client.directIssueSteamTicket(request).catch((error: unknown) => error);
+        expect(failure).toMatchObject({ status: 403, reason: "LegalAgreementRequired", body: terms.steamChallenge });
+        if (
+            !(failure instanceof NativeApiError) ||
+            !failure.body ||
+            !("agreement" in failure.body) ||
+            !failure.body.agreement
+        ) {
+            throw new Error("Expected a Steam agreement challenge");
+        }
+        const challenge = failure.body.agreement;
         const agreementAcceptance = {
             revision: challenge.requiredRevision,
             locale: "en-US",
@@ -265,7 +290,7 @@ describe("NativeClient", () => {
                         errand: {
                             errandKey: "ernd_courier-route-abcdef012345-seal",
                             url: "https://via.sudomimus.com/errand?key=ernd_courier-route-abcdef012345-seal",
-                            expiresAt: "2026-06-10T12:30:00.000Z",
+                            expiresAt: new Date(Date.now() + 60_000).toISOString(),
                         },
                     },
                 },
@@ -294,6 +319,17 @@ describe("NativeClient", () => {
     });
 
     describe("error handling", () => {
+        it("preserves a generic response without a denial reason", async () => {
+            const body: NativeErrorBody = {};
+            const fetch = makeFetch([{ ok: false, status: 400, body }]);
+            const client = new NativeClient({ fetch });
+            await expect(client.errandStatus("unknown")).rejects.toMatchObject({
+                status: 400,
+                reason: undefined,
+                body,
+            });
+        });
+
         it("throws NativeApiError with parsed reason on a JSON error body", async () => {
             const fetchMock = makeFetch([{ ok: false, status: 403, body: { reason: "Layer1Denied" } }]);
             const client = new NativeClient({
@@ -368,4 +404,31 @@ describe("NativeClient", () => {
             ).rejects.toMatchObject({ name: "NativeApiError", status: 503, reason: undefined, body: undefined });
         });
     });
+});
+
+it("rejects swapped access key fields before dispatch without echoing either value", async () => {
+    const fetch = makeFetch([]);
+    const client = new NativeClient({ fetch });
+    await expect(
+        client.directIssueAccessKey({
+            applicationAnchor: "demo",
+            accessKeyIdentifier: VALID_ACCESS_KEY_SECRET,
+            accessKeySecret: VALID_ACCESS_KEY_IDENTIFIER,
+        }),
+    ).rejects.toThrow(/^Invalid accessKeyIdentifier\.$/u);
+    expect(fetch).not.toHaveBeenCalled();
+});
+
+it("preserves the denial without offering incomplete Steam terms", async () => {
+    const body = structuredClone(terms.steamChallenge);
+    if (!body || !("agreement" in body) || !body.agreement) {
+        throw new Error("Invalid fixture");
+    }
+    Reflect.deleteProperty(body.agreement.locales, "zh-CN");
+    const client = new NativeClient({ fetch: makeFetch([{ ok: false, status: 403, body }]) });
+    const failure = await client
+        .directIssueSteamTicket({ applicationAnchor: "demo", steamTicketHex: "abcd", steamAppId: 480 })
+        .catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 403, body: { reason: "LegalAgreementRequired" } });
+    expect(failure).not.toHaveProperty("body.agreement");
 });

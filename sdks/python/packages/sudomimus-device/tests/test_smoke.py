@@ -325,6 +325,32 @@ def test_rejects_nonfinite_receipt_before_polling(received_at: float) -> None:
             )
 
 
+@pytest.mark.parametrize("field", ["accessToken", "refreshToken"])
+def test_poll_preserves_saved_pair_on_blank_token(field: str) -> None:
+    original = TokenPair("a1", "r1")
+    authorization = DeviceAuthorizeResponse.model_validate(_auth_json())
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={**_token_json(), field: " "})
+
+    with _sync_client(handler) as client:
+        store = InMemoryTokenStore(original)
+        auth = DeviceAuthenticator(client, store=store, sleep=lambda _: None)
+        with pytest.raises(ValueError, match="nonblank"):
+            auth.poll_for_token(authorization)
+        assert store.load() == original
+
+    async def run() -> None:
+        async with _async_client(handler) as client:
+            store = AsyncInMemoryTokenStore(original)
+            auth = AsyncDeviceAuthenticator(client, store=store, sleep=lambda _: asyncio.sleep(0))
+            with pytest.raises(ValueError, match="nonblank"):
+                await auth.poll_for_token(authorization)
+            assert await store.load() == original
+
+    asyncio.run(run())
+
+
 def test_poll_for_token_without_store() -> None:
     responses = [
         httpx.Response(400, json={"error": "authorization_pending"}),

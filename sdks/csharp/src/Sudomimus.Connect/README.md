@@ -1,5 +1,7 @@
 # Sudomimus.Connect
 
+Establishment rejects empty narrowing lists and mismatched constraint payloads before signing. Omit unused lists. Realized polls require a nonblank confirmation key and redemption requires both tokens.
+
 .NET SDK for the Sudomimus Connect API. Connect owns the initial browser
 inquiry lifecycle:
 

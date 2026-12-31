@@ -184,3 +184,20 @@ describe("DeviceClient", () => {
         expect(new DeviceTokenApiError(400, { error: "authorization_pending" })).toBeInstanceOf(Error);
     });
 });
+
+it("rejects noncanonical anchors and keeps unknown polling codes terminal", async () => {
+    const fetch = makeFetch([
+        { ok: false, status: 400, body: { error: "future_error" } },
+        { ok: false, status: 400, body: [] },
+    ]);
+    const client = new DeviceClient({ fetch });
+    await expect(client.deviceAuthorize({ applicationAnchor: "Demo" })).rejects.toThrow(/applicationAnchor/);
+    expect(fetch).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i++) {
+        await expect(client.deviceToken({ deviceCode: "code" })).rejects.toMatchObject({
+            name: "DeviceApiError",
+            status: 400,
+            body: undefined,
+        });
+    }
+});

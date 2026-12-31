@@ -30,6 +30,21 @@ public class RotatingSessionClientTests
         Assert.Equal("r1", tokens.RefreshToken);
     }
 
+    [Theory]
+    [InlineData(" ", "new-refresh")]
+    [InlineData("new-access", "")]
+    public async Task SeedAsync_PreservesExistingPairOnBlankInput(string access, string refresh)
+    {
+        var original = new TokenPair { AccessToken = "a1", RefreshToken = "r1" };
+        var store = new InMemoryTokenStore(original);
+        var wrapper = new RotatingSessionClient(NewClient(new FakeHttpMessageHandler()), store);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            wrapper.SeedAsync(new TokenPair { AccessToken = access, RefreshToken = refresh }));
+
+        Assert.Equal(original, await store.LoadAsync());
+    }
+
     [Fact]
     public async Task RefreshAsync_RotatesAndPersistsNewPair()
     {

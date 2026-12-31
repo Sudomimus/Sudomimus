@@ -210,6 +210,13 @@ public class NativeAuthenticatorTests
         Assert.Single(opened);
     }
 
+    [Fact]
+    public void Constructor_RejectsNegativePollInterval()
+    {
+        using var http = new HttpClient(new FakeHttpMessageHandler());
+        Assert.Throws<ArgumentOutOfRangeException>(() => NewAuth(http, pollInterval: TimeSpan.FromSeconds(-2)));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(60000)]

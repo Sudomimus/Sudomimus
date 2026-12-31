@@ -9,8 +9,9 @@ bundled README before using a feature.
 
 Use Connect, Session and Token in Node.js. Their entry points import Node
 cryptography modules. Keep application credentials on the server and invoke
-Connect through a backend in browser applications. Device supports public
-clients and uses Fetch and AbortSignal.
+Connect through a backend in browser applications. Device uses Fetch and AbortSignal. Its runtime imports only the shared
+response checks and token store from `@sudomimus/session/public-client`.
+Neither entry requires Node built-ins.
 
 ## Packages
 

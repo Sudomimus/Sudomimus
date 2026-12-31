@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import time
 from collections.abc import Callable
-from contextlib import closing
 
 import httpx
 import pytest
@@ -150,13 +150,39 @@ def test_status_poll_realized_variant() -> None:
     assert result.root.confirmationKey == "ck"
 
 
-def test_redeem_happy_path() -> None:
+@pytest.mark.parametrize(
+    "url", ["", "http://example.org", "https://example.org/{key}", "https://x/" + "中" * 700]
+)
+def test_invalid_callback_stops_before_signing(url: str) -> None:
+    request = EstablishRequest.model_validate({
+        "applicationAnchor": "my-app",
+        "returnMethods": [{"type": "CALLBACK", "payload": {"callbackUrl": url}}],
+    })
+    auth = ConnectClientAuthWithSigner(
+        application_anchor="my-app", signer=lambda _: pytest.fail("signed")
+    )
+    with _client(lambda _: pytest.fail("sent"), client_auth=auth) as client:
+        with pytest.raises(ConnectConfigError, match="callback"):
+            client.establish(request)
+
+
+@pytest.mark.parametrize("method", ["REVEAL", "STATUS_POLL"])
+def test_empty_return_payloads(method: str) -> None:
+    with pytest.raises(ValueError, match="payload"):
+        EstablishRequest.model_validate({
+            "applicationAnchor": "my-app",
+            "returnMethods": [{"type": method, "payload": {"unexpected": True}}],
+        })
+
+
+@pytest.mark.parametrize("refresh", ["r.t", " "])
+def test_redeem_requires_both_tokens(refresh: str) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200,
             json={
                 "applicationAnchor": "my-app",
-                "refreshToken": "r.t",
+                "refreshToken": refresh,
                 "accessToken": "a.t",
                 "claims": {
                     "email": {"requirement": "OFF", "state": "UNKNOWN"},
@@ -169,9 +195,12 @@ def test_redeem_happy_path() -> None:
         )
 
     with _client(handler) as client:
-        result = client.redeem(
-            RedeemRequest(exposureKey="ek", hiddenKey="hk", confirmationKey="ck")
-        )
+        inquiry = RedeemRequest(exposureKey="ek", hiddenKey="hk", confirmationKey="ck")
+        if not refresh.strip():
+            with pytest.raises(ValueError, match="nonblank"):
+                client.redeem(inquiry)
+            return
+        result = client.redeem(inquiry)
     assert result.accessToken == "a.t"
 
 
@@ -248,11 +277,12 @@ def test_sync_signer_returning_awaitable_raises() -> None:
     async def async_signer(_raw: str) -> str:
         return "nope"
 
-    with closing(async_signer("")) as pending:
-        auth = ConnectClientAuthWithSigner(application_anchor="my-app", signer=lambda _: pending)
-        with _client(lambda r: httpx.Response(200), client_auth=auth) as client:
-            with pytest.raises(ConnectConfigError, match="awaitable"):
-                client.establish(EstablishRequest(applicationAnchor="my-app"))
+    pending = async_signer("")
+    auth = ConnectClientAuthWithSigner(application_anchor="my-app", signer=lambda _: pending)
+    with _client(lambda r: pytest.fail("unexpected dispatch"), client_auth=auth) as client:
+        with pytest.raises(ConnectConfigError, match="awaitable"):
+            client.establish(EstablishRequest(applicationAnchor="my-app"))
+    assert inspect.getcoroutinestate(pending) == inspect.CORO_CLOSED
 
 
 def test_error_with_unparseable_body() -> None:

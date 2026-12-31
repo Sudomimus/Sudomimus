@@ -5,6 +5,19 @@ namespace Sudomimus.Native;
 /// <summary>Complete, versioned terms returned to a Steam client for confirmation.</summary>
 public sealed record NativeLegalAgreementChallenge
 {
+    internal bool IsDisplayable()
+    {
+        bool HasDocument(string locale) => Locales.TryGetValue(locale, out var entry)
+            && entry?.Document is { SchemaVersion: 1, Sections.Count: > 0 } document
+            && !string.IsNullOrWhiteSpace(document.Title) && entry.ContentSha256 is { Length: 64 }
+            && entry.ContentSha256.All(char.IsAsciiHexDigitLower)
+            && document.Sections.All(section => section?.Heading != null && section.Paragraphs != null
+                && (section.Table is not { } table || (table.Columns is { Count: > 0 }
+                    && table.Rows != null && table.Rows.All(row => row != null && row.All(cell => cell != null)))));
+        return DocumentType == "BASIC_TERMS" && RequiredRevision > 0 && RequiredAcceptanceEpoch > 0
+            && Locales != null && HasDocument("en-US") && HasDocument("zh-CN");
+    }
+
     [JsonPropertyName("documentType")]
     public required string DocumentType { get; init; }
 

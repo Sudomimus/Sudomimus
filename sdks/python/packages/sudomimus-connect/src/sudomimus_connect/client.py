@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import inspect
 from types import TracebackType
 from typing import TypeVar
+from urllib.parse import unquote, urlsplit
 
 import httpx
 from pydantic import BaseModel
 from sudomimus_session import PRODUCTION_BASE_URL as SESSION_PRODUCTION_BASE_URL
-from sudomimus_session import SessionClient
+from sudomimus_session import SessionClient, TokenPair
 from sudomimus_token import AccessToken, RefreshToken
 
 from ._generated.models import (
@@ -20,6 +22,7 @@ from ._generated.models import (
     InfoResponse,
     RedeemRequest,
     RedeemResponse,
+    ReturnMethodCallback,
     StatusPollRequest,
     StatusPollResponse,
 )
@@ -45,7 +48,7 @@ class ConnectClient:
         *,
         http_client: httpx.Client | None = None,
         session_base_url: str = SESSION_PRODUCTION_BASE_URL,
-        client_auth: ConnectClientAuth | None = None,
+        client_auth: ConnectClientAuth[str] | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._client = http_client if http_client is not None else httpx.Client()
@@ -80,6 +83,7 @@ class ConnectClient:
         return _handle(response, HealthResponse)
 
     def establish(self, request: EstablishRequest) -> EstablishResponse:
+        _validate_returns(request)
         return self._post_with_client_auth(
             "/establish", request, EstablishResponse, method_name="establish"
         )
@@ -132,6 +136,8 @@ class ConnectClient:
         if isinstance(self._client_auth, ConnectClientAuthWithSigner):
             jwt = self._client_auth.signer(raw_body)
             if not isinstance(jwt, str):
+                if inspect.iscoroutine(jwt):
+                    jwt.close()
                 raise ConnectConfigError(
                     "client_auth.signer returned an awaitable; use AsyncConnectClient "
                     "for async signers."
@@ -147,9 +153,39 @@ class ConnectClient:
         return _handle(response, response_model)
 
 
+def _validate_returns(request: EstablishRequest) -> None:
+    for method in request.returnMethods or ():
+        value = method.root
+        if not isinstance(value, ReturnMethodCallback):
+            if value.payload:
+                raise ConnectConfigError("Status polling and reveal require an empty payload.")
+            continue
+        url = value.payload.callbackUrl
+        try:
+            parsed = urlsplit(url)
+            host = parsed.hostname
+            port = parsed.port
+        except ValueError as error:
+            raise ConnectConfigError("Invalid callback URL.") from error
+        local = parsed.scheme == "http" and host in {"localhost", "127.0.0.1", "::1"}
+        if (
+            not host
+            or port == 0
+            or (parsed.scheme != "https" and not local)
+            or len(url.encode()) > 2048
+            or any(char.isspace() or char == "\\" for char in url)
+            or "{" in unquote(url)
+            or "}" in unquote(url)
+        ):
+            raise ConnectConfigError("Expected a concrete HTTPS or loopback HTTP callback URL.")
+
+
 def _handle(response: httpx.Response, response_model: type[_ResponseT]) -> _ResponseT:
     if response.is_success:
-        return response_model.model_validate_json(response.content)
+        result = response_model.model_validate_json(response.content)
+        if isinstance(result, RedeemResponse):
+            TokenPair(result.accessToken, result.refreshToken)
+        return result
     error = _try_read_error(response)
     raise ConnectApiError(response.status_code, error.reason if error else None, error)
 

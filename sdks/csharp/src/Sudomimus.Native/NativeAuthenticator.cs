@@ -20,6 +20,11 @@ public sealed class NativeAuthenticator
                 "NativeAuthenticatorOptions.OpenUrl must be set.",
                 nameof(options));
         }
+        if (_options.PollInterval < TimeSpan.Zero && _options.PollInterval != Timeout.InfiniteTimeSpan)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options.PollInterval), "Use a nonnegative interval or Timeout.InfiniteTimeSpan.");
+        }
     }
 
     /// <summary>

@@ -770,7 +770,7 @@ class AllowedEmail(RootModel[str]):
 class RealizeRuleEmailPayload(BaseModel):
     allowedEmails: list[AllowedEmail] = Field(
         ...,
-        description="List of email addresses or glob patterns the realized identity\nmust match.\n",
+        description="List of email addresses or glob patterns the realized identity\nmust match. The local part is case-sensitive, including plus\ntags. Only the domain is lowercased. A star matches zero or\nmore characters. The same comparison applies to saved EMAIL rules.\n",
         max_length=128,
         min_length=1,
     )
@@ -863,6 +863,7 @@ class ReturnMethodStatusPoll(BaseModel):
     payload: dict[str, Any] = Field(
         ...,
         description="Empty payload — STATUS_POLL carries no per-inquiry parameters.",
+        max_length=0,
     )
 
 
@@ -875,6 +876,7 @@ class ReturnMethodReveal(BaseModel):
     payload: dict[str, Any] = Field(
         ...,
         description="Empty payload. Tokens are surfaced directly in the UI at\nrealize time and the inquiry is marked redeemed immediately;\nany subsequent `/redeem` for the same inquiry fails with\n`InquiryAlreadyRedeemed`.\n",
+        max_length=0,
     )
 
 

@@ -63,6 +63,7 @@ public sealed class ConnectClient
     public Task<EstablishResponse> EstablishAsync(EstablishRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        request.Validate();
         return PostWithClientAuthAsync<EstablishResponse>(nameof(EstablishAsync), "/establish", request, ct);
     }
 
@@ -174,6 +175,11 @@ public sealed class ConnectClient
             throw new ConnectApiException(response.StatusCode, "EmptyResponseBody", null);
         }
 
+        if (parsed is StatusPollRealizedResponse realized && string.IsNullOrWhiteSpace(realized.ConfirmationKey))
+            throw new JsonException("Realized inquiries require a confirmation key.");
+        if (parsed is RedeemResponse pair &&
+            (string.IsNullOrWhiteSpace(pair.AccessToken) || string.IsNullOrWhiteSpace(pair.RefreshToken)))
+            throw new JsonException("Redemption requires nonblank access and refresh tokens.");
         return parsed;
     }
 

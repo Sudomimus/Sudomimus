@@ -16,6 +16,27 @@ export interface TokenPair {
     readonly refreshToken: string;
 }
 
+/** Check the two required fields without verifying token contents or expiry. */
+export function hasTokenPair(tokens: unknown): tokens is TokenPair {
+    return (
+        typeof tokens === "object" &&
+        tokens !== null &&
+        "accessToken" in tokens &&
+        typeof tokens.accessToken === "string" &&
+        !!tokens.accessToken.trim() &&
+        "refreshToken" in tokens &&
+        typeof tokens.refreshToken === "string" &&
+        !!tokens.refreshToken.trim()
+    );
+}
+
+export function copyTokenPair(tokens: TokenPair): TokenPair {
+    if (!hasTokenPair(tokens)) {
+        throw new TypeError("A session requires nonblank access and refresh tokens.");
+    }
+    return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
+}
+
 /**
  * Store one session per instance and replace both tokens atomically on each save.
  * Eligible concurrent refreshes can return the same refresh token with different
@@ -33,15 +54,15 @@ export class InMemoryTokenStore implements TokenStore {
     private _pair: TokenPair | null;
 
     public constructor(initial?: TokenPair) {
-        this._pair = initial ?? null;
+        this._pair = initial === undefined ? null : copyTokenPair(initial);
     }
 
     public async load(): Promise<TokenPair | null> {
-        return this._pair;
+        return this._pair && { ...this._pair };
     }
 
     public async save(tokens: TokenPair): Promise<void> {
-        this._pair = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
+        this._pair = copyTokenPair(tokens);
     }
 
     public async clear(): Promise<void> {

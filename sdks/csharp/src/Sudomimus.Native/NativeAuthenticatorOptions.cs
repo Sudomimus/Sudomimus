@@ -20,7 +20,9 @@ public sealed record NativeAuthenticatorOptions
 
     /// <summary>
     /// How often <see cref="NativeAuthenticator.AuthenticateAsync"/> polls the
-    /// errand status. Default 2 seconds.
+    /// errand status. Default 2 seconds. Use a nonnegative interval or
+    /// <see cref="Timeout.InfiniteTimeSpan"/> to wait out the remaining deadline
+    /// after the first pending response.
     /// </summary>
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(2);
 

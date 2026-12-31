@@ -1,5 +1,7 @@
 # @sudomimus/device
 
+Application anchors use lowercase kebab case and contain 3 to 64 characters. Unknown polling error codes stop the poll with DeviceApiError. Only declared codes produce DeviceTokenApiError.
+
 TypeScript SDK for the Sudomimus Device API: public-client device authorization
 via `/device-authorize` and `/device-token`.
 
@@ -11,6 +13,18 @@ later `/refresh`, `/logout`, `/introspect`, and `/revoke-all`.
 budgets are exhausted or a bodyless `503` when admission counters are
 unavailable. Both surface as `DeviceApiError` with an undefined `reason` and
 `body`; back off before retrying.
+
+`deviceToken` requires a nonblank application anchor, both nonblank tokens,
+and a valid requirement and consent state for all five claims. Invalid
+success data throws `TypeError` before the authenticator saves a pair.
+The authenticator also rejects blank tokens passed to `seed`.
+
+## Public client runtime
+
+Device uses Fetch and AbortSignal. For an in-memory store without the Node.js
+session client, import `InMemoryTokenStore` from
+`@sudomimus/session/public-client`. The storage and response checks do not
+verify signatures. The rotation example below uses the Node.js Session API.
 
 ## Browser approval
 
@@ -50,6 +64,11 @@ while (true) {
 ## Automatic polling with Connect-compatible storage
 
 Automatic polling waits for the returned interval before the first exchange.
+A missing or blank device code fails before the approval hooks run.
+Restored authorizations also require a device code and positive integer
+polling and expiry intervals. A finite `pollTimeoutSeconds` can shorten
+the authorization lifetime but cannot extend it.
+
 The authorization lifetime starts when the client receives the authorization
 response. It counts the time spent displaying the code or opening the browser.
 For split polling, pass the original client response to `pollForToken`.

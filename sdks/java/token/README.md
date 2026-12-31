@@ -1,5 +1,7 @@
 # sudomimus-token (Java)
 
+Expiration checks retain the original parsed expiry even when callers edit the decoded body. UserInfo requires a nonblank subject. Match it to the verified ID token before attaching the profile.
+
 Java SDK for parsing and verifying [Sudomimus](https://sudomimus.com) access, refresh, and workload access JWTs.
 
 Mirrors [`@sudomimus/token`](../../typescript/packages/token) (TypeScript) and [`Sudomimus.Token`](../../csharp/src/Sudomimus.Token) (C#). Application tokens support RS256 and ML-DSA-44 on Java 17.

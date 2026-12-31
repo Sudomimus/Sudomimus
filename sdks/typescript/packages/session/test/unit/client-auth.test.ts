@@ -38,6 +38,10 @@ describe("session client-auth helpers", () => {
         expect(claims.body_sha256).toBe(sha256Base64("{}"));
     });
 
+    it.each([{ lifetimeSeconds: NaN }, { now: new Date(NaN) }])("rejects nonfinite claim times %#", (options) => {
+        expect(() => buildSessionClientJwtClaims(APPLICATION_ANCHOR, "{}", options)).toThrow(SessionConfigError);
+    });
+
     it("rejects invalid lifetimes", () => {
         expect(() =>
             buildSessionClientJwtClaims(APPLICATION_ANCHOR, "{}", {

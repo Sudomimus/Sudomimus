@@ -120,6 +120,30 @@ export const verifyIdToken = (
         throw new TokenError("INVALID_SIGNATURE", "id_token signature does not match the platform public key.");
     }
 
+    const { body } = parsed;
+    if (
+        [body.iss, body.sub, body.aud].some((value) => typeof value !== "string" || !value.trim()) ||
+        !Number.isFinite(body.iat) ||
+        !Number.isFinite(body.exp) ||
+        (body.auth_time !== undefined && !Number.isFinite(body.auth_time)) ||
+        (body.email_verified !== undefined && typeof body.email_verified !== "boolean") ||
+        (body.amr !== undefined && (!Array.isArray(body.amr) || body.amr.some((value) => typeof value !== "string"))) ||
+        [
+            body.at_hash,
+            body.c_hash,
+            body.nonce,
+            body.email,
+            body.name,
+            body.given_name,
+            body.family_name,
+            body.picture,
+            body.picture_animated,
+            body.acr,
+        ].some((value) => value !== undefined && typeof value !== "string")
+    ) {
+        throw new TokenError("INVALID_JWT", "Invalid id_token claims.");
+    }
+
     if (typeof expectations.audience === "string" && parsed.body.aud !== expectations.audience) {
         throw new TokenError("WRONG_AUDIENCE", "id_token `aud` does not match the expected client id.");
     }

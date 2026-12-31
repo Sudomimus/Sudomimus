@@ -89,6 +89,11 @@ try
 
             Console.Write("accessKeySecret (acs_t_<64 hex chars>): ");
             var keySecret = (Console.ReadLine() ?? string.Empty).Trim();
+            if (keyId.Length == 0 || keySecret.Length == 0)
+            {
+                Console.Error.WriteLine("Both accessKeyIdentifier and accessKeySecret are required.");
+                return 1;
+            }
 
             Console.WriteLine();
             Console.WriteLine("Calling /direct-issue/access-key ...");
@@ -119,6 +124,11 @@ catch (NativeApiException ex)
     {
         Console.Error.WriteLine("The terms changed. Run the login again to review the current version.");
     }
+    return 2;
+}
+catch (System.Text.Json.JsonException)
+{
+    Console.Error.WriteLine("The server returned an invalid login response. Sign in again.");
     return 2;
 }
 catch (ErrandPollTimeoutException)

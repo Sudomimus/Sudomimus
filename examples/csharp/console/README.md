@@ -54,6 +54,9 @@ You'll be prompted in order:
 4. (Optional) the application's public PEM key, ended by
    `-----END PUBLIC KEY-----`. Press Enter on the first line to skip.
 
+An empty or whitespace-only access-key field, including end of input, stops the
+example before submission.
+
 On success the example prints the access-token subject and the policy and
 consent state for each claim. Read shared profile values from Session UserInfo.
 

@@ -5,6 +5,7 @@
  * @description Client
  */
 
+import { hasCompleteClaims, hasTokenPair, validateHealth } from "@sudomimus/session/public-client";
 import type {
     DeviceAuthorizeRequest,
     DeviceAuthorizeResponse,
@@ -15,10 +16,18 @@ import type {
     DeviceTokenResponse,
     HealthResponse,
 } from "./declare.js";
-import { authorizationReceipts } from "./receipts.js";
+import { assertPollable, authorizationReceipts } from "./receipts.js";
 import { PRODUCTION_BASE_URL } from "./constants.js";
 import { DeviceApiError, DeviceTokenApiError } from "./error.js";
 
+const tokenErrors: ReadonlySet<string> = new Set<DeviceTokenErrorBody["error"]>([
+    "authorization_pending",
+    "slow_down",
+    "access_denied",
+    "expired_token",
+    "invalid_request",
+    "server_error",
+]);
 const USER_CODE_PATTERN = /^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4}-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4}$/u;
 const LOOPBACK_AUTHORITY = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iu;
 
@@ -73,29 +82,35 @@ export class DeviceClient {
             method: "GET",
             headers: { Accept: "application/json" },
         });
-        return this._handle<HealthResponse>(response);
+        return validateHealth(await this._handle<HealthResponse>(response));
     }
 
     public async deviceAuthorize(
         request: DeviceAuthorizeRequest,
         signal?: AbortSignal,
     ): Promise<DeviceAuthorizeResponse> {
+        const anchor = request.applicationAnchor;
+        if (
+            typeof anchor !== "string" ||
+            anchor.length < 3 ||
+            anchor.length > 64 ||
+            !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(anchor)
+        ) {
+            throw new TypeError("applicationAnchor must be a lowercase kebab-case name of 3 to 64 characters.");
+        }
         const authorization = await this._post<DeviceAuthorizeRequest, DeviceAuthorizeResponse | null>(
             "/device-authorize",
             request,
             signal,
         );
 
+        assertPollable(authorization);
         if (
-            typeof authorization?.userCode !== "string" ||
+            typeof authorization.userCode !== "string" ||
             authorization.userCode.length !== 9 ||
             !USER_CODE_PATTERN.test(authorization.userCode) ||
             !isVerificationUrl(authorization.verificationUri) ||
-            !isVerificationUrl(authorization.verificationUriComplete) ||
-            !Number.isInteger(authorization.expiresIn) ||
-            authorization.expiresIn <= 0 ||
-            !Number.isInteger(authorization.interval) ||
-            authorization.interval <= 0
+            !isVerificationUrl(authorization.verificationUriComplete)
         ) {
             throw new TypeError("Invalid device authorization response.");
         }
@@ -105,7 +120,20 @@ export class DeviceClient {
     }
 
     public async deviceToken(request: DeviceTokenRequest, signal?: AbortSignal): Promise<DeviceTokenResponse> {
-        return this._post<DeviceTokenRequest, DeviceTokenResponse>("/device-token", request, signal);
+        const issued = await this._post<DeviceTokenRequest, DeviceTokenResponse | null>(
+            "/device-token",
+            request,
+            signal,
+        );
+        if (
+            typeof issued?.applicationAnchor !== "string" ||
+            !issued.applicationAnchor.trim() ||
+            !hasTokenPair(issued) ||
+            !hasCompleteClaims(issued.claims)
+        ) {
+            throw new TypeError("Invalid device token response.");
+        }
+        return issued;
     }
 
     private async _post<TReq, TRes>(path: string, body: TReq, signal?: AbortSignal): Promise<TRes> {
@@ -152,8 +180,11 @@ export class DeviceClient {
         return (
             typeof body === "object" &&
             body !== null &&
+            !Array.isArray(body) &&
             "error" in body &&
-            typeof (body as { error?: unknown }).error === "string"
+            typeof body.error === "string" &&
+            tokenErrors.has(body.error) &&
+            (!("interval" in body) || (typeof body.interval === "number" && Number.isFinite(body.interval)))
         );
     }
 
@@ -161,7 +192,9 @@ export class DeviceClient {
         return (
             typeof body === "object" &&
             body !== null &&
-            (!("reason" in body) || typeof (body as { reason?: unknown }).reason === "string")
+            !Array.isArray(body) &&
+            !("error" in body) &&
+            (!("reason" in body) || typeof body.reason === "string")
         );
     }
 }

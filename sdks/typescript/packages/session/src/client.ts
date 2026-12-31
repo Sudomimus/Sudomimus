@@ -5,6 +5,7 @@
  * @description Client
  */
 
+import { hasCompleteClaims, hasTokenPair, validateHealth } from "./public-client.js";
 import { signSessionClientJwt } from "./client-auth.js";
 import {
     TokenError,
@@ -17,12 +18,11 @@ import {
     type WorkloadAccessToken,
 } from "@sudomimus/token";
 import { CLIENT_JWT_AUTH_SCHEME, DEFAULT_JWKS_CACHE_SECONDS, PRODUCTION_BASE_URL } from "./constants.js";
+import { INTROSPECT_STATUS } from "./declare.js";
 import type {
     ApplicationJwksOptions,
     ApplicationJwksResponse,
-    ClaimRequirementStateView,
     ClaimStateResponse,
-    ClaimsStateView,
     HealthResponse,
     IntrospectRequest,
     IntrospectResponse,
@@ -38,23 +38,6 @@ import type {
     UserInfoResponse,
 } from "./declare.js";
 import { SessionApiError, SessionConfigError, SessionRefreshResponseError } from "./error.js";
-
-const claimKeys: readonly (keyof ClaimsStateView)[] = ["email", "firstName", "lastName", "avatar", "avatarAnimation"];
-const requirements = new Set<ClaimRequirementStateView["requirement"]>([
-    "SYNTHETIC_ONLY",
-    "OFF",
-    "OPTIONAL",
-    "REQUIRED",
-    "SYNTHETIC_FALLBACK",
-]);
-const states = new Set<ClaimRequirementStateView["state"]>(["UNKNOWN", "GRANTED", "DENIED"]);
-
-function hasCompleteClaims(claims: Partial<ClaimsStateView> | null | undefined): boolean {
-    return claimKeys.every((key) => {
-        const claim = claims?.[key];
-        return Boolean(claim && requirements.has(claim.requirement) && states.has(claim.state));
-    });
-}
 
 interface CachedJwks {
     readonly expiresAt: number;
@@ -72,7 +55,11 @@ export class SessionClient {
     public constructor(options: SessionClientOptions = {}) {
         this._baseUrl = (options.baseUrl ?? PRODUCTION_BASE_URL).replace(/\/+$/, "");
         this._fetch = (options.fetch ?? globalThis.fetch).bind(globalThis);
-        this._clientAuth = options.clientAuth;
+        const auth = options.clientAuth;
+        if (auth && "privateKeyPem" in auth === "signer" in auth) {
+            throw new SessionConfigError("Supply exactly one client authentication provider.");
+        }
+        this._clientAuth = auth && { ...auth };
         this._jwksCache = new Map();
         this._tokenVerifier = new TokenVerifier({
             resolver: (anchor, keyId) => this.resolveApplicationSigningJwk(anchor, keyId),
@@ -88,7 +75,7 @@ export class SessionClient {
     }
 
     public async health(): Promise<HealthResponse> {
-        return this._get<HealthResponse>("/health");
+        return validateHealth(await this._get<HealthResponse>("/health"));
     }
 
     public async applicationJwks(
@@ -162,20 +149,24 @@ export class SessionClient {
 
     public async refresh(request: RefreshRequest): Promise<RefreshResponse> {
         const pair = await this._post<RefreshRequest, RefreshResponse | null>("/refresh", request);
-        if (
-            typeof pair?.accessToken !== "string" ||
-            !pair.accessToken.trim() ||
-            typeof pair.refreshToken !== "string" ||
-            !pair.refreshToken.trim() ||
-            !hasCompleteClaims(pair.claims)
-        ) {
+        if (!hasTokenPair(pair) || !hasCompleteClaims(pair.claims)) {
             throw new SessionRefreshResponseError();
         }
         return pair;
     }
 
     public async introspect(request: IntrospectRequest): Promise<IntrospectResponse> {
-        return this._post<IntrospectRequest, IntrospectResponse>("/introspect", request);
+        const result = await this._post<IntrospectRequest, IntrospectResponse | null>("/introspect", {
+            accessToken: request.accessToken,
+        });
+        if (
+            !result ||
+            !Object.values(INTROSPECT_STATUS).includes(result.status) ||
+            !Number.isSafeInteger(result.recommendedRecheckSeconds)
+        ) {
+            throw new TypeError("Invalid introspection response.");
+        }
+        return result;
     }
 
     public async userinfo(accessToken: string): Promise<UserInfoResponse> {
@@ -191,7 +182,11 @@ export class SessionClient {
     }
 
     public async revokeAll(request: RevokeAllRequest): Promise<RevokeAllResponse> {
-        return this._postWithClientAuth<RevokeAllResponse>("revokeAll", "/revoke-all", request);
+        const result = await this._postWithClientAuth<{ revoked: boolean } | null>("revokeAll", "/revoke-all", request);
+        if (result?.revoked !== true) {
+            throw new TypeError("Revoke-all requires an affirmative acknowledgement.");
+        }
+        return { revoked: true };
     }
 
     private async _get<TRes>(path: string): Promise<TRes> {
@@ -236,7 +231,7 @@ export class SessionClient {
         const rawBody: string = JSON.stringify(request);
 
         const jwt: string =
-            "signer" in this._clientAuth
+            this._clientAuth.signer !== undefined
                 ? await this._clientAuth.signer(rawBody)
                 : signSessionClientJwt(this._clientAuth, rawBody);
 
@@ -271,7 +266,16 @@ export class SessionClient {
             if (body === null || typeof body !== "object" || Array.isArray(body)) {
                 return undefined;
             }
-            return body as SessionApiErrorBody;
+            if ("message" in body && typeof body.message !== "string") {
+                return undefined;
+            }
+            if ("reason" in body) {
+                return typeof body.reason === "string" ? { ...body, reason: body.reason } : undefined;
+            }
+            if ("error" in body && (body.error === "invalid_token" || body.error === "temporarily_unavailable")) {
+                return { error: body.error };
+            }
+            return undefined;
         } catch {
             return undefined;
         }

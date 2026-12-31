@@ -1,5 +1,7 @@
 # @sudomimus/connect
 
+Configure exactly one signing provider, either signer or privateKeyPem. Both the constructor and TypeScript reject mixed configuration. Omit unused narrowing lists. The client checks supplied lists, Steam IDs and required connectors before signing. Redemption requires complete claims.
+
 TypeScript SDK for the Sudomimus Connect API. Connect owns the initial browser
 inquiry lifecycle:
 
@@ -42,7 +44,14 @@ if (status.status === "REALIZED") {
 ```
 
 `/establish` requires a client-auth JWT with audience `sudomimus-connect`.
-Pass `clientAuth` to let the SDK sign it, or provide a BYO signer.
+The request's application anchor must match `clientAuth.applicationAnchor`.
+The built-in and external signer paths use the same serialized request as
+the HTTP client. Only the anchor, authentication constraints, realize
+constraints and return methods are sent. Client JWTs require a valid clock
+and a finite, positive lifetime within the configured limit.
+
+A pending status has no confirmation key. `statusPoll` throws a `TypeError`
+if a realized reply lacks a nonblank confirmation key.
 
 `ConnectClient` also exposes `verifyAccessToken`, `verifyRefreshToken`, and
 `verifyWorkloadAccessToken`. These use Session's

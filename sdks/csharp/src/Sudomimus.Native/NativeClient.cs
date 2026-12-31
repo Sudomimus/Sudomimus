@@ -120,16 +120,7 @@ public sealed class NativeClient
         httpRequest.Headers.TryAddWithoutValidation("Authorization", signed.Authorization);
 
         using var response = await _http.SendAsync(httpRequest, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await TryReadErrorBodyAsync(response, cancellationToken).ConfigureAwait(false);
-            throw new NativeApiException(response.StatusCode, errorBody?.Reason, errorBody);
-        }
-
-        var parsed = await response.Content
-            .ReadFromJsonAsync<DirectIssueAccessKeyResponse>(s_jsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-        return parsed ?? throw new NativeApiException(response.StatusCode, "EmptyResponseBody", null);
+        return await ReadAsync<DirectIssueAccessKeyResponse>(response, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -179,22 +170,7 @@ public sealed class NativeClient
 
         using var response = await _http.SendAsync(httpRequest, cancellationToken).ConfigureAwait(false);
 
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await TryReadErrorBodyAsync(response, cancellationToken).ConfigureAwait(false);
-            throw new NativeApiException(response.StatusCode, errorBody?.Reason, errorBody);
-        }
-
-        var parsed = await response.Content
-            .ReadFromJsonAsync<ErrandStatusResponse>(s_jsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (parsed is null)
-        {
-            throw new NativeApiException(response.StatusCode, "EmptyResponseBody", null);
-        }
-
-        return parsed;
+        return await ReadAsync<ErrandStatusResponse>(response, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<TResponse> PostJsonAsync<TRequest, TResponse>(
@@ -214,22 +190,38 @@ public sealed class NativeClient
 
         using var response = await _http.SendAsync(httpRequest, cancellationToken).ConfigureAwait(false);
 
+        return await ReadAsync<TResponse>(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
+    {
         if (!response.IsSuccessStatusCode)
         {
-            var errorBody = await TryReadErrorBodyAsync(response, cancellationToken).ConfigureAwait(false);
+            var errorBody = await TryReadErrorBodyAsync(response, ct).ConfigureAwait(false);
             throw new NativeApiException(response.StatusCode, errorBody?.Reason, errorBody);
         }
 
-        var parsed = await response.Content
-            .ReadFromJsonAsync<TResponse>(s_jsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (parsed is null)
+        var result = await response.Content.ReadFromJsonAsync<T>(s_jsonOptions, ct).ConfigureAwait(false)
+            ?? throw new NativeApiException(response.StatusCode, "EmptyResponseBody", null);
+        switch (result)
         {
-            throw new NativeApiException(response.StatusCode, "EmptyResponseBody", null);
+            case DirectIssueAccessKeyResponse access:
+                CheckTokens(access.AccessToken, access.RefreshToken);
+                break;
+            case DirectIssueSteamTicketResponse steam:
+                CheckTokens(steam.AccessToken, steam.RefreshToken);
+                break;
+            case ErrandStatusResponse status when status.Status is not
+                (ErrandStatus.Pending or ErrandStatus.Completed or ErrandStatus.Expired):
+                throw new JsonException("Unknown errand status.");
         }
+        return result;
+    }
 
-        return parsed;
+    private static void CheckTokens(string access, string refresh)
+    {
+        if (string.IsNullOrWhiteSpace(access) || string.IsNullOrWhiteSpace(refresh))
+            throw new JsonException("Direct issuance requires nonblank access and refresh tokens.");
     }
 
     private static async Task<NativeErrorBody?> TryReadErrorBodyAsync(
@@ -243,7 +235,10 @@ public sealed class NativeClient
             {
                 return null;
             }
-            return JsonSerializer.Deserialize<NativeErrorBody>(text, s_jsonOptions);
+            var body = JsonSerializer.Deserialize<NativeErrorBody>(text, s_jsonOptions);
+            if (body?.Agreement is { } agreement && !agreement.IsDisplayable())
+                return body with { Agreement = null };
+            return body;
         }
         catch
         {

@@ -115,3 +115,8 @@ describe("verifyIdToken", () => {
         expect(() => verifyIdToken(jwt, publicKey, { nonce: "n-2" })).toThrow(/nonce/i);
     });
 });
+
+it("checks required identity claims on a signed response", () => {
+    const keys = generateRsaKeyPair();
+    expect(() => verifyIdToken(mintIdToken(keys.privateKey, { sub: " " }), keys.publicKey)).toThrow(/claims/);
+});

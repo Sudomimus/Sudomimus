@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 from collections.abc import Callable
 
@@ -239,12 +240,13 @@ def test_async_refresh_introspect_logout_and_revoke_all() -> None:
     assert claims["body_sha256"] == sha256_base64(requests[3].content.decode())
 
 
-@pytest.mark.filterwarnings("ignore::RuntimeWarning")
 def test_sync_signer_returning_awaitable_raises() -> None:
     async def async_signer(_raw: str) -> str:
         return "nope"
 
-    auth = SessionClientAuthWithSigner(application_anchor="my-app", signer=async_signer)
-    with _client(lambda r: httpx.Response(200), client_auth=auth) as client:
-        with pytest.raises(SessionConfigError):
+    pending = async_signer("")
+    auth = SessionClientAuthWithSigner(application_anchor="my-app", signer=lambda _: pending)
+    with _client(lambda r: pytest.fail("unexpected dispatch"), client_auth=auth) as client:
+        with pytest.raises(SessionConfigError, match="awaitable"):
             client.revoke_all(RevokeAllRequest(subject="subject-1"))
+    assert inspect.getcoroutinestate(pending) == inspect.CORO_CLOSED

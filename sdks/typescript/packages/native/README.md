@@ -1,6 +1,13 @@
 # @sudomimus/native
 
+Access keys require an acs_k_ UUID v4 identifier and an acs_t_ secret with 64 lowercase hexadecimal characters. The SDK withholds expired handoffs and invalid Steam terms while preserving the denial reason. Check the handoff expiry again before presenting a delayed action.
+
 TypeScript SDK for the [Sudomimus](https://sudomimus.com) Native API — the direct-issue gateway for native clients (desktop apps, games, headless processes). The client presents a Steam ticket, access key, or signed Ed25519 public-key assertion and receives application access + refresh tokens in one round trip.
+
+Each direct-issue method checks the application anchor, both tokens, and
+the requirement and consent state of all five claims. A missing or blank
+credential or an invalid claim throws `TypeError`. HTTP denials continue to
+raise `NativeApiError`.
 
 ## Install
 
@@ -106,7 +113,7 @@ When an application **requires** a claim the user hasn't granted (or the account
 try {
     return await client.directIssueAccessKey(request);
 } catch (err) {
-    if (err instanceof NativeApiError && err.body?.errand) {
+    if (err instanceof NativeApiError && err.body && "errand" in err.body && err.body.errand) {
         // Open err.body.errand.url in the user's browser (consent / data entry).
         // err.body.claims tells you what is still owed.
         let status = "PENDING";
@@ -163,7 +170,8 @@ Start a fresh attempt to retrieve the current challenge and ask the player to
 confirm that version. For AccessKey or PublicKey, display `termsUrl` and ask the
 account holder to accept the terms during a browser sign-in before retrying.
 
-Use `NativeApiError.body.agreement` for the typed challenge and
-`SteamAgreementAcceptance` for the retry data.
+A generic error can omit `reason`. Check that `body` exists and narrow the
+union with `"agreement" in body` before reading the optional Steam challenge.
+Use `SteamAgreementAcceptance` for the retry data.
 
 [Package release history](.changeset/history/)

@@ -33,7 +33,10 @@ export type CreateErrandResponse = components["schemas"]["CreateErrandResponse"]
  * Claim-gate refusals carry claims and an errand. Basic terms errors carry
  * the Steam agreement, a browser terms URL, or the current required revision.
  */
-export type NativeErrorBody = components["schemas"]["DirectIssueDeniedError"];
+export type NativeErrorBody =
+    | components["schemas"]["Error"]
+    | DirectIssueDeniedError
+    | DirectIssueSteamTicketConflictError;
 
 export interface NativeClientOptions {
     baseUrl?: string;

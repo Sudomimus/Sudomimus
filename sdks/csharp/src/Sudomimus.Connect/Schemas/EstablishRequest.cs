@@ -9,6 +9,17 @@ namespace Sudomimus.Connect;
 /// </summary>
 public sealed record EstablishRequest
 {
+    internal void Validate()
+    {
+        if (AuthenticationConstraints is { Count: 0 } || RealizeConstraints is { Count: 0 } || ReturnMethods is { Count: 0 })
+            throw new ArgumentException("Omit narrowing lists or supply at least one entry.");
+
+        foreach (var rule in AuthenticationConstraints ?? [])
+            rule.Validate();
+        foreach (var rule in RealizeConstraints ?? [])
+            rule.Validate();
+    }
+
     [JsonPropertyName("applicationAnchor")]
     public required string ApplicationAnchor { get; init; }
 

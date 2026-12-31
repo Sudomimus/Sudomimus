@@ -141,6 +141,7 @@ export type ConnectClientAuthWithKey = {
 
     /** PEM-encoded RS256 private key paired with the application's registered client-auth public key. */
     readonly privateKeyPem: string;
+    readonly signer?: never;
 
     /**
      * JWT lifetime in seconds (`exp - iat`). Defaults to
@@ -160,6 +161,7 @@ export type ConnectClientAuthWithKey = {
 export type ConnectClientAuthWithSigner = {
     readonly applicationAnchor: string;
     readonly signer: ConnectClientAuthSigner;
+    readonly privateKeyPem?: never;
 };
 
 export type ConnectClientAuthConfig = ConnectClientAuthWithKey | ConnectClientAuthWithSigner;

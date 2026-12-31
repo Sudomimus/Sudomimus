@@ -1,5 +1,10 @@
 # sudomimus-connect
 
+Both clients check callback transport and the 2048-byte limit before signing. STATUS_POLL and REVEAL take empty payloads. Redemption rejects blank credentials before returning a pair.
+
+A custom signer for `ConnectClient` must return a string synchronously.
+`AsyncConnectClient` also accepts a signer that returns an awaitable string.
+
 Python SDK for the Sudomimus Connect API. Connect owns the initial browser
 inquiry lifecycle:
 

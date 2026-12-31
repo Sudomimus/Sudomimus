@@ -14,6 +14,27 @@ public static class RealizeConstraintType
 
 public sealed record RealizeRuleConstraint
 {
+    internal void Validate()
+    {
+        ArgumentNullException.ThrowIfNull(Payload);
+        var expected = ConstraintType switch
+        {
+            RealizeConstraintType.Everyone => new RealizeRulePayload(),
+            RealizeConstraintType.Email when Payload.AllowedEmails is { Count: > 0 } emails
+                => new RealizeRulePayload { AllowedEmails = emails },
+            RealizeConstraintType.SteamId when Payload.AllowedSteamIds is { Count: > 0 } ids
+                && ids.All(id => id == "*" || (id is { Length: > 0 and <= 20 } && id.All(char.IsAsciiDigit)))
+                => new RealizeRulePayload { AllowedSteamIds = ids },
+            RealizeConstraintType.AccountAlias when Payload.AllowedAccountAliases is { Count: > 0 } aliases
+                => new RealizeRulePayload { AllowedAccountAliases = aliases },
+            RealizeConstraintType.SectorSubject when Payload.AllowedSectorSubjects is { Count: > 0 } subjects
+                => new RealizeRulePayload { AllowedSectorSubjects = subjects },
+            _ => throw new ArgumentException("Missing or invalid realization constraint."),
+        };
+        if (expected != Payload)
+            throw new ArgumentException("Realization payload does not match its constraint type.");
+    }
+
     /// <summary>One of <see cref="RealizeConstraintType"/>.</summary>
     [JsonPropertyName("constraintType")]
     public required string ConstraintType { get; init; }

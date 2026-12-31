@@ -12,8 +12,7 @@ module.exports = {
     verbose: true,
     testMatch: ["<rootDir>/test/**/*.test.ts"],
     moduleNameMapper: {
-        "^@sudomimus/session$": "<rootDir>/../session/src/index.ts",
-        "^@sudomimus/token$": "<rootDir>/../token/src/index.ts",
+        "^@sudomimus/session/public-client$": "<rootDir>/../session/src/public-client.ts",
         "^(\\.{1,2}/.*)\\.js$": "$1",
     },
     collectCoverageFrom: ["src/**/*.ts", "!src/_generated/**"],

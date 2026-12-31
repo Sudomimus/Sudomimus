@@ -38,9 +38,8 @@ public sealed class RotatingSessionClient
     public Task SeedAsync(TokenPair tokens, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tokens);
-        return _store.SaveAsync(
-            new TokenPair { AccessToken = tokens.AccessToken, RefreshToken = tokens.RefreshToken },
-            ct);
+        tokens.Validate();
+        return _store.SaveAsync(tokens, ct);
     }
 
     /// <summary>

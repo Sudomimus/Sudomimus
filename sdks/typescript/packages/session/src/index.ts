@@ -11,4 +11,4 @@ export * from "./constants.js";
 export * from "./declare.js";
 export * from "./error.js";
 export * from "./rotating-client.js";
-export * from "./token-store.js";
+export * from "./public-client.js";

@@ -5,8 +5,8 @@
  * @description Authenticator
  */
 
-import type { TokenPair, TokenStore } from "@sudomimus/session";
-import { authorizationReceipts } from "./receipts.js";
+import { copyTokenPair, type TokenPair, type TokenStore } from "@sudomimus/session/public-client";
+import { assertPollable, authorizationReceipts } from "./receipts.js";
 import type { DeviceClient } from "./client.js";
 import type { DeviceAuthorizeRequest, DeviceAuthorizeResponse, DeviceTokenResponse } from "./declare.js";
 import { DevicePollTimeoutError, DeviceTokenApiError } from "./error.js";
@@ -49,6 +49,13 @@ export interface DevicePollOptions {
     signal?: AbortSignal;
 }
 
+function pollTimeout(seconds: number | undefined): number | undefined {
+    if (seconds !== undefined && !Number.isFinite(seconds)) {
+        throw new RangeError("pollTimeoutSeconds must be finite");
+    }
+    return seconds;
+}
+
 export class DeviceAuthenticator {
     private readonly _client: DeviceClient;
     private readonly _store: TokenStore | undefined;
@@ -82,6 +89,7 @@ export class DeviceAuthenticator {
         options: DevicePollOptions = {},
     ): Promise<DeviceAuthorizationResult> {
         this._throwIfAborted(options.signal);
+        const timeout = pollTimeout(options.pollTimeoutSeconds);
         const authorization = await this._client.deviceAuthorize(request, options.signal);
         const startedAt = this._now();
         this._throwIfAborted(options.signal);
@@ -97,7 +105,7 @@ export class DeviceAuthenticator {
             await openUrl(authorization.verificationUriComplete, authorization);
         }
 
-        const tokens = await this._pollForToken(authorization, options, startedAt);
+        const tokens = await this._pollForToken(authorization, options, startedAt, timeout);
 
         return { authorization, tokens };
     }
@@ -112,6 +120,8 @@ export class DeviceAuthenticator {
         authorization: DeviceAuthorizeResponse,
         options: DevicePollOptions & { receivedAt?: number } = {},
     ): Promise<DeviceTokenResponse> {
+        const timeout = pollTimeout(options.pollTimeoutSeconds);
+        assertPollable(authorization);
         let receivedAt = options.receivedAt;
         if (receivedAt !== undefined && !Number.isFinite(receivedAt)) {
             throw new RangeError("receivedAt must be finite");
@@ -123,15 +133,16 @@ export class DeviceAuthenticator {
                 receivedAt = this._now() - Math.max(0, Date.now() - receivedAt);
             }
         }
-        return this._pollForToken(authorization, options, receivedAt ?? this._now());
+        return this._pollForToken(authorization, options, receivedAt ?? this._now(), timeout);
     }
 
     private async _pollForToken(
         authorization: DeviceAuthorizeResponse,
         options: DevicePollOptions,
         startedAt: number,
+        timeout: number | undefined,
     ): Promise<DeviceTokenResponse> {
-        const lifetime = Math.min(authorization.expiresIn, options.pollTimeoutSeconds ?? authorization.expiresIn);
+        const lifetime = Math.min(authorization.expiresIn, timeout ?? authorization.expiresIn);
         const deadline = startedAt + lifetime * 1000;
         let intervalSeconds = authorization.interval;
         let nextPollAt = startedAt + intervalSeconds * 1000;
@@ -189,7 +200,7 @@ export class DeviceAuthenticator {
     }
 
     public async seed(tokens: TokenPair): Promise<void> {
-        await this._requireStore("seed").save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+        await this._requireStore("seed").save(copyTokenPair(tokens));
     }
 
     public async getAccessToken(): Promise<string | null> {
@@ -208,7 +219,7 @@ export class DeviceAuthenticator {
             return;
         }
 
-        await store.save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+        await store.save(copyTokenPair(tokens));
     }
 
     private _requireStore(method: string): TokenStore {

@@ -28,7 +28,8 @@ export type RevokeAllResponse = components["schemas"]["RevokeAllResponse"];
 export type ClaimsStateView = components["schemas"]["ClaimsStateView"];
 export type ClaimRequirementStateView = components["schemas"]["ClaimRequirementStateView"];
 export type SessionErrorBody = components["schemas"]["Error"];
-export type SessionApiErrorBody = SessionErrorBody | BearerError;
+export type UserInfoUnavailableError = paths["/userinfo"]["get"]["responses"][503]["content"]["application/json"];
+export type SessionApiErrorBody = SessionErrorBody | BearerError | UserInfoUnavailableError;
 
 export const INTROSPECT_STATUS = {
     ACTIVE: "active",
@@ -46,6 +47,7 @@ export type SessionClientAuthWithKey = {
 
     /** PEM-encoded RS256 private key paired with the application's registered client-auth public key. */
     readonly privateKeyPem: string;
+    readonly signer?: never;
 
     /**
      * JWT lifetime in seconds (`exp - iat`). Defaults to
@@ -65,6 +67,7 @@ export type SessionClientAuthWithKey = {
 export type SessionClientAuthWithSigner = {
     readonly applicationAnchor: string;
     readonly signer: SessionClientAuthSigner;
+    readonly privateKeyPem?: never;
 };
 
 export type SessionClientAuthConfig = SessionClientAuthWithKey | SessionClientAuthWithSigner;

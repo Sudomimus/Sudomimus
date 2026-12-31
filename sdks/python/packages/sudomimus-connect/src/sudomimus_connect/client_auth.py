@@ -15,7 +15,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from sudomimus_token import create_jwt
 
@@ -26,7 +26,8 @@ from .constants import (
 )
 from .errors import ConnectConfigError
 
-ClientAuthSigner = Callable[[str], str | Awaitable[str]]
+_Result = TypeVar("_Result", bound=str | Awaitable[str], covariant=True)
+ClientAuthSigner = Callable[[str], _Result]
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +41,7 @@ class ConnectClientAuthWithKey:
 
 
 @dataclass(frozen=True, slots=True)
-class ConnectClientAuthWithSigner:
+class ConnectClientAuthWithSigner(Generic[_Result]):
     """Delegate client-auth JWT creation to a bring-your-own signer.
 
     The signer receives the exact JSON string sent on the wire and MUST
@@ -50,10 +51,10 @@ class ConnectClientAuthWithSigner:
     """
 
     application_anchor: str
-    signer: ClientAuthSigner
+    signer: ClientAuthSigner[_Result]
 
 
-ConnectClientAuth = ConnectClientAuthWithKey | ConnectClientAuthWithSigner
+ConnectClientAuth = ConnectClientAuthWithKey | ConnectClientAuthWithSigner[_Result]
 
 
 def sha256_base64(raw_body: str) -> str:

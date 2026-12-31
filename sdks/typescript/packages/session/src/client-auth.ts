@@ -41,14 +41,21 @@ export const buildSessionClientJwtClaims = (
 ): SessionClientJwtClaims => {
     const lifetimeSeconds = options.lifetimeSeconds ?? CLIENT_JWT_DEFAULT_LIFETIME_SECONDS;
 
-    if (lifetimeSeconds <= 0 || lifetimeSeconds > CLIENT_JWT_MAX_LIFETIME_SECONDS) {
+    if (
+        !Number.isFinite(lifetimeSeconds) ||
+        lifetimeSeconds <= 0 ||
+        lifetimeSeconds > CLIENT_JWT_MAX_LIFETIME_SECONDS
+    ) {
         throw new SessionConfigError(
             `clientAuth.lifetimeSeconds must be in (0, ${CLIENT_JWT_MAX_LIFETIME_SECONDS}]; got ${lifetimeSeconds}`,
         );
     }
 
-    const now = options.now ?? new Date();
-    const iat = Math.floor(now.getTime() / 1000);
+    const now = options.now?.getTime() ?? Date.now();
+    if (!Number.isFinite(now)) {
+        throw new SessionConfigError("clientAuth.now must be a valid date.");
+    }
+    const iat = Math.floor(now / 1000);
     const exp = iat + lifetimeSeconds;
     const jti = (options.jtiGenerator ?? crypto.randomUUID)();
 

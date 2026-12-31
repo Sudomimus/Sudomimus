@@ -1,5 +1,7 @@
 # Sudomimus.Native
 
+Direct issuance rejects blank credentials. Unknown errand states stop polling. The client only exposes an agreement for confirmation when both locales contain displayable version 1 documents.
+
 C# SDK for the [Sudomimus](https://sudomimus.com) Native API. Exchanges a
 Steam ticket, access key, or signed Ed25519 public-key assertion for application
 access and refresh tokens in a single round trip.

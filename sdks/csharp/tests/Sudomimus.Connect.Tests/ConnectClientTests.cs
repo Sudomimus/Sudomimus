@@ -7,6 +7,37 @@ namespace Sudomimus.Connect.Tests;
 public class ConnectClientTests
 {
     [Fact]
+    public async Task InvalidNarrowingStopsBeforeSigning()
+    {
+        var handler = new FakeHttpMessageHandler();
+        var client = NewClient(handler);
+        var request = new EstablishRequest { ApplicationAnchor = "demo" };
+        foreach (var invalid in new[]
+        {
+            request with { AuthenticationConstraints = [] },
+            request with { RealizeConstraints = [] },
+            request with { ReturnMethods = [] },
+            request with { AuthenticationConstraints = [new() { Method = AuthenticationMethod.SteamTicket,
+                Payload = new() { AllowedSteamAppIds = [] } }] },
+            request with { AuthenticationConstraints = [new() { Method = AuthenticationMethod.SteamTicket,
+                Payload = new() { AllowedSteamAppIds = [42], AllowedHostedDomains = [] } }] },
+            request with { RealizeConstraints = [new() { ConstraintType = RealizeConstraintType.Everyone,
+                Payload = new() { AllowedEmails = ["*"] } }] },
+        })
+            await Assert.ThrowsAsync<ArgumentException>(() => client.EstablishAsync(invalid));
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task RealizedRequiresUsableConfirmation()
+    {
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, """{ "status": "REALIZED", "confirmationKey": " " }""");
+        await Assert.ThrowsAsync<JsonException>(() => NewClient(handler).StatusPollAsync(
+            new StatusPollRequest { ExposureKey = "ek", HiddenKey = "hk" }));
+    }
+
+    [Fact]
     public void Constructor_NormalizesBaseUrlTrailingSlash()
     {
         using var http = new HttpClient();

@@ -1,7 +1,24 @@
 # @sudomimus/session
 
+Configure exactly one of signer and privateKeyPem for client authentication. Introspection checks the status and integer recheck guidance. Revoke-all requires a positive acknowledgement. A logout can still return false.
+
 TypeScript SDK for the Sudomimus Session API. Use it after Connect, Device, or
 Native has issued an ordinary application access/refresh token pair.
+
+Use `@sudomimus/session/public-client` for token storage, token pair checks,
+`hasCompleteClaims` and `validateHealth` in a Fetch-based public client.
+This entry does not load signing or verification code. Use the package root
+for the Node.js session client.
+
+Use `hasTokenPair(value)` to narrow an unknown response to a `TokenPair`.
+It checks for two nonblank strings without verifying either token.
+`copyTokenPair(pair)` applies the same check and returns only those two fields,
+throwing `TypeError` for an incomplete pair.
+
+`RotatingSessionClient.seed` and `InMemoryTokenStore` reject a missing or
+blank token with `TypeError` before changing the saved pair. The memory
+store copies pairs on input and output. When you pass a stored pair to
+`introspect`, the client sends only the access token.
 
 A successful refresh must include both an access token and a refresh token.
 If the 2xx response is unreadable or either token is missing, null or blank,
@@ -39,7 +56,8 @@ await session.logout();
 ```
 
 `revokeAll` requires client-auth JWT signing with audience
-`sudomimus-session`:
+`sudomimus-session`. The claims builder rejects invalid dates and requires
+a finite, positive lifetime no greater than the service limit.
 
 ```ts
 const client = new SessionClient({
@@ -59,6 +77,10 @@ into access tokens:
 const user = await client.userinfo(accessToken);
 const claimState = await client.claimState(accessToken);
 ```
+
+For a `SessionApiError` with a body, check `"error" in body` before reading
+`body.error`. UserInfo can return `temporarily_unavailable` (503). Retry
+with the same access token. A 401 `invalid_token` requires a new credential.
 
 The client can also verify issued tokens through the Session JWKS endpoint:
 

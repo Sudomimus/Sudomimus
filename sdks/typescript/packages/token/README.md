@@ -1,5 +1,7 @@
 # @sudomimus/token
 
+ID token verification checks the identity, issuance time and types of the returned profile fields after signature verification. A malformed claim raises INVALID_JWT.
+
 TypeScript SDK for parsing and verifying [Sudomimus](https://sudomimus.com) Account access, Workload access, and refresh JWTs.
 
 This package is for the *consumer* of a token — typically an application backend validating a bearer token on each request. It contains the typed `AccessToken` / `RefreshToken` shapes, pure parsers, a signature/expiration verifier, JWK conversion, and a `TokenError` with stable error codes. It has no HTTP client; you provide a `PublicKeyResolver` that returns an application's public key by `applicationAnchor` and JWT `kid`.

@@ -5,7 +5,11 @@
  * @description Client
  */
 
+import { checkRecovery } from "./recovery.js";
 import type {
+    DirectIssueDeniedError,
+    ClaimRequirementStateView,
+    ClaimsStateView,
     CreateErrandRequest,
     CreateErrandResponse,
     DirectIssueAccessKeyRequest,
@@ -22,6 +26,40 @@ import type {
 import { PRODUCTION_BASE_URL } from "./constants.js";
 import { NativeApiError } from "./error.js";
 import { signPublicKeyRequest } from "./public-key-assertion.js";
+
+const claimKeys: readonly (keyof ClaimsStateView)[] = ["email", "firstName", "lastName", "avatar", "avatarAnimation"];
+const requirements = new Set<ClaimRequirementStateView["requirement"]>([
+    "SYNTHETIC_ONLY",
+    "OFF",
+    "OPTIONAL",
+    "REQUIRED",
+    "SYNTHETIC_FALLBACK",
+]);
+const states = new Set<ClaimRequirementStateView["state"]>(["UNKNOWN", "GRANTED", "DENIED"]);
+
+function hasCompleteClaims(claims: Partial<ClaimsStateView> | null | undefined): boolean {
+    return claimKeys.every((key) => {
+        const claim = claims?.[key];
+        return Boolean(claim && requirements.has(claim.requirement) && states.has(claim.state));
+    });
+}
+
+function validateIssuance<T extends DirectIssueAccessKeyResponse | DirectIssueSteamTicketResponse>(
+    issued: T | null,
+): T {
+    if (
+        typeof issued?.applicationAnchor !== "string" ||
+        !issued.applicationAnchor.trim() ||
+        typeof issued.accessToken !== "string" ||
+        !issued.accessToken.trim() ||
+        typeof issued.refreshToken !== "string" ||
+        !issued.refreshToken.trim() ||
+        !hasCompleteClaims(issued.claims)
+    ) {
+        throw new TypeError("Invalid native direct-issue response.");
+    }
+    return issued;
+}
 
 export class NativeClient {
     private readonly _baseUrl: string;
@@ -50,9 +88,11 @@ export class NativeClient {
     public async directIssueSteamTicket(
         request: DirectIssueSteamTicketRequest,
     ): Promise<DirectIssueSteamTicketResponse> {
-        return this._post<DirectIssueSteamTicketRequest, DirectIssueSteamTicketResponse>(
-            "/direct-issue/steam-ticket",
-            request,
+        return validateIssuance(
+            await this._post<DirectIssueSteamTicketRequest, DirectIssueSteamTicketResponse>(
+                "/direct-issue/steam-ticket",
+                request,
+            ),
         );
     }
 
@@ -62,9 +102,22 @@ export class NativeClient {
      * or a Workload (Agent or Automation).
      */
     public async directIssueAccessKey(request: DirectIssueAccessKeyRequest): Promise<DirectIssueAccessKeyResponse> {
-        return this._post<DirectIssueAccessKeyRequest, DirectIssueAccessKeyResponse>(
-            "/direct-issue/access-key",
-            request,
+        if (
+            typeof request.accessKeyIdentifier !== "string" ||
+            !/^acs_k_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/u.test(
+                request.accessKeyIdentifier,
+            )
+        ) {
+            throw new TypeError("Invalid accessKeyIdentifier.");
+        }
+        if (typeof request.accessKeySecret !== "string" || !/^acs_t_[0-9a-f]{64}$/u.test(request.accessKeySecret)) {
+            throw new TypeError("Invalid accessKeySecret.");
+        }
+        return validateIssuance(
+            await this._post<DirectIssueAccessKeyRequest, DirectIssueAccessKeyResponse>(
+                "/direct-issue/access-key",
+                request,
+            ),
         );
     }
 
@@ -87,7 +140,7 @@ export class NativeClient {
             },
             body: signed.body,
         });
-        return this._handle<DirectIssuePublicKeyResponse>(response);
+        return validateIssuance(await this._handle<DirectIssuePublicKeyResponse>(response));
     }
 
     /**
@@ -120,27 +173,39 @@ export class NativeClient {
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify(body),
         });
-        return this._handle<TRes>(response);
+        return this._handle<TRes>(response, path === "/direct-issue/steam-ticket");
     }
 
-    private async _handle<TRes>(response: Response): Promise<TRes> {
+    private async _handle<TRes>(response: Response, steam = false): Promise<TRes> {
         if (response.ok) {
             return (await response.json()) as TRes;
         }
 
-        const errorBody: NativeErrorBody | undefined = await this._tryReadErrorBody(response);
+        const errorBody: NativeErrorBody | undefined = await this._tryReadErrorBody(response, steam);
         throw new NativeApiError(response.status, errorBody?.reason, errorBody);
     }
 
-    private async _tryReadErrorBody(response: Response): Promise<NativeErrorBody | undefined> {
-        const text: string = await response.text();
-
-        if (text.length === 0) {
-            return undefined;
-        }
-
+    private async _tryReadErrorBody(response: Response, steam: boolean): Promise<NativeErrorBody | undefined> {
         try {
-            return JSON.parse(text) as NativeErrorBody;
+            const body: unknown = await response.json();
+            if (body === null || typeof body !== "object" || Array.isArray(body)) {
+                return undefined;
+            }
+            if ("reason" in body && typeof body.reason !== "string") {
+                return undefined;
+            }
+            const denial = body as DirectIssueDeniedError;
+            if (denial.claims !== undefined && !hasCompleteClaims(denial.claims)) {
+                delete denial.claims;
+            }
+            if (response.status === 403 && typeof denial.reason === "string") {
+                checkRecovery(denial, steam);
+            } else {
+                delete denial.agreement;
+                delete denial.termsUrl;
+                delete denial.errand;
+            }
+            return body;
         } catch {
             return undefined;
         }

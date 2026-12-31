@@ -54,7 +54,13 @@ describe("signPublicKeyRequest", () => {
             baseUrl: "https://native.example.com",
             fetch: async (input, init) => {
                 requests.push(new Request(input, init));
-                return Response.json({ accessToken: "access" });
+                const claim = { requirement: "OFF", state: "UNKNOWN" };
+                return Response.json({
+                    applicationAnchor: "anchor-1",
+                    accessToken: "access",
+                    refreshToken: "refresh",
+                    claims: { email: claim, firstName: claim, lastName: claim, avatar: claim, avatarAnimation: claim },
+                });
             },
         });
         const credential = { keyId: "pky_test", sign: () => new Uint8Array(64).fill(7) };

@@ -1,5 +1,7 @@
 # sudomimus-django
 
+Callback URLs must omit reserved inquiry parameters, including blank values. Incomplete pending records return HTTP 400 without consuming the login or attempting redemption.
+
 Django integration for the ordinary Sudomimus Connect callback flow.
 
 ```python
@@ -29,6 +31,9 @@ urlpatterns = [
 ]
 ```
 
+If redemption returns a blank token, the callback raises `ValueError`
+before creating a session. Start a new login to obtain a fresh callback.
+
 Call `integration.current(request)` from a server view to obtain the current
 sector subject and access token. It does not create a Django `User`; map the
 pairwise subject to your own user record if needed. Use a server-side Django
@@ -38,6 +43,18 @@ method must serialize the callback across all workers for each session ID, so
 concurrent refreshes cannot overwrite the rotated token. Keep Django's CSRF
 middleware enabled for the POST start/logout views. The callback URL must be
 permitted by the application's CALLBACK ReturnRule.
+
+## Django compatibility
+
+Use Django 5.2.20 or later on the 5.2 LTS series, 6.0.11 or later on 6.0,
+or 6.1.4 or later on 6.1. These are the first releases in each series
+that fix [CVE-2026-132092](https://github.com/advisories/GHSA-c7wh-8726-4mmj).
+Use the latest patch release for your series.
+
+Python 3.11 applications can stay on Django 5.2 LTS. Django 6.0 and 6.1
+require Python 3.12 or later. If your application pins an older Django
+release, update its constraints and regenerate its lockfile before upgrading
+this integration.
 
 ## Store rotated credentials
 

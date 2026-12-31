@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from sudomimus_session import (  # type: ignore[import-untyped]
     SessionApiError,
     SessionClient,
     SessionRefreshResponseError,
+    TokenPair,
 )
 from sudomimus_token import TokenError  # type: ignore[import-untyped]
 
@@ -64,7 +66,7 @@ class DjangoLoginConfig:
 
     def __post_init__(self) -> None:
         callback = urlsplit(self.callback_url)
-        query = dict(parse_qsl(callback.query))
+        query = dict(parse_qsl(callback.query, keep_blank_values=True))
         if "exposure-key" in query or "confirmation-key" in query:
             raise ValueError("callback_url must not contain Inquiry keys")
         if self.pending_ttl_seconds <= 0 or self.session_ttl_seconds <= 0:
@@ -128,7 +130,10 @@ class ConnectDjango:
             or not exposure
             or not confirmation
             or exposure != pending.get("exposure")
-            or time.time() >= pending.get("expires", 0)
+            or not isinstance(hidden := pending.get("hidden"), str)
+            or not hidden.strip()
+            or not isinstance(expires := pending.get("expires"), (int, float))
+            or not time.time() < expires < math.inf
         ):
             return HttpResponseBadRequest("Invalid or expired login callback")
         del request.session[_PENDING]
@@ -136,7 +141,7 @@ class ConnectDjango:
             issued = self.connect.redeem(
                 RedeemRequest(
                     exposureKey=exposure,
-                    hiddenKey=pending["hidden"],
+                    hiddenKey=hidden,
                     confirmationKey=confirmation,
                 )
             )
@@ -146,14 +151,15 @@ class ConnectDjango:
                     self.config.reauthentication_url or self.config.after_logout_url
                 )
             raise
-        verified = self.session.verify_access_token(issued.accessToken)
+        pair = TokenPair(issued.accessToken, issued.refreshToken)
+        verified = self.session.verify_access_token(pair.access_token)
         request.session.cycle_key()
         session_id = uuid.uuid4().hex
         self.store.put(session_id, {
             "state": "authenticated",
             "subject": verified.body.sub,
-            "access": issued.accessToken,
-            "refresh": issued.refreshToken,
+            "access": pair.access_token,
+            "refresh": pair.refresh_token,
             "expires": verified.body.exp,
         }, self.config.session_ttl_seconds)
         request.session[_SESSION] = session_id

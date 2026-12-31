@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import time
+from collections.abc import Awaitable
 from types import TracebackType
 from typing import TypeVar
 from urllib.parse import quote
@@ -54,7 +55,7 @@ class AsyncSessionClient:
         base_url: str = PRODUCTION_BASE_URL,
         *,
         http_client: httpx.AsyncClient | None = None,
-        client_auth: SessionClientAuth | None = None,
+        client_auth: SessionClientAuth[str | Awaitable[str]] | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._client = http_client if http_client is not None else httpx.AsyncClient()

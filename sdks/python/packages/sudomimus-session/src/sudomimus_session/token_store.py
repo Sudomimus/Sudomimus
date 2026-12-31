@@ -15,6 +15,13 @@ class TokenPair:
     access_token: str
     refresh_token: str
 
+    def __post_init__(self) -> None:
+        if not all(
+            isinstance(token, str) and token.strip()
+            for token in (self.access_token, self.refresh_token)
+        ):
+            raise ValueError("A session requires nonblank access and refresh tokens.")
+
 
 class TokenStore(Protocol):
     """Synchronous per-session token persistence contract."""

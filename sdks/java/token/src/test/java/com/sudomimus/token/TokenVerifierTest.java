@@ -29,8 +29,19 @@ class TokenVerifierTest {
         TokenVerifier v = makeVerifier(keys.publicPem, null);
         JwtToken<AccessTokenBody> token = v.verifyAccessToken(jwt);
 
+        Instant expiry = Instant.ofEpochSecond(token.getBody().expiresAt);
+        token.getBody().expiresAt = Long.MAX_VALUE;
+        org.junit.jupiter.api.Assertions.assertFalse(token.verifyExpiration(expiry));
         assertEquals("subject-1", token.getBody().subject);
         assertEquals("session-1", token.getBody().sessionId);
+    }
+
+    @Test
+    void userInfoRequiresSubject() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        assertThrows(java.io.IOException.class, () -> mapper.readValue("{}", UserInfo.class));
+        assertThrows(java.io.IOException.class, () -> mapper.readValue("{\"sub\":\" \"}", UserInfo.class));
+        assertEquals("user", mapper.readValue("{\"sub\":\"user\"}", UserInfo.class).subject);
     }
 
     @Test

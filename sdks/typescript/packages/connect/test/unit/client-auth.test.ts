@@ -48,6 +48,10 @@ describe("client-auth helpers", () => {
             expect(claims.body_sha256).toBe(sha256Base64("{}"));
         });
 
+        it.each([{ lifetimeSeconds: NaN }, { now: new Date(NaN) }])("rejects nonfinite claim times %#", (options) => {
+            expect(() => buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", options)).toThrow(ConnectConfigError);
+        });
+
         it("rejects lifetimeSeconds above the server-enforced maximum", () => {
             expect(() =>
                 buildEstablishClientJwtClaims(APPLICATION_ANCHOR, "{}", {

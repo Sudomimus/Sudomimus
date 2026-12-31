@@ -15,8 +15,8 @@
         "@sudomimus/session": "link:../../../sdks/typescript/packages/session"
     },
     "devDependencies": {
-        "@types/node": "^22.10.5",
-        "tsx": "^4.19.2",
-        "typescript": "^5.6.3"
+        "@types/node": "^22.20.8",
+        "tsx": "^4.23.16",
+        "typescript": "^5.9.3"
     }
 }

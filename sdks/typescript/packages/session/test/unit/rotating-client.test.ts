@@ -31,6 +31,7 @@ describe("RotatingSessionClient", () => {
 
         expect(await wrapper.getAccessToken()).toBeNull();
         await wrapper.seed({ accessToken: "a1", refreshToken: "r1" });
+        await expect(wrapper.seed({ accessToken: "  ", refreshToken: "r2" })).rejects.toThrow(TypeError);
         expect(await wrapper.getAccessToken()).toBe("a1");
         expect(await wrapper.getTokens()).toEqual({ accessToken: "a1", refreshToken: "r1" });
     });

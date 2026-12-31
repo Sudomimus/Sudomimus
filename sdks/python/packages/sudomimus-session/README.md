@@ -1,7 +1,13 @@
 # sudomimus-session
 
+A custom signer for `SessionClient` must return a string synchronously.
+`AsyncSessionClient` also accepts a signer that returns an awaitable string.
+
 Python SDK for the Sudomimus Session API. Use it after Connect, Device, or
 Native has issued an ordinary access/refresh token pair.
+
+`TokenPair` requires two nonblank strings. Invalid input raises `ValueError`
+before a client can replace saved credentials.
 
 A successful refresh must include both an access token and a refresh token.
 If the 2xx response fails validation or either token is blank, both Session

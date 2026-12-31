@@ -1,5 +1,7 @@
 # Sudomimus.Session
 
+Live claim states use the same requirement and grant checks as refresh. Revoke-all requires an affirmative acknowledgement. Logout can report either boolean value.
+
 .NET SDK for the Sudomimus Session API. Use it after Connect, Device, or Native
 has issued an ordinary access/refresh token pair.
 
@@ -7,6 +9,9 @@ Set `SessionClientOptions.BaseUrl` to the Session API base URL, including any
 gateway path prefix. A trailing slash is optional. For example, the base URL
 `https://example.com/team/session` sends refresh requests to
 `https://example.com/team/session/refresh`.
+
+`SeedAsync` and `InMemoryTokenStore` reject null or blank token values
+with an `ArgumentException` before replacing saved credentials.
 
 A successful refresh requires two nonblank tokens and a recognized requirement
 and grant state for each of the five claims. A malformed success response throws

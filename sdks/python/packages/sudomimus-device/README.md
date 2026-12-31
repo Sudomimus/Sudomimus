@@ -54,6 +54,9 @@ while True:
 
 ## Automatic polling with Connect-compatible storage
 
+With a token store, both polling clients reject blank tokens with
+`ValueError` before replacing the saved pair.
+
 Automatic polling waits for the returned interval before the first exchange.
 The authorization lifetime starts when the client receives the authorization
 response. It counts the time spent displaying the code or opening the browser.
