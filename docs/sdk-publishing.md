@@ -54,16 +54,62 @@ For an existing package, preview the selection with
 `make publish-initial TARGET=@sudomimus/token ARGS="--trust-only --dry-run"`.
 Use `--trust-only` to configure its trust after reviewing the preview.
 
-### Maintenance
+## Repository maintenance
 
-`make depcheck` reports dependency and TypeScript workflow Action updates.
-`make update-all ARGS=--dry-run` previews dependency and Action changes.
-`update-dependencies`, `update-actions` and `update-self` can run separately.
-Action updates use the GitHub CLI to resolve stable releases to full commit
-SHAs in the two TypeScript workflows. `iud` installs, updates within existing
-constraints, deduplicates, and updates pnpm. `sort-all` normalizes dependency
-and workspace ordering. `make organize` also refreshes the cloc inventory
-and source headers. Run validation after applying maintenance updates.
+Use Node 26 from `sdks/typescript/.nvmrc`, pnpm, cloc, the authenticated
+GitHub CLI, Python 3.9+ with uv, the .NET SDK with solution XML support,
+Go, JDK 17 and Gradle 8.14.3 on PATH. With mise, the toolchain can also be
+selected for one command using
+`mise exec go@1.26 java@temurin-17 gradle@8.14.3 -- make organize update-all iud`.
+
+From the repository root:
+
+- `make depcheck` reports available updates and returns nonzero when any are
+  available. `make update-all ARGS=--dry-run` previews the update without
+  changing the checkout.
+- `make organize update-all iud` refreshes TypeScript ordering, line counts
+  and source headers, updates dependencies and Actions, then installs and
+  reconciles the workspaces. It does not publish or bump SDK versions.
+- `make update-dependencies` and `make update-actions` can run separately.
+  Action releases stay on the existing major and use full commit SHAs.
+  `make update-self` updates the TypeScript SDK pnpm pin.
+
+### Seven-day release age
+
+Automatic updates require at least 168 hours since publication. Preview and
+apply use the same age policy. Existing pins stay in place when no eligible
+upgrade is available. Review urgent fixes separately before explicitly
+approving a manual early update.
+
+| Update | Source of release age |
+| --- | --- |
+| TypeScript SDK and Node and React examples | pnpm workspace `minimumReleaseAge: 10080` (minutes) |
+| pnpm and GitHub Actions | SDK workspace cutoff applied to npm publication times and GitHub release `published_at` |
+| Python SDK and CLI | uv `exclude-newer = "1 week"` |
+| Direct NuGet references | NuGet registration `published` for listed versions |
+| Explicit Gradle dependencies | Maven Central timestamp for the exact artifact version |
+| Direct Go modules | Public Go proxy `Last-Modified` for the version's `.mod` file, as evidence of availability independent of commit time |
+
+The custom selectors skip and report candidates with missing or invalid
+dates. The age check covers versions chosen by maintenance. It does not
+recheck every transitive dependency during restore or downgrade existing pins.
+Run `python3 scripts/operation/test-maintain-dependencies.py` and
+`pnpm -C sdks/typescript test:tooling` to check the selection rules.
+
+The TypeScript SDK applies stable same-major updates to its catalog and
+respects its ignore list. The Node and React
+examples update within their declared ranges, including transitive packages.
+Both Python locks use uv's one-week cutoff and local SDK sources. Django
+uses the SDK environment. The CLI uses its own lock. These changes do not
+raise Python consumers' minimum versions.
+
+NuGet package references and explicit Gradle coordinates stay on their
+current stable major. Review major upgrades separately. Both C# examples
+restore local project references. Keep the Godot SDK aligned with the
+minimum editor version. Go updates direct modules within the module's Go
+version requirement and runs `go mod tidy`. Java resolves dependencies by
+building test classes. Validate the affected SDKs and examples using their
+CI commands before committing.
 
 ## PyPI and NuGet
 

@@ -6,7 +6,7 @@
  */
 
 import { isReservedVersion } from "../../../../../scripts/operation/reserved-version.cjs";
-import type { PackageManifest } from "../../workspace/package-manifest.ts";
+import { parseManifest, type PackageManifest } from "../../workspace/package-manifest.ts";
 import { workspaceDirectories } from "../../workspace/repository-inventory.ts";
 import type { Bump, HistoryQuarter } from "./release-history.ts";
 import { isBump, isRecord, isVersion, readHistory } from "./release-history.ts";
@@ -70,7 +70,7 @@ export const publicPackages = (root: string) => {
             return {
                 path: relative(root, directory).split("\\").join("/"),
                 file,
-                manifest: JSON.parse(readFileSync(file, "utf8")) as PackageManifest,
+                manifest: parseManifest(readFileSync(file, "utf8"), file),
             };
         })
         .filter(({ manifest }) => !manifest.private);

@@ -35,6 +35,11 @@ export const parseOutdated = (result: CommandResult): Outdated => {
         if (!entry || typeof entry !== "object" || !("latest" in entry) || typeof entry.latest !== "string") {
             throw new Error(`Missing latest version for ${name}`);
         }
+        for (const field of ["current", "dependencyType"] as const) {
+            if (field in entry && typeof Reflect.get(entry, field) !== "string") {
+                throw new Error(`Invalid ${field} for ${name}`);
+            }
+        }
     }
     return data as Outdated;
 };
@@ -44,30 +49,39 @@ const outdated = () => {
     return parseOutdated(spawnSync("pnpm", args, { cwd: repositoryRoot, encoding: "utf8" }));
 };
 
-export const selectUpdates = (data: Outdated, actions: boolean) => {
-    return Object.entries(data).filter(([, entry]) => {
-        return (entry.dependencyType === "githubAction") === actions;
+export const selectUpdates = (data: Outdated, ignored: readonly string[]) => {
+    return Object.entries(data).filter(([name, entry]) => {
+        const current = entry.current;
+        if (!current || ignored.includes(name) || entry.dependencyType === "githubAction") {
+            return false;
+        }
+        return (
+            /^\d+\.\d+\.\d+$/.test(entry.latest) &&
+            current.split(".")[0] === entry.latest.split(".")[0] &&
+            current.localeCompare(entry.latest, "en", { numeric: true }) < 0
+        );
     });
 };
 
 export const updateDependencies = async (dryRun: boolean): Promise<number> => {
-    if (!dryRun) {
-        run("pnpm", ["update", "-r", "--latest"]);
-        return 0;
-    }
     const workspace = parseDocument(readFileSync(join(repositoryRoot, "pnpm-workspace.yaml"), "utf8")).toJS();
     const ignored = workspace.update?.ignoreDeps ?? [];
-    const updates = selectUpdates(outdated(), false).filter(([name]) => {
-        return !ignored.includes(name);
-    });
-    for (const name of ignored) {
-        console.log(`Excluded by update policy: ${name}`);
+    const data = outdated();
+    const updates = selectUpdates(data, ignored);
+    for (const name of Object.keys(data)) {
+        if (!updates.some(([candidate]) => candidate === name)) {
+            const message = data[name].current ? "Excluded by update policy" : "Current version unavailable";
+            console.log(`${message}: ${name}`);
+        }
     }
     for (const [name, entry] of updates) {
         console.log(`${name}: ${entry.current} -> ${entry.latest}`);
     }
     if (!updates.length) {
-        console.log("All package dependencies are current.");
+        console.log("No eligible package updates.");
+    } else if (!dryRun) {
+        const targets = updates.map(([name, entry]) => `${name}@${entry.latest}`);
+        run("pnpm", ["update", "-r", ...targets]);
     }
     return updates.length;
 };

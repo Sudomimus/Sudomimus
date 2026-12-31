@@ -16,6 +16,11 @@ install:
 
 include make/typescript-release.mk
 
+SDK_MAINTENANCE := depcheck update-all update-dependencies iud
+.PHONY: $(SDK_MAINTENANCE)
+$(SDK_MAINTENANCE):
+	python3 scripts/operation/maintain-dependencies.py $@ $(ARGS)
+
 .PHONY: generate
 generate:
 	pnpm -C $(TS_SDK) run generate

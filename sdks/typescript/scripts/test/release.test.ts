@@ -73,3 +73,15 @@ test("preview and apply propagate exact dependencies and preserve each package's
     );
     assert.equal(nextVersion("1.2.2", "patch"), "1.2.4");
 });
+
+test("release planning identifies a malformed dependency range before resolving it", (t) => {
+    const root = mkdtempSync(join(tmpdir(), "sdk-ranges-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const dir = join(root, "packages", "example");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({ name: "@sudomimus/example", version: "1.0.0", dependencies: { other: 2 } }),
+    );
+    assert.throws(() => planRelease(root), /dependencies.other.*example/);
+});

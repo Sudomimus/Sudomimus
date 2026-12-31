@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { workflowFiles } from "../maintenance/dependencies/workflow-actions.ts";
+import { workflowDirectory, workflowFiles } from "../maintenance/dependencies/workflow-actions.ts";
 import { parse } from "yaml";
 
 type Step = { uses?: string; with?: Record<string, unknown> };
@@ -17,21 +17,35 @@ type Job = {
     needs?: string | string[];
     "runs-on"?: string;
     permissions?: Record<string, string> | string;
-    steps?: Step[];
+    steps?: (Step | null)[];
     uses?: string;
 };
 export const checkWorkflow = (source: string, filename = ""): string[] => {
-    const workflow = parse(source) as {
+    const parsed: unknown = parse(source);
+    if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !("jobs" in parsed) ||
+        !parsed.jobs ||
+        typeof parsed.jobs !== "object" ||
+        Array.isArray(parsed.jobs) ||
+        !Object.keys(parsed.jobs).length
+    ) {
+        return ["Expected a nonempty workflow jobs mapping"];
+    }
+    const workflow = parsed as {
         on?: { push?: { branches?: string[] }; workflow_dispatch?: unknown };
         permissions?: Record<string, string>;
-        jobs?: Record<string, Job>;
+        jobs?: Record<string, Job | null>;
     };
     const errors: string[] = [];
+    const typescript = !filename || filename.endsWith("-typescript.yml");
     if (
-        workflow.permissions?.contents !== "read" ||
-        Object.values(workflow.permissions ?? {}).some((value) => {
-            return value !== "read" && value !== "none";
-        })
+        typescript &&
+        (workflow.permissions?.contents !== "read" ||
+            Object.values(workflow.permissions ?? {}).some((value) => {
+                return value !== "read" && value !== "none";
+            }))
     ) {
         errors.push("Workflow must default to read-only permissions");
     }
@@ -41,6 +55,16 @@ export const checkWorkflow = (source: string, filename = ""): string[] => {
         }
     };
     for (const [name, job] of Object.entries(workflow.jobs ?? {})) {
+        if (
+            !job ||
+            typeof job !== "object" ||
+            Array.isArray(job) ||
+            (job.uses !== undefined && (typeof job.uses !== "string" || !job.uses.trim())) ||
+            (job.steps !== undefined && !Array.isArray(job.steps))
+        ) {
+            errors.push(`Invalid job ${name}`);
+            continue;
+        }
         const publisher =
             filename === "publish-typescript.yml" &&
             name === "publish" &&
@@ -57,6 +81,7 @@ export const checkWorkflow = (source: string, filename = ""): string[] => {
                 return event === "push" || event === "workflow_dispatch";
             });
         if (
+            typescript &&
             job.permissions &&
             (typeof job.permissions === "string" ||
                 Object.entries(job.permissions).some(([permission, value]) => {
@@ -72,11 +97,23 @@ export const checkWorkflow = (source: string, filename = ""): string[] => {
         if (job.uses) {
             pin(job.uses);
         }
-        for (const step of job.steps ?? []) {
-            if (!step.uses) {
+        for (const [index, step] of (job.steps ?? []).entries()) {
+            if (
+                !step ||
+                typeof step !== "object" ||
+                Array.isArray(step) ||
+                (step.uses !== undefined && (typeof step.uses !== "string" || !step.uses.trim()))
+            ) {
+                errors.push(`Invalid job ${name} step ${index + 1}`);
+                continue;
+            }
+            if (step.uses === undefined) {
                 continue;
             }
             pin(step.uses);
+            if (!typescript) {
+                continue;
+            }
             if (
                 step.uses.startsWith("pnpm/action-setup@") &&
                 step.with?.package_json_file !== "sdks/typescript/package.json"
@@ -97,9 +134,9 @@ export const checkWorkflow = (source: string, filename = ""): string[] => {
     return errors;
 };
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const directory = resolve(import.meta.dirname, "../../../../.github/workflows");
-    const errors = workflowFiles.flatMap((file) => {
-        return checkWorkflow(readFileSync(resolve(directory, file), "utf8"), file).map((error) => {
+    const files = new Set(["ci-typescript.yml", "publish-typescript.yml", ...workflowFiles()]);
+    const errors = [...files].flatMap((file) => {
+        return checkWorkflow(readFileSync(resolve(workflowDirectory, file), "utf8"), file).map((error) => {
             return `${file}: ${error}`;
         });
     });

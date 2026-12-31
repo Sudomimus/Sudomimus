@@ -8,6 +8,13 @@
 - Applicable instructions: Discover root and nearer `AGENTS.md` files; also follow `CONTRIBUTING.md`.
 - Validation command: Not configured as one full-repository command; per-language commands are documented in `Makefile` and `.github/workflows/`.
 
+## Dependency maintenance
+
+Run `make organize update-all iud` once at the repository root for all SDKs,
+examples and workflow actions. See [repository maintenance](../docs/sdk-publishing.md#repository-maintenance)
+for prerequisite tools, version constraints and validation. Preview with
+`make update-all ARGS=--dry-run`.
+
 ## TypeScript SDK versioning
 
 The release workspace is `sdks/typescript`. From the repository root,
