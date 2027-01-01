@@ -1,0 +1,11 @@
+6.0.0:
+  date: 2027-01-01
+  previousVersion: 5.2.1
+  bump: major
+  changes:
+    - id: 76cc79af-4b03-4a93-b599-7dc4a6770826
+      bump: patch
+      digest: 9dce4a5b619b06156b404665fdb5920f26a5672b50780deb061eb0d576a5929b
+    - id: c51e8a28-9cef-40e5-93ab-fdf677741b91
+      bump: major
+      digest: 921e0b9c2218132bc6f95879a3dddb47832782f8dde03ac4affd6dc1dfbc48fb

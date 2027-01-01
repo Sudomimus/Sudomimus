@@ -1,0 +1,8 @@
+4.3.1:
+  date: 2027-01-01
+  previousVersion: 4.3.0
+  bump: patch
+  changes:
+    - id: d7297f05-8521-4347-ac7c-2fea4e2bc059
+      bump: patch
+      digest: 05d459235f9ae321fc66f2f396a6c2a03dfda1e1e83b8f3367634b628409c4fa

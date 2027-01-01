@@ -1,6 +1,6 @@
 {
     "name": "@sudomimus/nextjs",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "description": "Sudomimus Connect integration for Next.js App Router",
     "repository": {
         "type": "git",
