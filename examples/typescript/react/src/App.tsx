@@ -76,7 +76,9 @@ export const App = () => {
             )}
             {user === null && (
                 <form action="/auth/start" method="post">
-                    <button ref={action} type="submit">Log in</button>
+                    <button ref={action} type="submit">
+                        Log in
+                    </button>
                 </form>
             )}
             {user && (
@@ -85,7 +87,9 @@ export const App = () => {
                         Logged in as <bdi>{user.subject}</bdi>
                     </p>
                     <form action="/auth/logout" method="post">
-                        <button ref={action} type="submit">Log out</button>
+                        <button ref={action} type="submit">
+                            Log out
+                        </button>
                     </form>
                 </>
             )}

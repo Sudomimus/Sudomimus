@@ -1,4 +1,4 @@
-import { RotatingSessionClient, SessionRefreshResponseError } from "@sudomimus/session";
+import { type RotatingSessionClient, SessionRefreshResponseError } from "@sudomimus/session";
 
 export async function refreshAndSignOut(session: RotatingSessionClient, previousAccessToken: string): Promise<void> {
     console.log("Refreshing the session...");
