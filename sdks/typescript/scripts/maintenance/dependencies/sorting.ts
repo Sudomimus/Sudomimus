@@ -59,9 +59,10 @@ export const sortWorkspace = (raw: string) => {
 export const sortFiles = (mode: string, dryRun: boolean) => {
     let files = [join(repositoryRoot, "pnpm-workspace.yaml")];
     if (mode === "sort-dependencies") {
-        files = [join(repositoryRoot, "package.json")];
+        const sdk = join(repositoryRoot, "sdks/typescript");
+        files = [join(repositoryRoot, "package.json"), join(sdk, "package.json")];
         files.push(
-            ...workspaceDirectories(repositoryRoot).map((workspace) => {
+            ...workspaceDirectories(sdk).map((workspace) => {
                 return join(workspace.directory, "package.json");
             }),
         );

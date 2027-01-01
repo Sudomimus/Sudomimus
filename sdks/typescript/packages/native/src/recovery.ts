@@ -1,3 +1,10 @@
+/**
+ * @author WMXPY
+ * @package Native
+ * @namespace Root
+ * @description Recovery
+ */
+
 import type { DirectIssueDeniedError } from "./declare.js";
 
 function record(value: unknown): value is Record<string, unknown> {

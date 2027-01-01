@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 import { minimumReleaseAge } from "./package-manager.ts";
 import { repositoryRoot } from "./process.ts";
 
-export const workflowDirectory = resolve(repositoryRoot, "../../.github/workflows");
+export const workflowDirectory = resolve(repositoryRoot, ".github/workflows");
 export const workflowFiles = () => readdirSync(workflowDirectory).filter((file) => /\.ya?ml$/.test(file));
 const pin =
     /^([ \t]*(?:- )?uses:[ \t]+)([\w.-]+\/[\w.-]+)((?:\/[\w.-]+)*)@(?:([a-f0-9]{40})[ \t]+# )?(v\d+(?:\.\d+\.\d+)?)[ \t]*$/gm;

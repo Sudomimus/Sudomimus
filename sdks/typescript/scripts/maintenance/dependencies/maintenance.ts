@@ -44,14 +44,14 @@ export const main = async (mode: string | undefined, dryRun: boolean) => {
             if (dryRun) {
                 console.log(
                     mode === "iud"
-                        ? "Would run: pnpm install; pnpm update -r; pnpm dedupe; update-self"
-                        : "Would run: pnpm update -r; pnpm dedupe",
+                        ? "Would run: pnpm install; pnpm update -r --include-workspace-root; pnpm dedupe; update-self"
+                        : "Would run: pnpm update -r --include-workspace-root; pnpm dedupe",
                 );
             } else {
                 if (mode === "iud") {
                     run("pnpm", ["install"]);
                 }
-                run("pnpm", ["update", "-r"]);
+                run("pnpm", ["update", "-r", "--include-workspace-root"]);
                 run("pnpm", ["dedupe"]);
             }
             if (mode === "iud") {

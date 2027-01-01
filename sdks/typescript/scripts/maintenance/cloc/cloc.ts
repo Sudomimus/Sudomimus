@@ -24,8 +24,6 @@ const rootFiles = [
     "README.md",
     "SECURITY.md",
     "package.json",
-    "turbo.json",
-    "pnpm-workspace.yaml",
     "tsconfig.json",
 ];
 const extension = /\.(?:[cm]?[jt]sx?|css|html|json|md|mk|sql|ya?ml|py|sh|txt)$/;

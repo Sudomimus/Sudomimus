@@ -2,9 +2,12 @@
 
 ## TypeScript SDKs
 
-Use Node 26 from `sdks/typescript/.nvmrc` and the pnpm version in
-`sdks/typescript/package.json`. Run Make commands from the repository root.
-The TypeScript workspace discovers public SDKs and framework integrations under
+Use Node 26 from `sdks/typescript/.nvmrc` and the pnpm version in the root
+`package.json`. Run `pnpm install --frozen-lockfile` once at the repository root
+before validation. The SDKs and private Node and React examples share one
+lockfile. The examples link local SDKs through `workspace:*` and keep their
+own compiler versions. Run Make commands from the repository root.
+Release tooling discovers public SDKs and framework integrations under
 `sdks/typescript/packages/*`. Each package owns its semantic version.
 
 ### Preparing versions
@@ -113,12 +116,18 @@ CI commands before committing.
 
 ## PyPI and NuGet
 
-A push to `master` triggers the Python release workflow for changes to
-`sdks/python/packages/*/pyproject.toml` and the C# release workflow for changes to
-`sdks/csharp/src/*/*.csproj`. Each language runs one release at a time
-and can keep up to 100 runs waiting. Each release runs SDK unit tests and publishes the packages changed by that push
-in dependency order. Python CI uses the unit suite on release-manifest pushes. Other source pushes and pull requests also exercise the Django integration. Review version fields before
-pushing.
+On a push to `master` that touches `sdks/python/packages/*/pyproject.toml`,
+the Python workflow compares each package's `project.version` with the push
+base. It publishes new packages and changed versions in dependency order.
+A dependency or metadata edit with the same version skips publication and
+keeps the Django integration tests enabled. Python CI runs the unit suite
+on release pushes. To preview selection from a checkout at the proposed tip,
+run `python3 scripts/operation/check-publish-order.py python --since <full-base-sha>`
+with Python 3.11 or later.
+
+The C# workflow publishes packages with changes to `sdks/csharp/src/*/*.csproj`
+on `master`. Each language runs one release at a time and can keep up to
+100 runs waiting. Review version fields before pushing.
 
 For PyPI, set the GitHub Actions repository secret `UV_PUBLISH_TOKEN`.
 

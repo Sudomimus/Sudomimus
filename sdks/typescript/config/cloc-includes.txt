@@ -5,9 +5,7 @@
 .oxlintrc.json
 README.md
 package.json
-pnpm-workspace.yaml
 scripts
-turbo.json
 
 # Packages
 

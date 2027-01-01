@@ -12,7 +12,7 @@ BUMP ?= patch
 
 .PHONY: install
 install:
-	pnpm -C $(TS_SDK) install
+	pnpm install
 
 include make/typescript-release.mk
 

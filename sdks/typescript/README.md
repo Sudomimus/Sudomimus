@@ -42,9 +42,9 @@ and `objectWrap: "collapse"`. Oxlint runs type-aware JavaScript and TypeScript
 checks.
 
 ```bash
-cd sdks/typescript
-nvm use
+nvm use "$(cat sdks/typescript/.nvmrc)"
 pnpm install --frozen-lockfile
+cd sdks/typescript
 pnpm generate
 pnpm compile
 pnpm lint

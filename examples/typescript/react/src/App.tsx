@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type User = { subject: string };
 
@@ -34,7 +34,19 @@ export const App = () => {
         return () => void controller.abort();
     }, [attempt]);
 
+    const checking = useRef<HTMLParagraphElement>(null);
+    const action = useRef<HTMLButtonElement>(null);
+    const followRetry = useRef(false);
+
+    useLayoutEffect(() => {
+        if (followRetry.current) {
+            (checking.current ?? action.current)?.focus();
+            followRetry.current = checking.current !== null;
+        }
+    }, [user, error]);
+
     function retry() {
+        followRetry.current = document.activeElement === action.current;
         setError(null);
         setAttempt((previous) => previous + 1);
     }
@@ -45,15 +57,26 @@ export const App = () => {
             {error && (
                 <>
                     <p role="alert">{error}</p>
-                    <button type="button" onClick={retry}>
+                    <button ref={action} type="button" onClick={retry}>
                         Check session again
                     </button>
                 </>
             )}
-            {user === undefined && !error && <p role="status">Checking session…</p>}
+            {user === undefined && !error && (
+                <p
+                    role="status"
+                    tabIndex={-1}
+                    ref={checking}
+                    onBlur={() => {
+                        followRetry.current = false;
+                    }}
+                >
+                    Checking session…
+                </p>
+            )}
             {user === null && (
                 <form action="/auth/start" method="post">
-                    <button type="submit">Log in</button>
+                    <button ref={action} type="submit">Log in</button>
                 </form>
             )}
             {user && (
@@ -62,7 +85,7 @@ export const App = () => {
                         Logged in as <bdi>{user.subject}</bdi>
                     </p>
                     <form action="/auth/logout" method="post">
-                        <button type="submit">Log out</button>
+                        <button ref={action} type="submit">Log out</button>
                     </form>
                 </>
             )}

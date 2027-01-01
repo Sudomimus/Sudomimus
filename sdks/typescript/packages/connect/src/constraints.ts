@@ -1,3 +1,10 @@
+/**
+ * @author WMXPY
+ * @package Connect
+ * @namespace Root
+ * @description Constraints
+ */
+
 import type { EstablishRequest } from "./declare.js";
 import { ConnectConfigError } from "./error.js";
 

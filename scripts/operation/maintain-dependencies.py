@@ -208,9 +208,6 @@ def install(preview):
 
     for directory in PYTHON:
         run(directory, "uv", "sync")
-    for directory in EXAMPLES:
-        run(directory, "pnpm", "install")
-        run(directory, "pnpm", "dedupe")
     run("sdks/go", "go", "mod", "tidy")
     run("sdks/csharp", "dotnet", "restore", "Sudomimus.slnx")
     for project in sorted(Path("examples/csharp").glob("*/*.csproj")):

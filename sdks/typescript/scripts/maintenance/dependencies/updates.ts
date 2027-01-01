@@ -45,7 +45,16 @@ export const parseOutdated = (result: CommandResult): Outdated => {
 };
 
 const outdated = () => {
-    const args = ["--silent", "outdated", "-r", "--format", "json"];
+    const args = [
+        "--silent",
+        "outdated",
+        "-r",
+        "--include-workspace-root",
+        "--filter",
+        "!@sudomimus-examples/*",
+        "--format",
+        "json",
+    ];
     return parseOutdated(spawnSync("pnpm", args, { cwd: repositoryRoot, encoding: "utf8" }));
 };
 
@@ -81,7 +90,7 @@ export const updateDependencies = async (dryRun: boolean): Promise<number> => {
         console.log("No eligible package updates.");
     } else if (!dryRun) {
         const targets = updates.map(([name, entry]) => `${name}@${entry.latest}`);
-        run("pnpm", ["update", "-r", ...targets]);
+        run("pnpm", ["update", "-r", "--include-workspace-root", "--filter", "!@sudomimus-examples/*", ...targets]);
     }
     return updates.length;
 };

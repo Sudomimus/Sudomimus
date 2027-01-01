@@ -68,9 +68,13 @@ try
             {
                 steamAttempt++;
                 Console.Write(steamAttempt == 1
-                    ? "steamTicketHex (single line): "
+                    ? "steamTicketHex (hidden): "
                     : "Acquire a FRESH Steam ticket and paste steamTicketHex: ");
-                var ticketHex = (Console.ReadLine() ?? string.Empty).Trim();
+                var ticketHex = ReadSecret();
+                if (ticketHex.Length == 0)
+                {
+                    throw new LoginCanceledException();
+                }
                 return Task.FromResult(new DirectIssueSteamTicketRequest
                 {
                     ApplicationAnchor = anchor,
@@ -87,8 +91,8 @@ try
             Console.Write("accessKeyIdentifier (acs_k_<UUID v4>): ");
             var keyId = (Console.ReadLine() ?? string.Empty).Trim();
 
-            Console.Write("accessKeySecret (acs_t_<64 hex chars>): ");
-            var keySecret = (Console.ReadLine() ?? string.Empty).Trim();
+            Console.Write("accessKeySecret (acs_t_<64 hex chars>, hidden): ");
+            var keySecret = ReadSecret();
             if (keyId.Length == 0 || keySecret.Length == 0)
             {
                 Console.Error.WriteLine("Both accessKeyIdentifier and accessKeySecret are required.");
@@ -111,6 +115,16 @@ try
             Console.Error.WriteLine($"Unknown auth method: \"{method}\". Use \"steam-ticket\" or \"access-key\".");
             return 1;
     }
+}
+catch (LoginCanceledException)
+{
+    Console.Error.WriteLine("Login canceled.");
+    return 1;
+}
+catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+{
+    Console.Error.WriteLine("Could not reach the sign-in service. Check your connection and try again.");
+    return 2;
 }
 catch (NativeApiException ex)
 {
@@ -166,7 +180,7 @@ if (publicKeyPem is not null)
     try
     {
         parsed = await verifier.VerifyAccessTokenAsync(accessToken);
-        Console.WriteLine("Signature verified.");
+        Console.WriteLine("Login successful. Signature verified.");
     }
     catch (TokenException ex)
     {
@@ -177,11 +191,9 @@ if (publicKeyPem is not null)
 else
 {
     parsed = TokenParser.ParseAccessToken(accessToken);
-    Console.WriteLine("Signature NOT verified (no public key provided).");
+    Console.WriteLine("Signed in without signature verification. No public key was provided.");
 }
 
-Console.WriteLine();
-Console.WriteLine("✓ Login successful.");
 Console.WriteLine($"  subject:           {parsed.Body.Subject}");
 
 PrintClaims(login.Claims);
@@ -257,12 +269,43 @@ static Task<string?> ConfirmSteamTerms(
     var locale = Console.ReadLine()?.Trim();
     if (locale is null || !challenge.Locales.TryGetValue(locale, out var snapshot))
     {
-        return Task.FromResult<string?>(null);
+        throw new LoginCanceledException();
     }
 
     Console.WriteLine(SteamTermsText.Render(snapshot));
     Console.Write("Type ACCEPT to confirm these Basic Terms: ");
-    return Task.FromResult(Console.ReadLine() == "ACCEPT" ? locale : null);
+    if (Console.ReadLine() != "ACCEPT")
+    {
+        throw new LoginCanceledException();
+    }
+    return Task.FromResult<string?>(locale);
+}
+
+static string ReadSecret()
+{
+    if (Console.IsInputRedirected)
+    {
+        return Console.ReadLine()?.Trim() ?? "";
+    }
+
+    var input = new System.Text.StringBuilder();
+    while (true)
+    {
+        var key = Console.ReadKey(intercept: true);
+        if (key.Key == ConsoleKey.Enter)
+        {
+            Console.WriteLine();
+            return input.ToString().Trim();
+        }
+        if (key.Key == ConsoleKey.Backspace && input.Length > 0)
+        {
+            input.Length--;
+        }
+        else if (!char.IsControl(key.KeyChar))
+        {
+            input.Append(key.KeyChar);
+        }
+    }
 }
 
 static Task OpenBrowser(Uri uri, CancellationToken cancellationToken)
@@ -283,3 +326,5 @@ static Task OpenBrowser(Uri uri, CancellationToken cancellationToken)
 
     return Task.CompletedTask;
 }
+
+sealed class LoginCanceledException : OperationCanceledException { }

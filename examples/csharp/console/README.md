@@ -54,6 +54,10 @@ You'll be prompted in order:
 4. (Optional) the application's public PEM key, ended by
    `-----END PUBLIC KEY-----`. Press Enter on the first line to skip.
 
+The terminal hides Steam tickets and access-key secrets as you type. An empty
+ticket or dismissing the terms prompt cancels the attempt. If you skip the
+public key, the result explicitly identifies the unverified session.
+
 An empty or whitespace-only access-key field, including end of input, stops the
 example before submission.
 

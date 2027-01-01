@@ -10,6 +10,11 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "pnpm-lock.yaml"
+      - ".pnpmfile.cjs"
+      - "turbo.json"
       - "sdks/typescript/**"
       - "sdks/fixtures/**"
       - "examples/typescript/**"
@@ -36,13 +41,14 @@ jobs:
           submodules: recursive
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: sdks/typescript/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: sdks/typescript/.nvmrc
           cache: pnpm
-          cache-dependency-path: sdks/typescript/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+        working-directory: .
       - run: pnpm generate
       - name: Check generated sources against the OpenAPI contracts
         run: |
@@ -56,12 +62,9 @@ jobs:
         run: pnpm validate
       - name: Check Node examples
         working-directory: examples/typescript/node
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm typecheck
+        run: pnpm typecheck
       - name: Build React example
         working-directory: examples/typescript/react
         run: |
-          pnpm install --frozen-lockfile
           pnpm check:server
           pnpm build

@@ -17,12 +17,8 @@
  */
 
 import { ConnectClient, RETURN_METHOD } from "@sudomimus/connect";
-import {
-    InMemoryTokenStore,
-    RotatingSessionClient,
-    SessionClient,
-    SessionRefreshResponseError,
-} from "@sudomimus/session";
+import { InMemoryTokenStore, RotatingSessionClient, SessionClient } from "@sudomimus/session";
+import { refreshAndSignOut } from "./session.js";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
@@ -70,7 +66,7 @@ const { exposureKey, hiddenKey } = await client.establish({
 
 const loginUrl = `${LOGIN_UI_BASE}/?exposure-key=${encodeURIComponent(exposureKey)}`;
 console.log(`\nOpen this URL in your browser to log in:\n  ${loginUrl}\n`);
-console.log("Polling for completion ...");
+console.log("Waiting for browser sign-in...");
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -83,11 +79,11 @@ while (confirmationKey === undefined) {
     }
 }
 
-console.log("\nInquiry realized. Calling /redeem ...");
+console.log("\nBrowser sign-in complete. Redeeming...");
 const redeemed = await client.redeem({ exposureKey, hiddenKey, confirmationKey });
 const verified = await client.verifyAccessToken(redeemed.accessToken);
 
-console.log(`\n✓ Login successful. subject=${verified.body.sub}`);
+console.log(`\nLogin successful. subject=${verified.body.sub}`);
 
 // Demonstrate refresh-token rotation. The store would be backed by a
 // database row, Redis hash, or cookie jar in a real integration —
@@ -95,20 +91,4 @@ console.log(`\n✓ Login successful. subject=${verified.body.sub}`);
 const sessionClient = new SessionClient({ baseUrl: SESSION_BASE_URL });
 const rotating = new RotatingSessionClient(sessionClient, new InMemoryTokenStore());
 await rotating.seed({ accessToken: redeemed.accessToken, refreshToken: redeemed.refreshToken });
-
-console.log("\nCalling /refresh ...");
-try {
-    const rotatedAccessToken: string = await rotating.refresh();
-    console.log(`✓ Rotated. accessToken changed=${rotatedAccessToken !== redeemed.accessToken}`);
-} catch (error) {
-    if (!(error instanceof SessionRefreshResponseError)) {
-        throw error;
-    }
-    console.error("Invalid refresh response. Sign in again.");
-    process.exitCode = 1;
-}
-
-// After an uncertain rotation, only use the saved pair for logout.
-console.log("\nCalling /logout ...");
-await rotating.logout();
-console.log("✓ Signed out locally. Revocation requested.");
+await refreshAndSignOut(rotating, redeemed.accessToken);

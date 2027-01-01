@@ -1,16 +1,15 @@
 {
     "name": "@sudomimus/sdks-typescript",
     "private": true,
-    "packageManager": "pnpm@12.30.1",
     "scripts": {
         "codegraph": "pnpm dlx @colbymchenry/codegraph@1.6.2",
         "iud": "node scripts/maintenance/dependencies/maintenance.ts iud",
         "update-dependencies": "node scripts/maintenance/dependencies/maintenance.ts update-dependencies",
-        "generate": "turbo run generate",
-        "compile": "turbo run compile",
+        "generate": "cd ../.. && turbo run generate --filter='./sdks/typescript/packages/*'",
+        "compile": "cd ../.. && turbo run compile --filter='./sdks/typescript/packages/*'",
         "lint": "pnpm run lint:js",
-        "test": "turbo run test",
-        "coverage": "turbo run coverage",
+        "test": "cd ../.. && turbo run test --filter='./sdks/typescript/packages/*'",
+        "coverage": "cd ../.. && turbo run coverage --filter='./sdks/typescript/packages/*'",
         "publish:connect": "SUDOMIMUS_TS_PUBLISH_TARGET=@sudomimus/connect pnpm release:publish",
         "publish-dry-run:connect": "SUDOMIMUS_TS_PUBLISH_TARGET=@sudomimus/connect pnpm release:dry-run",
         "publish:device": "SUDOMIMUS_TS_PUBLISH_TARGET=@sudomimus/device pnpm release:publish",
@@ -69,7 +68,6 @@
         "oxlint": "catalog:",
         "oxlint-tsgolint": "catalog:",
         "ts-jest": "catalog:",
-        "turbo": "catalog:",
         "typescript": "catalog:",
         "yaml": "catalog:"
     }

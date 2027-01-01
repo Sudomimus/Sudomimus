@@ -7,7 +7,7 @@ receives only an HttpOnly session cookie and a displayed subject.
 
 ## Prerequisites
 
-- Node.js 22+ and pnpm.
+- Node.js 26 and pnpm.
 - A Sudomimus application with a `CALLBACK` return rule allowing
   `http://localhost:5173/auth/callback`.
 - Its application anchor and client-auth private key (PKCS#8 PEM).
@@ -15,11 +15,11 @@ receives only an HttpOnly session cookie and a displayed subject.
 Compile the local SDKs before running the example:
 
 ```bash
-cd ../../../sdks/typescript
+cd ../../..
+nvm use "$(cat sdks/typescript/.nvmrc)"
 pnpm install --frozen-lockfile
-pnpm compile
-cd ../../examples/typescript/react
-pnpm install --frozen-lockfile
+pnpm -C sdks/typescript compile
+cd -
 ```
 
 In one terminal, provide the credentials to the backend and start it:

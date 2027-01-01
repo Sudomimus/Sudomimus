@@ -13,9 +13,9 @@
         "check:server": "node --check server.mjs"
     },
     "dependencies": {
-        "@sudomimus/connect": "link:../../../sdks/typescript/packages/connect",
-        "@sudomimus/session": "link:../../../sdks/typescript/packages/session",
-        "@sudomimus/web": "link:../../../sdks/typescript/packages/web",
+        "@sudomimus/connect": "workspace:*",
+        "@sudomimus/session": "workspace:*",
+        "@sudomimus/web": "workspace:*",
         "react": "^18.3.1",
         "react-dom": "^18.3.1"
     },

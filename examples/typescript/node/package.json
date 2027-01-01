@@ -10,9 +10,9 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@sudomimus/connect": "link:../../../sdks/typescript/packages/connect",
-        "@sudomimus/device": "link:../../../sdks/typescript/packages/device",
-        "@sudomimus/session": "link:../../../sdks/typescript/packages/session"
+        "@sudomimus/connect": "workspace:*",
+        "@sudomimus/device": "workspace:*",
+        "@sudomimus/session": "workspace:*"
     },
     "devDependencies": {
         "@types/node": "^22.20.8",

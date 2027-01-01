@@ -79,7 +79,7 @@ def main() -> int:
 
         login_url = f"{LOGIN_UI_BASE}/?exposure-key={established.exposureKey}"
         print(f"\nOpen this URL in your browser to log in:\n  {login_url}\n")
-        print("Polling for completion ...")
+        print("Waiting for browser sign-in...")
 
         confirmation_key: str | None = None
         while confirmation_key is None:
@@ -90,7 +90,7 @@ def main() -> int:
             if status.root.status == "REALIZED":
                 confirmation_key = status.root.confirmationKey
 
-        print("\nInquiry realized. Calling /redeem ...")
+        print("\nBrowser sign-in complete. Redeeming...")
         redeemed = client.redeem(
             RedeemRequest(
                 exposureKey=established.exposureKey,
@@ -99,7 +99,7 @@ def main() -> int:
             )
         )
         verified = client.verify_access_token(redeemed.accessToken)
-        print(f"\n✓ Login successful. subject={verified.body.sub}")
+        print(f"\nLogin successful. subject={verified.body.sub}")
 
         # Demonstrate refresh-token rotation. The store would be backed
         # by a database row, Redis hash, or cookie jar in a real
@@ -108,21 +108,29 @@ def main() -> int:
         rotating = RotatingSessionClient(session_client, InMemoryTokenStore())
         rotating.seed(TokenPair(access_token=redeemed.accessToken, refresh_token=redeemed.refreshToken))
 
-        print("\nCalling /refresh ...")
+        exit_code = 0
+        print("Refreshing the session...")
         try:
             rotated_access = rotating.refresh()
         except SessionRefreshResponseError:
             print("Invalid refresh response. Sign in again.", file=sys.stderr)
-            return 1
+            exit_code = 1
+        except Exception:
+            print("Refresh could not be confirmed. Sign in again.", file=sys.stderr)
+            exit_code = 1
         else:
-            print(f"✓ Rotated. accessToken changed={rotated_access != redeemed.accessToken}")
+            print(f"Session refreshed. Access token changed: {rotated_access != redeemed.accessToken}")
         finally:
             # After an uncertain rotation, only use the saved pair for logout.
-            print("\nCalling /logout ...")
-            rotating.logout()
-            print("✓ Signed out locally. Revocation requested.")
+            try:
+                rotating.logout()
+            except Exception:
+                print("Signed out locally. Remote revocation could not be confirmed.", file=sys.stderr)
+                exit_code = 1
+            else:
+                print("Signed out locally. Revocation requested.")
 
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

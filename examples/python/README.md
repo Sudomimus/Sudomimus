@@ -44,13 +44,13 @@ The script then:
 - Once `REALIZED`, calls `/redeem`, verifies the access token, and prints:
 
   ```
-  ✓ Login successful. subject=subject-...
+  Login successful. subject=subject-...
   ```
 
 - Seeds a `RotatingSessionClient` with the returned pair and calls
-  `/refresh` once. The new access token is reported as `changed=True`.
-- Calls `/logout` via the rotating client (revokes the refresh token
-  server-side and clears the local store).
+  `/refresh` once. The new access token is reported as `Access token changed: True`.
+- Calls `/logout` via the rotating client and reports local sign-out
+  separately from the request for server-side revocation.
 
 ## How rotation works in this example
 

@@ -114,10 +114,7 @@ export const checkWorkflow = (source: string, filename = ""): string[] => {
             if (!typescript) {
                 continue;
             }
-            if (
-                step.uses.startsWith("pnpm/action-setup@") &&
-                step.with?.package_json_file !== "sdks/typescript/package.json"
-            ) {
+            if (step.uses.startsWith("pnpm/action-setup@") && step.with?.package_json_file !== "package.json") {
                 errors.push("pnpm must read the TypeScript workspace packageManager");
             }
             if (step.uses.startsWith("actions/checkout@") && step.with?.["persist-credentials"] !== false) {

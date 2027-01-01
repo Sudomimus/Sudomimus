@@ -1,8 +1,11 @@
 packages:
-  - packages/*
+  - examples/typescript/*
+  - sdks/typescript
+  - sdks/typescript/packages/*
 
 allowBuilds:
   "@parcel/watcher@2.6.0": true
+  esbuild: true
   unrs-resolver: true
 
 catalog:

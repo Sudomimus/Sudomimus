@@ -1,7 +1,8 @@
 """Check the SDK release order offline before entering a registry step."""
 
+import argparse
 import re
-import sys
+import subprocess
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -20,6 +21,33 @@ def python_packages():
             if name.startswith("sudomimus-"):
                 dependencies.add(name.removeprefix("sudomimus-"))
         yield project["name"].removeprefix("sudomimus-"), dependencies
+
+
+def python_releases(order, base):
+    import tomllib
+
+    directory = "sdks/python/packages"
+    paths = set()
+    if base != "0" * 40:
+        paths = set(
+            subprocess.check_output(
+                ["git", "ls-tree", "-r", "--name-only", base, "--", directory], text=True
+            ).splitlines()
+        )
+
+    def version(contents):
+        value = tomllib.loads(contents)["project"]["version"]
+        if not isinstance(value, str) or not value.strip():
+            raise SystemExit("Expected a nonempty Python package version")
+        return value
+
+    for name in order:
+        path = f"{directory}/sudomimus-{name}/pyproject.toml"
+        current = version(Path(path).read_text(encoding="utf-8"))
+        if path not in paths or current != version(
+            subprocess.check_output(["git", "show", f"{base}:{path}"], text=True)
+        ):
+            yield name
 
 
 def csharp_packages():
@@ -56,8 +84,14 @@ releases = {
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in releases:
-        raise SystemExit("Usage: check-publish-order.py python|csharp")
-    read, order = releases[sys.argv[1]]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("language", choices=releases)
+    parser.add_argument("--since")
+    args = parser.parse_args()
+    read, order = releases[args.language]
     check(dict(read()), order)
+    if args.since is not None:
+        if args.language != "python" or not re.fullmatch("[0-9a-f]{40}", args.since):
+            parser.error("--since requires Python and a full push base SHA")
+        order = python_releases(order, args.since)
     print(*order)

@@ -70,11 +70,13 @@ for a plain .NET example with the same logical flows.
   `get_ticket_for_web_api_response`.
 - The example POSTs the hex ticket + App ID to
   `https://native-api.sudomimus.com/direct-issue/steam-ticket`.
-- On success the result label shows the access-token `subject` and claim states.
+- On success the result label identifies the unverified session, access-token
+  `subject` and claim states. Browser setup destinations can be selected and
+  copied from the status area.
 - The Steam ticket is canceled (`CancelAuthTicket`).
 
 If the player must accept Basic Terms, the Steam tab displays the full native
-document. Selecting **Accept and continue** requests a fresh ticket and sends
+document in the active Godot locale (Chinese or English). Selecting **Accept and continue** requests a fresh ticket and sends
 the confirmation for the displayed version.
 
 ### Access Key tab

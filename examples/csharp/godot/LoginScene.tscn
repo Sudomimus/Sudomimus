@@ -77,8 +77,11 @@ secret = true
 layout_mode = 2
 text = "Login with Access Key"
 
-[node name="StatusLabel" type="Label" parent="Center/VBox"]
+[node name="StatusLabel" type="RichTextLabel" parent="Center/VBox"]
 layout_mode = 2
+fit_content = true
+scroll_active = false
+selection_enabled = true
 autowrap_mode = 3
 
 [node name="ResultLabel" type="Label" parent="Center/VBox"]

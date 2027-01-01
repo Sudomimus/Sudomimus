@@ -67,18 +67,17 @@ jobs:
       - run: uv run ruff check
       - run: uv run mypy packages/*/src
       - name: Run Python tests
+        working-directory: .
         env:
           PUSH_BASE: ${{ github.event.before }}
         run: |
+          packages=""
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            base="$PUSH_BASE"
-            if [[ "$base" =~ ^0+$ ]]; then
-              base=$(git hash-object -t tree /dev/null)
-            fi
-            manifests=$(git diff --name-only --no-renames "$base" "$GITHUB_SHA" -- ':(top,glob)sdks/python/packages/*/pyproject.toml')
-            if [[ -n "$manifests" ]]; then
-              exec uv run pytest -m "not integration"
-            fi
+            packages="$(python3 scripts/operation/check-publish-order.py python --since "$PUSH_BASE")"
+          fi
+          cd sdks/python
+          if [[ -n "$packages" ]]; then
+            exec uv run pytest -m "not integration"
           fi
           uv run pytest
       - name: Check Python examples

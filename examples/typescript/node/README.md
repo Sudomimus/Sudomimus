@@ -22,10 +22,10 @@ logout against the Sudomimus production environment.
    Token before Session, then Connect. It also builds Device.
 
    ```bash
-   cd ../../../sdks/typescript
-   nvm use
+   cd ../../..
+   nvm use "$(cat sdks/typescript/.nvmrc)"
    pnpm install --frozen-lockfile
-   pnpm compile
+   pnpm -C sdks/typescript compile
    cd -
    ```
 
@@ -37,7 +37,6 @@ logout against the Sudomimus production environment.
 ## Run
 
 ```bash
-pnpm install
 pnpm start
 ```
 
@@ -57,7 +56,7 @@ The script then:
 - Once `REALIZED`, calls `/redeem`, verifies the access token, and prints:
 
   ```text
-  ✓ Login successful. subject=subject-...
+  Login successful. subject=subject-...
   ```
 
 - Seeds a `RotatingSessionClient` with the returned pair and calls
